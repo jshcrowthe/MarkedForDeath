@@ -1,6 +1,8 @@
 #!/bin/zsh
-# Makes the announcer voice lines for kill announcements: macOS speech, pitched
-# down with a little echo, written as MarkedForDeath/Sounds/<key>.mp3.
+# Makes an announcer voice of your own for kill announcements, as an addon to
+# copy into the game's Interface/AddOns (see "Your own announcer voice" in the
+# README): macOS speech, pitched down with a little echo, written to
+# dist/MarkedForDeath_MyVoice.
 # Needs ffmpeg (brew install ffmpeg). The game only plays .ogg and .mp3.
 #
 #   tools/make_sounds.sh            all lines, voice Ralph
@@ -9,7 +11,8 @@ set -euo pipefail
 cd "${0:A:h}/.."
 command -v ffmpeg >/dev/null || { echo "ffmpeg not found: brew install ffmpeg"; exit 1; }
 voice="${1:-Ralph}"
-out=MarkedForDeath/Sounds
+out=dist/MarkedForDeath_MyVoice
+mkdir -p "$out"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
@@ -37,4 +40,16 @@ for key text in "${(@kv)lines}"; do
     -ac 1 -q:a 4 "$out/$key.mp3"
   echo "$out/$key.mp3"
 done
-echo "Done. Restart the game (a /reload does not find new files)."
+# the addon around the files: what the game needs to load it, and the list of lines
+printf '## Interface: 16001\n## Title: Marked for Death - My voice\nvoice.lua\n' > "$out/MarkedForDeath_MyVoice.toc"
+{
+  print -r -- 'MarkedForDeath_Voices = MarkedForDeath_Voices or {}'
+  print -r -- 'table.insert(MarkedForDeath_Voices, {'
+  print -r -- '    name = "My voice",'
+  print -r -- '    folder = "Interface\\AddOns\\MarkedForDeath_MyVoice\\",'
+  print -r -- '    files = {'
+  for key in "${(@ko)lines}"; do print -r -- "        \"$key.mp3\","; done
+  print -r -- '    },'
+  print -r -- '})'
+} > "$out/voice.lua"
+echo "Done: copy $out into the game's Interface/AddOns and restart the game."

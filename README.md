@@ -25,6 +25,14 @@ Happy hunting!
 
 Drawn from demo data (the players and numbers are made up).
 
+**Kill announcement**: comes up on your screen when you get a kill in world PvP.
+
+![Kill announcement](docs/images/kill-announcement.svg)
+
+**Alert**: when someone on your list is nearby.
+
+![Alert](docs/images/alert.svg)
+
 **Leaderboard**: friends and guild, world PvP and battlegrounds apart.
 
 ![Leaderboard](docs/images/leaderboard.svg)
@@ -45,6 +53,10 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Stats](docs/images/stats.svg)
 
+**Settings**
+
+![Settings](docs/images/settings.svg)
+
 ## How it works, in detail
 
 - **Alert**: banner, sound, red flash and a target button when a marked player is seen
@@ -60,9 +72,11 @@ Drawn from demo data (the players and numbers are made up).
   and the score against them. `/mfd brag`
   turns it off; `/mfd test kill` previews it.
   Kills within 12 seconds of each other are a Double / Triple / Quad / Penta Kill, and
-  kill streaks without dying are a Killing Spree, Rampage and so on. Each has an announcer
-  voice line if its file is in `MarkedForDeath/Sounds` (`tools/make_sounds.sh` makes a set
-  with macOS speech and ffmpeg; see `Sounds/README.txt` for the file names).
+  kill streaks without dying are a Killing Spree, Rampage and so on. An announcer says
+  them: three voices come with the addon (Arena, Sauerbraten, Warlord) and the settings
+  choose which. None has every line; a line a voice lacks plays the game's fanfare. The voices are
+  their authors' work under Creative Commons licences: see `Sounds/CREDITS.txt`. You can add
+  a voice of your own: see [Your own announcer voice](#your-own-announcer-voice).
 - **Scanning**: every enemy player with a nameplate is checked against the list about
   three times a second, so the range is the nameplate range (and line of sight); your
   target, focus, mouseover and your group's targets are checked too. With nobody in sight, the target key becomes a long range scan
@@ -150,8 +164,69 @@ Drawn from demo data (the players and numbers are made up).
   so a name typed by hand stays "unverified" until that player is seen.
 - **Player details**: level, race, class, sex, guild, faction and max health are captured
   whenever a player is seen and shown in the list and its row tooltips.
+- **Settings** (the Settings button at the top of the window, or `/mfd settings`): turn off the
+  alert sound, the kill sounds (announcer voice, fanfare, chime), the screen flash, the chat
+  line, the kill announcements or the compact tracker, each on its own, and choose the
+  announcer voice (clicking one plays a line of it). Two buttons there
+  preview the alert and a kill. `/mfd sound` turns every sound on or off at once.
 - `/mfd add <name>`, `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
   `/mfd sound|flash|chat`, `/mfd debug`.
+
+## Your own announcer voice
+
+A voice of your own is a small addon of its own, beside Marked for Death, so an update of
+Marked for Death never deletes it. Once it is there and filled in properly, its name appears
+as one more button under **Announcer voice** in the settings. Without one, only the three
+voices that come with the addon are offered.
+
+1. Make a folder in the game's `Interface/AddOns`, next to `MarkedForDeath`. Any name works;
+   this example uses `MarkedForDeath_MyVoice`.
+2. Put your sound files in it, as `.mp3` or `.ogg`, named after the lines they are for:
+
+   | File name | Said when |
+   | --- | --- |
+   | `first_blood` | your first kill of a player |
+   | `double_kill`, `triple_kill`, `quad_kill`, `penta_kill`, `massacre` | 2, 3, 4, 5, 6 or more kills within 12 seconds of each other |
+   | `killing_spree`, `rampage`, `unstoppable`, `legendary` | 3, 5, 7, 10 kills in a row without dying |
+   | `revenge` | your first kill of someone who had killed you |
+   | `score_settled` | your kills of them draw level with theirs of you |
+   | `tables_turned` | your kills of them pass theirs of you |
+
+   You do not need all of them: a line with no file plays the game's fanfare. A line can have
+   more than one take, as `double_kill_2.mp3`, `double_kill_3.mp3`, `double_kill_4.mp3`; one
+   is picked at random each time.
+3. Add a file `MarkedForDeath_MyVoice.toc` (the same name as the folder):
+
+   ```
+   ## Interface: 16001
+   ## Title: Marked for Death - My voice
+   voice.lua
+   ```
+4. Add a file `voice.lua` that says where the files are and which ones there are:
+
+   ```lua
+   MarkedForDeath_Voices = MarkedForDeath_Voices or {}
+   table.insert(MarkedForDeath_Voices, {
+       name = "My voice",                                    -- on its button: 16 letters at most
+       folder = "Interface\\AddOns\\MarkedForDeath_MyVoice\\", -- the folder from step 1
+       files = {                                             -- every sound file in it
+           "first_blood.mp3",
+           "double_kill.mp3", "double_kill_2.mp3",
+           "triple_kill.mp3",
+       },
+   })
+   ```
+5. Restart the game (a `/reload` does not find new files or addons), open `/mfd settings` and
+   click your voice. `/mfd test kill 2`, `/mfd test streak 5` and `/mfd test first` play its lines.
+
+If the button does not appear, something in `voice.lua` is not right: the name is missing or
+longer than 16 letters, the folder does not start with `Interface\\AddOns\\`, or none of the
+listed files is named after a line above. `/mfd debug` followed by `/reload` and opening the
+settings says which. You can have several voices of your own, each in a folder of its own like this one (or all
+listed in one `voice.lua`); up to seven are shown.
+
+On a Mac, `tools/make_sounds.sh` makes a complete example (`dist/MarkedForDeath_MyVoice`, from
+macOS speech) to copy into `Interface/AddOns`.
 
 ## How kills and deaths are detected
 
@@ -176,8 +251,9 @@ fills the addon with a made-up month of PvP and opens each view. It needs `luaji
 `rsvg-convert` (`brew install librsvg`).
 
 - `tools/render.sh` writes PNGs and SVGs to `dist/renders` (for CurseForge, or just to look).
-- `tools/render.sh docs/images` refreshes the pictures in this README. Run it and commit the result when
-  the look of the addon changes; the pull request check says so when they are out of date.
+- `tools/render.sh docs/images` refreshes the pictures in this README. The pre-commit hook does this for
+  every commit (turn it on once per clone: `git config core.hooksPath .githooks`), so the pictures always
+  match the code; a release fails when they do not.
 - `tools/render_compare.sh main` draws this checkout and `main` and lists the views that differ.
 
 Every pull request that touches the addon gets these drawn by GitHub Actions (`renders.yml`): a comment
@@ -215,3 +291,18 @@ and publishes a GitHub release with the same zip attached.
 
 It needs one repository secret, `CF_API_TOKEN` (a CurseForge API token). `tools/package.sh` builds the same
 zip locally into `dist/`.
+
+## Licence and credits
+
+The addon's code is under the MIT licence (`LICENSE`). The announcer voices in `MarkedForDeath/Sounds` are
+their authors' work and stay under their own Creative Commons licences, not the MIT licence:
+
+- **Arena:** ["Old-school arena FPS announcer voice lines"](https://freesound.org/people/jkerman/sounds/718360/)
+  by jkerman, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Sauerbraten:** ["Classic Killstreak Announcer Voices"](https://opengameart.org/content/classic-killstreak-announcer-voices-double-kill-triple-kill)
+  by Salatiel: announcements adapted for SauerWebUI, based on the original work by blindabuser for Cube 2
+  Sauerbraten (sauerbraten.org), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- **Warlord:** ["WARLORD - Video Game Announcer"](https://opengameart.org/content/warlord-video-game-announcer)
+  by VoiceBosch, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
+What was changed in each is listed in `MarkedForDeath/Sounds/CREDITS.txt`, which ships with the addon.

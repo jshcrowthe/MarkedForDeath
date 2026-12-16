@@ -155,6 +155,10 @@ function Region:SetJustifyH(j) self._justify = j end
 function Region:SetFontObject(font) self._font = FONTS[font] or DEFAULT_FONT end
 function Region:SetTextInsets(l) self._inset = l end
 function Region:GetStringWidth() return textWidth(self._text or "", (self._font or DEFAULT_FONT)[1]) end
+function Region:GetStringHeight()
+    local _, n = (self._text or ""):gsub("\n", "")
+    return (n + 1) * (self._font or DEFAULT_FONT)[1] * 1.25
+end
 function Region:HasFocus() return false end
 
 -------------------------------------------------------------------------------
@@ -315,15 +319,18 @@ local function drawFrame(out, f, X, Y, alpha)
 end
 
 -- The frame and everything in it, as an SVG document. scale: pixels per game unit.
-function wow.svg(frame, scale)
+-- pad: room around it, on a dark backdrop (for a popup, which is see-through
+-- and would otherwise sit on whatever the page behind the picture is).
+function wow.svg(frame, scale, pad)
     rects = {}
-    scale = scale or 1
+    scale, pad = scale or 1, pad or 0
     for i, r in ipairs(wow.all) do r._order = i end
     local q = rect(frame)
-    local w, h = q.r - q.l, q.t - q.b
-    local function X(x) return x - q.l end
-    local function Y(y) return q.t - y end
+    local w, h = q.r - q.l + 2 * pad, q.t - q.b + 2 * pad
+    local function X(x) return x - q.l + pad end
+    local function Y(y) return q.t - y + pad end
     local out = { ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %.1f %.1f" font-family="\'Helvetica Neue\', Helvetica, Arial, \'DejaVu Sans\', sans-serif">'):format(w * scale, h * scale, w, h) }
+    if pad > 0 then out[#out + 1] = ('<rect width="%.1f" height="%.1f" fill="#23272e"/>'):format(w, h) end
     drawFrame(out, frame, X, Y, 1)
     out[#out + 1] = "</svg>"
     return table.concat(out, "\n")

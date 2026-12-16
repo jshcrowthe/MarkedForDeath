@@ -168,9 +168,9 @@ end
 -- The pictures
 -------------------------------------------------------------------------------
 os.execute('mkdir -p "' .. OUT .. '"')
-local function save(name, frame)
+local function save(name, frame, pad)
     local f = assert(io.open(OUT .. "/" .. name .. ".svg", "w"))
-    f:write(wow.svg(frame, SCALE))
+    f:write(wow.svg(frame, SCALE, pad))
     f:close()
     io.write(name, "\n")
 end
@@ -200,6 +200,28 @@ view("leaderboard", "Leaderboard")
 view("leaderboard-battlegrounds", "Battlegrounds")
 view("stats", "Stats")
 view("stats-world", "World PvP")
+view("settings", "Settings")
 
 ns.Compact:Show(true)
 if MarkedForDeathCompact then save("compact", MarkedForDeathCompact) end
+
+-- the popups: what comes up in the middle of the screen. Each fades in, so it
+-- is given a moment before it is drawn. (An older copy of the addon may not
+-- have one of these: then it is left out.)
+local function popup(name, frame, show)
+    if not frame or not pcall(show) or not frame:IsShown() then return end
+    local tick = frame:GetScript("OnUpdate")
+    if tick then tick(frame, 1) end
+    save(name, frame, 28)
+    frame:Hide()
+end
+local prey, hunter = Data.db.players["sim hollis"], Data.db.players["sable finch"]
+popup("kill-announcement", MarkedForDeathBanner, function()
+    ns.Alert:Kill(prey, { streak = 5, multi = 2 })
+end)
+popup("alert", MarkedForDeathBanner, function()
+    ns.Alert:Fire(hunter.name, hunter.class, ("Killed you %d times  -  last 2d in Blackrock Mountain  -  you killed them %dx"):format(hunter.deaths, hunter.kills))
+end)
+popup("battleground-kill", MarkedForDeathToast, function()
+    ns.Alert:BgKill(prey, { streak = 5, multi = 3 })
+end)
