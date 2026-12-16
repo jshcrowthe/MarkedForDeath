@@ -1,22 +1,23 @@
 #!/usr/bin/env bash
 # Builds dist/MarkedForDeath-<version>.zip from the addon folder.
 #   tools/package.sh            version from the .toc
-#   tools/package.sh 0.2.0      also checks the .toc says 0.2.0
+#   tools/package.sh 0.2.0      the packaged .toc is stamped with 0.2.0
 # Prints the path of the zip.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 toc=MarkedForDeath/MarkedForDeath.toc
-version=$(sed -n 's/^## Version:[[:space:]]*//p' "$toc" | tr -d '\r')
+version=${1:-$(sed -n 's/^## Version:[[:space:]]*//p' "$toc" | tr -d '\r')}
 [ -n "$version" ] || { echo "no '## Version:' in $toc" >&2; exit 1; }
 
-if [ $# -gt 0 ] && [ "$1" != "$version" ]; then
-    echo "$toc says version $version, but $1 was asked for. Update the .toc first." >&2
-    exit 1
-fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cp -R MarkedForDeath "$work/"
+sed "s/^## Version:.*/## Version: $version/" "$toc" > "$work/$toc"
+grep -q "^## Version: $version\$" "$work/$toc" || { echo "could not stamp the version into the .toc" >&2; exit 1; }
 
 mkdir -p dist
-zip="dist/MarkedForDeath-$version.zip"
+zip="$PWD/dist/MarkedForDeath-$version.zip"
 rm -f "$zip"
-zip -qr -X "$zip" MarkedForDeath -x '*.DS_Store' >&2
-echo "$zip"
+(cd "$work" && zip -qr -X "$zip" MarkedForDeath -x '*.DS_Store') >&2
+echo "dist/MarkedForDeath-$version.zip"

@@ -1,18 +1,27 @@
 name: Release
 
-# Push a tag like v0.2.0 to test, package and upload that version to CurseForge
-# and to a GitHub release. The tag must match "## Version:" in the .toc.
-# A tag with a "-" in it (v0.2.0-beta1) is uploaded as a beta.
+# Every push to main that changes the addon is released: tested, versioned,
+# packaged, uploaded to CurseForge, then tagged and published as a GitHub
+# release with the same zip attached.
+#
+# The version is the newest v* tag with its last number raised by one. For a
+# bigger step, set "## Version:" in the .toc to something newer than every tag.
+# Put [skip ci] in a commit message to push addon changes without releasing.
 #
 # Needs one repository secret: CF_API_TOKEN, from
 # https://legacy.curseforge.com/account/api-tokens
 on:
   push:
-    tags: ["v*"]
-  workflow_dispatch: # manual run: tests and packages only, uploads nothing
+    branches: [main]
+    paths: ["MarkedForDeath/**"]
+  workflow_dispatch: # manual run: tests and packages only, releases nothing
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 env:
   CF_PROJECT_ID: "1878531"
@@ -35,29 +44,25 @@ jobs:
       - name: Package
         id: pkg
         run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            zip=$(tools/package.sh "${GITHUB_REF_NAME#v}")
-          else
-            zip=$(tools/package.sh)
-          fi
-          version=$(basename "$zip" .zip); version=${version#MarkedForDeath-}
+          version=$(tools/next_version.sh)
+          zip=$(tools/package.sh "$version")
           # 16001 -> 1.60.1, the name CurseForge lists the game version under
           iface=$(sed -n 's/^## Interface:[[:space:]]*//p' MarkedForDeath/MarkedForDeath.toc | tr -d '\r')
           game=$(( iface / 10000 )).$(( iface / 100 % 100 )).$(( iface % 100 ))
-          case "$version" in *-*) type=beta ;; *) type=release ;; esac
           {
             echo "zip=$zip"
             echo "version=$version"
             echo "game=$game"
-            echo "type=$type"
           } >> "$GITHUB_OUTPUT"
+          echo "version $version for game $game"
           unzip -l "$zip"
 
       - name: Changelog
         run: |
-          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
           if [ -n "$prev" ]; then range="$prev..HEAD"; else range=HEAD; fi
           git log --no-merges --pretty='- %s' "$range" > changelog.md
+          [ -s changelog.md ] || echo "- Maintenance" > changelog.md
           cat changelog.md
 
       - uses: actions/upload-artifact@v4
@@ -66,13 +71,12 @@ jobs:
           path: ${{ steps.pkg.outputs.zip }}
 
       - name: Upload to CurseForge
-        if: github.ref_type == 'tag'
+        if: github.event_name == 'push'
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           ZIP: ${{ steps.pkg.outputs.zip }}
           VERSION: ${{ steps.pkg.outputs.version }}
           GAME: ${{ steps.pkg.outputs.game }}
-          TYPE: ${{ steps.pkg.outputs.type }}
         run: |
           [ -n "$CF_API_TOKEN" ] || { echo "::error::The CF_API_TOKEN secret is not set."; exit 1; }
           curl -fsS -H "X-Api-Token: $CF_API_TOKEN" "$CF_API/game/versions" > versions.json
@@ -83,9 +87,8 @@ jobs:
             exit 1
           fi
           echo "game version $GAME -> ids $ids"
-          metadata=$(jq -n --rawfile log changelog.md --arg name "Marked for Death $VERSION" \
-            --arg type "$TYPE" --argjson ids "$ids" \
-            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: $type}')
+          metadata=$(jq -n --rawfile log changelog.md --arg name "Marked for Death $VERSION" --argjson ids "$ids" \
+            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
           code=$(curl -sS -o response.json -w '%{http_code}' \
             -H "X-Api-Token: $CF_API_TOKEN" \
             --form-string "metadata=$metadata" \
@@ -94,13 +97,13 @@ jobs:
           cat response.json; echo
           [ "$code" = 200 ] || { echo "::error::CurseForge answered HTTP $code"; exit 1; }
 
-      - name: GitHub release
-        if: github.ref_type == 'tag'
+      # creates the tag v<version> on this commit, with the zip CurseForge got
+      - name: Tag and GitHub release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+          VERSION: ${{ steps.pkg.outputs.version }}
         run: |
-          flags=()
-          [ "${{ steps.pkg.outputs.type }}" = beta ] && flags+=(--prerelease)
-          gh release create "$GITHUB_REF_NAME" "${{ steps.pkg.outputs.zip }}" \
-            --title "Marked for Death ${{ steps.pkg.outputs.version }}" \
-            --notes-file changelog.md "${flags[@]}"
+          gh release create "v$VERSION" "$ZIP" --target "$GITHUB_SHA" \
+            --title "Marked for Death $VERSION" --notes-file changelog.md

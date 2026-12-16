@@ -96,14 +96,18 @@ Forever gives addons no combat log.
 
 ## Releasing
 
-Pushing a tag publishes a version: GitHub Actions runs the tests, zips the addon folder, uploads it to
-[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531) and attaches it to a GitHub release.
+There is nothing to do but push. Every push to `main` that changes a file under `MarkedForDeath/` is
+released by GitHub Actions: it runs the tests, picks the version, zips the addon, uploads it to
+[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531), then tags the commit `v<version>`
+and publishes a GitHub release with the same zip attached.
 
-1. Set `## Version:` in `MarkedForDeath/MarkedForDeath.toc` (say `0.2.0`) and commit.
-2. `git tag v0.2.0 && git push origin main v0.2.0`
-
-The tag has to match the `.toc` version. A tag with a `-` in it (`v0.2.0-beta1`) goes up as a beta. The
-changelog is the commit subjects since the previous tag. The game version comes from `## Interface:`.
+- **Version:** the newest tag with its last number raised by one (`v0.1.4` then `0.1.5`), stamped into the
+  packaged `.toc`. For a bigger step, set `## Version:` in the `.toc` to something newer than every tag
+  (`0.2.0`) and push.
+- **Changelog:** the commit subjects since the previous tag.
+- **Game version:** from `## Interface:` in the `.toc`.
+- **No release:** pushes that only touch the README, tests or tools release nothing. Put `[skip ci]` in a
+  commit message to push an addon change without releasing it.
 
 It needs one repository secret, `CF_API_TOKEN` (a CurseForge API token). `tools/package.sh` builds the same
 zip locally into `dist/`.
