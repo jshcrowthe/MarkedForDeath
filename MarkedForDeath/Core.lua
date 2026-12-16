@@ -38,7 +38,7 @@ function handlers.PLAYER_LOGIN()
     -- the leaderboard: say hello once the friends list and guild have loaded,
     -- then send my numbers again whenever they have changed
     ns.Social:Init()
-    C_Timer.After(8, function() ns.Social:Broadcast(true) end)
+    C_Timer.After(8, function() ns.Social:Hello() end)
     C_Timer.NewTicker(30, function() ns.Social:Tick() end)
     C_Timer.NewTicker(0.25, function() ns.Social:Pump() end)
     -- the game's statistics are not there yet at login

@@ -17,7 +17,9 @@
 --     member says hello, those who are on pass along what they hold. Each
 --     waits a few seconds, a different time for everyone, and leaves out any
 --     member somebody else has passed along meanwhile, so a hello is answered
---     with about one copy of the list, not one per player.
+--     with about one copy of the list, not one per player. The one who said
+--     hello does the same a little later, with whatever nobody passed along
+--     in the meantime: what they hold that the others do not, or hold newer.
 -- Sent on the guild channel, as a whisper to each online friend, and to
 -- Battle.net friends who are in the game. Received numbers are only kept from
 -- the guild channel or from someone on a friends list.
@@ -35,12 +37,17 @@ local MAX_FRIENDS = 50     -- whispers per broadcast
 local REPLY_GUILD, REPLY_ONE = 30, 10 -- seconds between answers to the guild / to one player
 local MAX = 9999999
 local RELAY_WAIT = { 2, 10 } -- seconds to wait before passing the guild's numbers along (a random time between)
+local HELLO_WAIT = { 12, 18 } -- the same after my own hello: longer, so those already on go first
+local HEARD = 30             -- seconds a pass by somebody else counts as just made
 local RELAY_EVERY = 60       -- at most one such pass per this many seconds
 local RELAY_MAX = 60         -- members per pass, the most recently heard from first
 local RELAY_AGE = 30 * 86400 -- numbers older than this are not passed along any more
 
 local outbox, lastSent, answered = {}, nil, {}
 local relayAt, relayed, pending = nil, nil, nil -- when to pass along, when I last did, key -> true still to send
+local heard = {}    -- key -> { t = how new the numbers somebody just passed along were, at = when }
+local owed = false  -- my own pass after login, still to be planned (the guild has no name yet)
+local untagged = {} -- key -> true: came over the guild channel before the game knew my guild's name
 
 -------------------------------------------------------------------------------
 -- Who I am, who my friends are
@@ -60,6 +67,21 @@ local function isMe(key)
     return key ~= nil and (key == U.Key(myName()) or key == U.Key(unitName()))
 end
 local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
+
+-- For the first seconds after login the game does not know my guild's name,
+-- and that is just when the answers to my hello arrive. They are filed under
+-- the guild as soon as it has a name.
+local function tagGuild()
+    if not next(untagged) then return end
+    local guild = myGuild()
+    if not guild then return end
+    for key in pairs(untagged) do
+        local e = Data.db.board[key]
+        if e then e.g = guild end
+    end
+    untagged = {}
+    Social.rev = (Social.rev or 0) + 1
+end
 
 -- "Name-MyRealm" -> "Name"; a player of another realm keeps the realm
 function Social.Short(name)
@@ -172,6 +194,10 @@ local function queue(how, to, text) outbox[#outbox + 1] = { how = how, to = to, 
 
 -- one message per call (a ticker calls this): the game drops bursts
 function Social:Pump()
+    if owed and myGuild() then
+        owed = false
+        self:PlanRelay(nil, HELLO_WAIT)
+    end
     if relayAt and GetTime() >= relayAt then self:Relay() end
     local m = table.remove(outbox, 1)
     if not m then return end
@@ -196,8 +222,16 @@ function Social:Broadcast(ask)
     for _, f in ipairs(bnFriends()) do queue("BN", f.id, text) end
 end
 
+-- At login: my numbers, a request for everyone else's, and then what I hold
+-- of the guild for those who are on (they may never have met those members).
+function Social:Hello()
+    self:Broadcast(true)
+    if U.True(U.Call(_G.IsInGuild)) then owed = true end
+end
+
 -- every half minute: tell the others when my numbers have changed
 function Social:Tick()
+    tagGuild()
     if U.True(U.Call(_G.InCombatLockdown)) then return end
     ns.Life:Read() -- the game's own counts are part of my numbers
     if Social.Encode(self:Mine()) ~= lastSent then self:Broadcast() end
@@ -220,7 +254,10 @@ local function keep(p, via, when)
     local e = board[key] or {}
     e.name, e.class, e.level = p.name, p.class or e.class, p.level or e.level
     e.w, e.b, e.t = p.w, p.b, when or time()
-    if via == "GUILD" then e.g = myGuild() or e.g end
+    if via == "GUILD" then
+        local guild = myGuild()
+        if guild then e.g = guild else untagged[key] = true end
+    end
     if via == "WHISPER" then e.f = e.f or true end
     if via == "BN" then e.f = "bn" end
     board[key] = e
@@ -253,7 +290,8 @@ function Social:OnMessage(prefix, text, channel, sender)
     p.name = sender -- the game says who sent it; the message does not get to
     if channel == "GUILD" then
         keep(p, "GUILD")
-        if pending then pending[key] = nil end -- they are here themselves
+        heard[key] = { t = math.huge, at = GetTime() } -- they are here themselves
+        if pending then pending[key] = nil end
         if p.ask then
             answer("GUILD", nil, "GUILD")
             self:PlanRelay(key)
@@ -274,25 +312,41 @@ function Social:OnRelay(p)
     local now = time()
     if not key or isMe(key) or not p.t or p.t > now + 300 or p.t < now - RELAY_AGE then return end
     local e = Data.db.board[key]
+    local h = heard[key]
+    if not h or h.t <= p.t or GetTime() - h.at > HEARD then heard[key] = { t = p.t, at = GetTime() } end
     if pending and e and (e.t or 0) <= p.t then pending[key] = nil end -- somebody has passed these along already
-    if e and (e.t or 0) >= p.t then return end
+    if e and (e.t or 0) >= p.t then
+        -- nothing new, but a row saved without my guild (see tagGuild) is filed under it
+        local guild = myGuild()
+        if e.g == nil or (guild and e.g ~= guild) then
+            untagged[key] = true
+            tagGuild()
+            if ns.Board then ns.Board:Refresh() end
+        end
+        return
+    end
     keep(p, "GUILD", p.t)
 end
 
--- A guild member said hello: in a few seconds, pass along what I hold of the
--- guild (not of them: they know their own).
-function Social:PlanRelay(asker)
+-- A guild member said hello (or I did: then asker is nil): in a few seconds,
+-- pass along what I hold of the guild. Not of the asker, who knows their own,
+-- and not what somebody else has passed along just now, as new or newer.
+function Social:PlanRelay(asker, wait)
     local now = GetTime()
+    wait = wait or RELAY_WAIT
     if relayAt or (relayed and now - relayed < RELAY_EVERY) then return end
+    tagGuild()
     local guild, list = myGuild(), {}
     for key, e in pairs(Data.db.board) do
-        if key ~= asker and e.g ~= nil and e.g == guild and (e.t or 0) >= time() - RELAY_AGE then list[#list + 1] = key end
+        local h = heard[key]
+        local just = h and now - h.at <= HEARD and h.t >= (e.t or 0)
+        if key ~= asker and not just and e.g ~= nil and e.g == guild and (e.t or 0) >= time() - RELAY_AGE then list[#list + 1] = key end
     end
     if #list == 0 then return end
     table.sort(list, function(a, b) return (Data.db.board[a].t or 0) > (Data.db.board[b].t or 0) end)
     pending = {}
     for i = 1, math.min(RELAY_MAX, #list) do pending[list[i]] = true end
-    relayAt = now + RELAY_WAIT[1] + math.random() * (RELAY_WAIT[2] - RELAY_WAIT[1])
+    relayAt = now + wait[1] + math.random() * (wait[2] - wait[1])
 end
 
 -- the wait is over: send whatever nobody else has sent meanwhile
@@ -368,6 +422,7 @@ end
 --   sort   a FIELDS key, "kd", "name" or "level" (default kills): numbers high
 --          first, names A to Z; rev turns that round
 function Social:Board(group, scope, sort, rev)
+    tagGuild()
     local rows = { self:Mine() }
     local guild = myGuild()
     local _, friendKeys, known = friends()
