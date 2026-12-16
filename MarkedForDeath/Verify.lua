@@ -8,7 +8,8 @@
 -- but a misspelt name would never match anyone.
 --
 -- To avoid typing (and misspelling) names at all, Suggest offers the enemy
--- players seen this session - the ones you were just fighting.
+-- players seen in the last half hour - the ones you were just fighting.
+-- (Track forgets them after that, so the list does not grow all session.)
 local _, ns = ...
 local U, Data, Track = ns.U, ns.Data, ns.Track
 
@@ -63,7 +64,7 @@ end
 function Verify:Add(name)
     local key = U.Key(name)
     if not key then return end
-    local info = Track.recent[key] -- seen this session: the game named them
+    local info = Track.recent[key] -- seen lately: the game named them
     for _, unit in ipairs({ "target", "mouseover", "focus" }) do
         if info then break end
         local d = Track:Describe(unit)

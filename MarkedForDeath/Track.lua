@@ -24,8 +24,10 @@ local FIGHT_WINDOW = 15   -- an enemy who was in the fight this recently still c
 
 local seen = {}           -- key -> { name, class, level, race, ... t, targetedMe }
 local guids = {}          -- player GUID -> key
+local helpers = {}        -- enemy key -> { friendly key -> { n = name, c = class, t = last seen attacking them } }
 local recent = {}         -- key -> the same records, kept for the session (name suggestions)
 local RECENT_MAX = 300
+local RECENT_TTL = 1800   -- seconds out of sight after which a player is no longer offered in the add box
 local plates = {}         -- nameplate unit tokens on screen
 local lastKill = {}       -- key -> GetTime() of the last recorded kill
 Track.seen, Track.recent = seen, recent
@@ -66,6 +68,26 @@ function Track:IsEnemyPlayer(unit)
     if not U.True(U.Call(_G.UnitExists, unit)) or not U.True(U.Call(_G.UnitIsPlayer, unit)) then return false end
     if U.True(U.Call(_G.UnitIsUnit, unit, "player")) then return false end
     return U.True(U.Call(_G.UnitCanAttack, "player", unit)) or U.True(U.Call(_G.UnitIsEnemy, "player", unit))
+end
+
+-- Looks at one unit for a friendly player who is attacking an enemy player:
+-- in combat, with a living enemy player as their target. The game does not
+-- show addons who dealt damage, so this is how the others in a fight are known:
+-- anyone on my side, in my group or not. Players outside the group are only
+-- seen when they are my target, focus or mouseover, someone's target, or have
+-- a nameplate (friendly nameplates on).
+function Track:Helper(unit, now)
+    if not U.True(U.Call(_G.UnitExists, unit)) or not U.True(U.Call(_G.UnitIsPlayer, unit)) then return end
+    if U.True(U.Call(_G.UnitIsUnit, unit, "player")) or self:IsEnemyPlayer(unit) then return end
+    if not U.True(U.Call(_G.UnitAffectingCombat, unit)) then return end
+    local target = unit .. "target"
+    if not self:IsEnemyPlayer(target) or U.True(U.Call(_G.UnitIsDeadOrGhost, target)) then return end
+    local name, enemy = unitName(unit), U.Key(unitName(target))
+    local key = U.Key(name)
+    if not key or not enemy then return end
+    local _, class = U.Call(_G.UnitClass, unit)
+    helpers[enemy] = helpers[enemy] or {}
+    helpers[enemy][key] = { n = name, c = U.Str(class), t = now or GetTime() }
 end
 
 -- Looks at one unit. Returns its key when it is an enemy player.
@@ -127,17 +149,29 @@ function Track:Tick()
     local inSight = {}
     for _, unit in ipairs(PLATES) do
         local key = self:Scan(unit, now)
-        if key then inSight[key] = true end
+        if key then inSight[key] = true else self:Helper(unit, now) end
     end
     for unit in pairs(plates) do
         local key = self:Scan(unit, now)
-        if key then inSight[key] = true end
+        if key then inSight[key] = true else self:Helper(unit, now) end
     end
-    for _, unit in ipairs(OTHERS) do self:Scan(unit, now) end
+    for _, unit in ipairs(OTHERS) do
+        if not self:Scan(unit, now) then self:Helper(unit, now) end
+    end
     -- who my group is fighting (every other tick: up to 44 units)
     self.odd = not self.odd
     if self.odd and U.True(U.Call(_G.IsInGroup)) then
-        for _, unit in ipairs(GROUP) do self:Scan(unit, now) end
+        for _, unit in ipairs(GROUP) do
+            self:Scan(unit, now)
+            self:Helper(unit:gsub("target$", ""), now)
+        end
+    end
+    for enemy, by in pairs(helpers) do
+        local any = false
+        for key, h in pairs(by) do
+            if now - h.t > 60 then by[key] = nil else any = true end
+        end
+        if not any then helpers[enemy] = nil end
     end
     local n = 0
     for _ in pairs(inSight) do n = n + 1 end
@@ -158,7 +192,10 @@ function Track:Tick()
             rec.targetedMe = nil
         end
     end
-    for _ in pairs(recent) do count = count + 1 end
+    -- the add box offers the enemies seen lately, not everyone since login
+    for key, rec in pairs(recent) do
+        if not seen[key] and now - (rec.t or 0) > RECENT_TTL then recent[key] = nil else count = count + 1 end
+    end
     if count > RECENT_MAX then -- a long battleground session: forget the oldest half
         local old = {}
         for key, rec in pairs(recent) do old[#old + 1] = { key, rec.t } end
@@ -228,8 +265,10 @@ end
 -- and theirs (enemy players who were in it in the last FIGHT_WINDOW seconds:
 -- had me targeted, were my target in combat, or were just killed by me).
 -- also: keys that count whatever their record says (the one killed, the killers).
--- Friendly players outside my group cannot be seen, so they are not counted.
--- Third: those group members, { n = name, c = class }: my battle buddies.
+-- Third: my battle buddies, { n = name, c = class }: the friendly players, in
+-- my group or not, seen attacking one of the `also` players (the one killed)
+-- in the last FIGHT_WINDOW seconds. Those outside the group count on my side
+-- of the fight too.
 function Track:Odds(now, also)
     local foes, counted = 0, {}
     for key, rec in pairs(recent) do
@@ -237,20 +276,27 @@ function Track:Odds(now, also)
     end
     for _, key in ipairs(also or {}) do counted[key] = true end
     for _ in pairs(counted) do foes = foes + 1 end
-    local allies, buddies = 1, {}
+    local allies, buddies, mine = 1, {}, {}
     local raid = U.True(U.Call(_G.IsInRaid))
     for i = 1, raid and 40 or 4 do
         local unit = (raid and "raid" or "party") .. i
         if U.True(U.Call(_G.UnitExists, unit)) and not U.True(U.Call(_G.UnitIsUnit, unit, "player"))
             and U.True(U.Call(_G.UnitIsVisible, unit)) and not U.True(U.Call(_G.UnitIsDeadOrGhost, unit)) then
             allies = allies + 1
-            local name = unitName(unit)
-            if name then
-                local _, class = U.Call(_G.UnitClass, unit)
-                buddies[#buddies + 1] = { n = name, c = U.Str(class) }
+            mine[U.Key(unitName(unit)) or unit] = true
+        end
+    end
+    local got = {}
+    for _, enemy in ipairs(also or {}) do
+        for key, h in pairs(helpers[enemy] or {}) do
+            if now - h.t <= FIGHT_WINDOW and not got[key] then
+                got[key] = true
+                buddies[#buddies + 1] = { n = h.n, c = h.c }
+                if not mine[key] then allies = allies + 1 end
             end
         end
     end
+    table.sort(buddies, function(a, b) return a.n < b.n end)
     return allies, math.max(1, foes), buddies
 end
 
