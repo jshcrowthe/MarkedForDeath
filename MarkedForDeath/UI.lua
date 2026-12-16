@@ -450,7 +450,7 @@ local function build()
     title:SetText("Marked for Death")
     frame.summary = label(frame, "GameFontHighlightSmall", DIM)
     frame.summary:SetPoint("LEFT", title, "RIGHT", 16, -1)
-    frame.summary:SetPoint("RIGHT", frame, "RIGHT", -116, 0)
+    frame.summary:SetPoint("RIGHT", frame, "RIGHT", -192, 0)
 
     local close = button(frame, "x", 22, 22)
     close:SetPoint("TOPRIGHT", -7, -7)
@@ -459,6 +459,10 @@ local function build()
     mini:SetPoint("RIGHT", close, "LEFT", -6, 0)
     mini:SetScript("OnClick", function() ns.Compact:Toggle() end)
     tip(mini, "Compact tracker", "Shows or hides the small on-screen tracker: kills and deaths this session and today.")
+    local gear = button(frame, "Settings", 70, 22)
+    gear:SetPoint("RIGHT", mini, "LEFT", -6, 0)
+    gear:SetScript("OnClick", function() UI:ShowSettings() end)
+    tip(gear, "Settings", "Sound, screen flash, chat lines and kill announcements.")
 
     -- tabs: the active one is lit and underlined
     for i, t in ipairs({ { "marked", "Killed me" }, { "kills", "My kills" }, { "history", "History" }, { "matchups", "Matchups" }, { "board", "Leaderboard" }, { "stats", "Stats" } }) do
@@ -583,6 +587,7 @@ local function build()
     frame.history = ns.History:Build(frame)
     frame.matchups = ns.Matchups:Build(frame)
     frame.board = ns.Board:Build(frame)
+    frame.settings = ns.Settings:Build(frame)
 
     -- footer: add a player by name. While typing, the enemy players seen this
     -- session are offered above the box: click one, or Tab to take the first.
@@ -880,6 +885,13 @@ function UI.Filtered(rows, text)
     return out
 end
 
+function UI:ShowSettings()
+    if not frame then build() end
+    frame:Show()
+    kind = "settings"
+    self:Refresh()
+end
+
 function UI:ShowBoard()
     if not frame then build() end
     frame:Show()
@@ -939,6 +951,7 @@ function UI:Refresh()
     frame.history:Hide()
     frame.matchups:Hide()
     frame.board:Hide()
+    frame.settings:Hide()
     if listing then frame.head:Show() else frame.head:Hide() end
     if kind == "stats" then
         ns.Life:Read()
@@ -961,6 +974,9 @@ function UI:Refresh()
     elseif kind == "history" then
         frame.history:Show()
         ns.History:Refresh()
+    elseif kind == "settings" then
+        frame.settings:Show()
+        ns.Settings:Refresh()
     elseif kind == "board" then
         ns.Life:Read()
         frame.board:Show()

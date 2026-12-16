@@ -386,17 +386,118 @@ function Alert:Suppress(key, rec, now)
     near[key] = { t = now, since = now, name = rec.name, class = rec.class }
 end
 
--- Voice lines ("Double kill!") are sound files in the addon's Sounds folder,
--- <key>.ogg or <key>.mp3 (keys: Brag.VOICES). A line whose file is not there
--- falls back to the game's own fanfare / chime, so the folder may be empty.
+-- Voice lines ("Double kill!") are sound files, <key>.ogg or <key>.mp3 (keys:
+-- Brag.VOICES), in the folder of the announcer chosen in the settings. A line
+-- can have several takes: <key>_2, <key>_3, <key>_4 beside it, and one of
+-- those that are there is played, picked at random. A line with no file at
+-- all falls back to the game's own fanfare / chime: no voice has every line.
+--
+-- Three voices come with the addon, a folder each in Sounds. Others come as
+-- addons of their own, which add themselves to a global list:
+--   MarkedForDeath_Voices = MarkedForDeath_Voices or {}
+--   table.insert(MarkedForDeath_Voices, {
+--       name = "My voice",                                     -- on its button
+--       folder = "Interface\\AddOns\\MarkedForDeath_MyVoice\\",  -- where its files are
+--       files = { "double_kill.mp3", "double_kill_2.mp3" },    -- the files it has
+--   })
+-- Any number of addons can each add one, or one addon several.
+-- One that is not filled in properly is left out (and /mfd debug says why).
 local SOUNDS = "Interface\\AddOns\\MarkedForDeath\\Sounds\\"
+local TAKES = 4
+local CUSTOM_MAX = 7 -- with the three: two rows of buttons in the settings
+-- { setting, name on its button, what it is }; the first is the default.
+-- Credits and licences: Sounds/CREDITS.txt
+Alert.PACKS = {
+    { "jkerman", "Arena", "A deep arena shooter announcer, the fullest set of lines. By jkerman (CC BY 4.0)." },
+    { "sauerbraten", "Sauerbraten", "First blood and double to quintuple kill, in the style of Cube 2: Sauerbraten. By Salatiel, after blindabuser (CC BY-SA 4.0)." },
+    { "warlord", "Warlord", "A commanding war announcer. By VoiceBosch (CC BY-SA 4.0)." },
+}
+
+-- A voice from another addon, checked: { id, name, tip, folder =, lines = { key
+-- = { file, ... } } }, or nil and what is wrong with it.
+local noted = setmetatable({}, { __mode = "k" }) -- said once, not at every look
+function Alert.CustomPack(v)
+    if type(v) ~= "table" then return nil, "not a table" end
+    local name = type(v.name) == "string" and U.Trim(v.name) or ""
+    if name == "" or #name > 16 then return nil, "name must be 1 to 16 letters" end
+    local folder = type(v.folder) == "string" and v.folder:gsub("/", "\\") or ""
+    if not folder:lower():find("^interface\\addons\\[^\\]+") then return nil, "folder must start with Interface\\AddOns\\<its addon>" end
+    if folder:sub(-1) ~= "\\" then folder = folder .. "\\" end
+    if type(v.files) ~= "table" then return nil, "files must be a list of file names" end
+    local known, lines, any = {}, {}, false
+    for _, key in ipairs(ns.Brag.VOICES) do known[key] = true end
+    for _, f in ipairs(v.files) do
+        local base = type(f) == "string" and (f:match("^([%w_]+)%.ogg$") or f:match("^([%w_]+)%.mp3$"))
+        local key = base and (known[base] and base or base:match("^(.-)_[234]$"))
+        if key and known[key] then
+            lines[key] = lines[key] or {}
+            table.insert(lines[key], f)
+            any = true
+        elseif not noted[v] then
+            ns.Debug("voice", name .. ":", tostring(f), "is not a line the addon plays")
+        end
+    end
+    if not any then return nil, "none of its files is a line the addon plays" end
+    return { "custom:" .. name, name, "A voice you installed yourself.", folder = folder, lines = lines }
+end
+
+-- every announcer there is to choose from: the three, then those installed
+function Alert.Packs()
+    local out, taken, custom = {}, {}, 0
+    for _, p in ipairs(Alert.PACKS) do out[#out + 1] = p; taken[p[2]:lower()] = true end
+    local list = _G.MarkedForDeath_Voices
+    if type(list) == "table" then
+        for _, v in ipairs(list) do
+            local p, why = Alert.CustomPack(v)
+            if p and taken[p[2]:lower()] then p, why = nil, "there is a voice of that name already" end
+            if p and custom >= CUSTOM_MAX then p, why = nil, "only " .. CUSTOM_MAX .. " installed voices are shown" end
+            if p then
+                out[#out + 1] = p
+                taken[p[2]:lower()] = true
+                custom = custom + 1
+            elseif type(v) == "table" and not noted[v] then
+                ns.Debug("voice left out:", type(v.name) == "string" and v.name or "(no name)", "-", why)
+            end
+            if type(v) == "table" then noted[v] = true end
+        end
+    end
+    return out
+end
+
+-- the chosen announcer (its row of Alert.Packs), or the default when the
+-- setting names none of them: one taken out of the game since, say
+function Alert.PackInfo()
+    local chosen, packs = Data:Settings().voicePack, Alert.Packs()
+    for _, p in ipairs(packs) do
+        if p[1] == chosen then return p end
+    end
+    return packs[1]
+end
+function Alert.Pack() return Alert.PackInfo()[1] end
+
 function playVoice(key)
     if not key then return false end
-    for _, ext in ipairs({ ".ogg", ".mp3" }) do
-        if U.True(U.Call(_G.PlaySoundFile, SOUNDS .. key .. ext, "Master")) then return true end
+    local pack = Alert.PackInfo()
+    if pack.lines then -- an installed voice says which files it has
+        local files = pack.lines[key]
+        if not files then return false end
+        return U.True(U.Call(_G.PlaySoundFile, pack.folder .. files[math.random(#files)], "Master"))
+    end
+    local dir = SOUNDS .. pack[1] .. "\\"
+    local left = {}
+    for i = 1, TAKES do left[i] = i end
+    while #left > 0 do
+        local n = table.remove(left, math.random(#left))
+        local name = n == 1 and key or (key .. "_" .. n)
+        for _, ext in ipairs({ ".ogg", ".mp3" }) do
+            if U.True(U.Call(_G.PlaySoundFile, dir .. name .. ext, "Master")) then return true end
+        end
     end
     return false
 end
+
+-- a line of the chosen announcer, to hear what it sounds like (Settings)
+function Alert:Voice(key) return playVoice(key) end
 
 -- color: { r, g, b } of the title and the edge
 function showToast(title, text, color)
@@ -413,9 +514,9 @@ end
 -- kill, a streak milestone, a score settled), and then only as a toast.
 function Alert:BgKill(e, ctx)
     local headline, _, _, _, voice = ns.Brag.Compose(e, ctx)
-    if not voice then return end
+    if not voice or voice == "first_blood" then return end -- only the moments: not every new name
     showToast(headline, ("%s   %d - %d"):format(e.name, e.kills, e.deaths), { 1, 0.82, 0.1 })
-    if Data:Settings().sound and not playVoice(voice) then U.Call(_G.PlaySound, 878, "Master") end
+    if Data:Settings().killSound and not playVoice(voice) then U.Call(_G.PlaySound, 878, "Master") end
 end
 
 -- the end of a battleground (Match)
@@ -435,7 +536,7 @@ function Alert:Kill(e, ctx)
     local headline, line, score, big, voice = ns.Brag.Compose(e, ctx)
     showBanner({ headline, 1, 0.82, 0.1 }, e.name, e.class, line .. "\n" .. score, false)
     -- the announcer if there is a line for this; else a fanfare for the big ones, a chime otherwise
-    if s.sound and not playVoice(voice) then U.Call(_G.PlaySound, big and 888 or 878, "Master") end
+    if s.killSound and not playVoice(voice) then U.Call(_G.PlaySound, big and 888 or 878, "Master") end
     ns.Print(("|cffffd11a%s|r  %s  |cffaaaaaa%s|r"):format(headline, line, score))
 end
 
@@ -547,8 +648,10 @@ function Alert:MakeMacro()
 end
 
 -- /mfd test kill [n]: a kill announcement, as the n-th kill in quick succession
-function Alert:TestKill(multi)
-    self:Kill({ name = "Test Target", class = "ROGUE", kills = 3, deaths = 1 }, { streak = multi or 1, multi = multi or 1 })
+-- /mfd test streak [n]: as the n-th kill in a row    /mfd test first: a first kill of someone
+function Alert:TestKill(multi, streak, first)
+    self:Kill({ name = "Test Target", class = "ROGUE", kills = first and 1 or 3, deaths = first and 0 or 1 },
+        { streak = streak or multi or 1, multi = multi or 1 })
 end
 
 -- /mfd test

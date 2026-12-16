@@ -89,7 +89,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 -------------------------------------------------------------------------------
 -- /mfd
 -------------------------------------------------------------------------------
-local TOGGLES = { sound = "Alert sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
+local TOGGLES = { sound = "Sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
 
 local function help()
     ns.Print("commands:")
@@ -103,8 +103,11 @@ local function help()
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
     print("  /mfd history [name] - every kill and death, over time")
     print("  /mfd remove <name> - remove a player and their history")
-    print("  /mfd test - show the alert and the target button (/mfd test kill [2-6]: a kill announcement, as a multi kill)")
-    print("  /mfd sound | flash | chat - turn that part of the alert on or off")
+    print("  /mfd test - show the alert and the target button")
+    print("  /mfd test kill [2-6] | streak [3, 5, 7, 10] | first - a kill announcement: a multi kill, a kill streak, a first kill")
+    print("  /mfd settings - sound, screen flash, chat lines, kill announcements")
+    print("  /mfd sound - turn every sound the addon makes on or off")
+    print("  /mfd flash | chat - turn that part of the alert on or off")
     print("  /mfd brag - turn world PvP kill announcements on or off")
     print("  /mfd debug - say what the addon sees (to check detection)")
 end
@@ -145,6 +148,8 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "compact" then
         ns.Compact:Toggle()
         ns.Print("Compact tracker " .. (Data:Settings().compact and "on. Drag to move, right-click to hide." or "off."))
+    elseif cmd == "settings" or cmd == "options" or cmd == "config" then
+        UI:ShowSettings()
     elseif cmd == "board" or cmd == "leaderboard" then
         UI:ShowBoard()
     elseif cmd == "history" then
@@ -155,12 +160,17 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         ns.Life:Read()
         for _, l in ipairs(Data:Stats(scope)) do print("  " .. l[1] .. ": " .. tostring(l[2])) end
     elseif cmd == "test" then
-        local n = arg:lower():match("^kill%s*(%d*)$")
-        if n then Alert:TestKill(tonumber(n)) else Alert:Test() end
+        local what, n = arg:lower():match("^(%a+)%s*(%d*)$")
+        if what == "kill" then Alert:TestKill(tonumber(n))
+        elseif what == "streak" then Alert:TestKill(1, tonumber(n) or 3)
+        elseif what == "first" then Alert:TestKill(1, 1, true)
+        else Alert:Test() end
     elseif TOGGLES[cmd] then
         local s = Data:Settings()
         s[cmd] = not s[cmd]
         if cmd == "debug" then ns.debug = s.debug end
+        if cmd == "sound" then s.killSound = s.sound end -- every sound the addon makes
+        ns.Settings:Refresh()
         ns.Print(TOGGLES[cmd] .. (s[cmd] and " on." or " off."))
     else
         help()

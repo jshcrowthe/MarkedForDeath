@@ -21,5 +21,6 @@ UI.lua
 History.lua
 Matchups.lua
 Board.lua
+Settings.lua
 Compact.lua
 Core.lua

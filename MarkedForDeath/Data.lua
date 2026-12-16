@@ -21,6 +21,8 @@ ns.Data = Data
 
 local DEFAULTS = {
     sound = true,   -- alert sound
+    killSound = true, -- announcer voice, fanfare or chime on a kill
+    voicePack = "jkerman", -- which announcer: a folder in Sounds (Alert.PACKS), or "custom:<name>" for an installed one
     flash = true,   -- red screen flash
     chat = true,    -- chat line on alerts
     brag = true,    -- banner and fanfare for a world PvP kill
@@ -38,6 +40,8 @@ function Data:Init()
     db.v = db.v or 1
     if type(db.players) ~= "table" then db.players = {} end
     if type(db.settings) ~= "table" then db.settings = {} end
+    -- kill sounds were once part of "sound": someone who had that off keeps both off
+    if db.settings.killSound == nil and db.settings.sound == false then db.settings.killSound = false end
     for k, v in pairs(DEFAULTS) do
         if db.settings[k] == nil then db.settings[k] = v end
     end
