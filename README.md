@@ -21,6 +21,30 @@ Type `/mfd` to get started.
 
 Happy hunting!
 
+## Screenshots
+
+Drawn from demo data (the players and numbers are made up).
+
+**Leaderboard**: friends and guild, world PvP and battlegrounds apart.
+
+![Leaderboard](docs/images/leaderboard.svg)
+
+**Kill list**: who killed you, alone or as a group, and who gets an alert.
+
+![Killed me](docs/images/killed-me.svg)
+
+**History**
+
+![History](docs/images/history.svg)
+
+**Matchups**
+
+![Matchups](docs/images/matchups.svg)
+
+**Stats**
+
+![Stats](docs/images/stats.svg)
+
 ## How it works, in detail
 
 - **Alert**: banner, sound, red flash and a target button when a marked player is seen
@@ -142,6 +166,24 @@ Forever gives addons no combat log.
 
 `luajit tests/run.lua` from the repo root runs the headless checks. The game folder
 `Interface/AddOns/MarkedForDeath` is a symlink to `MarkedForDeath/` here.
+
+### Pictures without the game
+
+`tools/render.sh` draws every window of the addon with demo data, without the game: `tools/render/wow.lua`
+stands in for the game's UI (frames, anchors, textures, text) and writes SVG, and `tools/render/demo.lua`
+fills the addon with a made-up month of PvP and opens each view. It needs `luajit`; PNGs also need
+`rsvg-convert` (`brew install librsvg`).
+
+- `tools/render.sh` writes PNGs and SVGs to `dist/renders` (for CurseForge, or just to look).
+- `tools/render.sh docs/images` refreshes the pictures in this README. Run it and commit the result when
+  the look of the addon changes; the pull request check says so when they are out of date.
+- `tools/render_compare.sh main` draws this checkout and `main` and lists the views that differ.
+
+Every pull request that touches the addon gets these drawn by GitHub Actions (`renders.yml`): a comment
+names the views that changed, and the run's `ui-renders` artifact holds them before and after.
+
+The pictures are close, not exact: the game's own art (class icons, the skull, fonts) is not available
+outside the game, so simple stand-ins are drawn in its place.
 
 ## Releasing
 

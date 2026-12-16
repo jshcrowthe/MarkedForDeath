@@ -1,0 +1,191 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="980" viewBox="0 0 860.0 490.0" font-family="'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif">
+<rect x="0.0" y="0.0" width="860.0" height="490.0" fill="rgb(15,15,18)" fill-opacity="1.000"/>
+<rect x="0.0" y="0.0" width="860.0" height="1.0" fill="rgb(0,0,0)" fill-opacity="1.000"/>
+<rect x="0.0" y="489.0" width="860.0" height="1.0" fill="rgb(0,0,0)" fill-opacity="1.000"/>
+<rect x="0.0" y="0.0" width="1.0" height="490.0" fill="rgb(0,0,0)" fill-opacity="1.000"/>
+<rect x="859.0" y="0.0" width="1.0" height="490.0" fill="rgb(0,0,0)" fill-opacity="1.000"/>
+<rect x="1.0" y="1.0" width="858.0" height="34.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="1.0" y="447.0" width="858.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="1.0" y="35.0" width="858.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<g opacity="1.00"><circle cx="22.0" cy="16.5" r="8.2" fill="#f2f2f2"/><rect x="17.5" y="21.0" width="9.0" height="6.2" rx="1.5" fill="#f2f2f2"/>
+<circle cx="18.7" cy="16.5" r="2.2" fill="#16161a"/><circle cx="25.3" cy="16.5" r="2.2" fill="#16161a"/></g>
+<text x="40.0" y="23.7" font-size="16" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Marked for Death</text>
+<text x="178.6" y="22.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16 alerting   <tspan fill="#ff5c5c">59 deaths</tspan>   <tspan fill="#6be67a">107 kills</tspan></text>
+<rect x="831.0" y="7.0" width="22.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="831.0" y="7.0" width="22.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="831.0" y="28.0" width="22.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="831.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="852.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="839.3" y="21.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">x</text>
+<rect x="755.0" y="7.0" width="70.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="755.0" y="7.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="755.0" y="28.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="755.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="824.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="770.0" y="21.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Compact</text>
+<rect x="12.0" y="44.0" width="104.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="12.0" y="44.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="67.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="115.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="33.4" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Killed me  16</text>
+<rect x="120.0" y="44.0" width="104.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="120.0" y="44.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="120.0" y="67.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="120.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="223.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="144.8" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">My kills  16</text>
+<rect x="228.0" y="44.0" width="104.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="228.0" y="44.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="228.0" y="67.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="228.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="331.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="252.3" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">History  190</text>
+<rect x="336.0" y="44.0" width="104.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="336.0" y="44.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="336.0" y="67.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="336.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="439.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="336.0" y="66.0" width="104.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="366.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Matchups</text>
+<rect x="444.0" y="44.0" width="104.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="444.0" y="44.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="444.0" y="67.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="444.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="547.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="468.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Leaderboard</text>
+<rect x="552.0" y="44.0" width="104.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="552.0" y="44.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="552.0" y="67.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="552.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="655.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="592.2" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
+<rect x="12.0" y="155.0" width="380.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="452.0" y="155.0" width="380.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="452.0" y="291.0" width="380.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="452.0" y="373.0" width="380.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="12.0" y="125.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Best against <tspan fill="#6be67a">Mage</tspan> (16 - 7)     Worst against <tspan fill="#ff5c5c">Rogue</tspan> (4 - 8)     Lower levels 32 - 23</text>
+<text x="12.0" y="149.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">By class (best first)</text>
+<text x="452.0" y="149.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">By level, theirs against yours</text>
+<text x="452.0" y="285.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">By the size of the fight (fights won - lost)</text>
+<text x="452.0" y="367.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">By race (most met first)</text>
+<rect x="12.0" y="72.0" width="110.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="12.0" y="72.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="93.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="121.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="92.0" width="110.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="43.3" y="86.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">World PvP</text>
+<rect x="126.0" y="72.0" width="110.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="126.0" y="72.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="126.0" y="93.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="126.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="235.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="150.0" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Battlegrounds</text>
+<rect x="240.0" y="72.0" width="110.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="240.0" y="72.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="240.0" y="93.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="240.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="349.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="283.2" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Total</text>
+<rect x="240.0" y="165.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="162.0" width="14.0" height="14.0" rx="3" fill="rgb(63,198,234)" fill-opacity="1.00"/>
+<text x="19.0" y="172.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">M</text>
+<rect x="240.0" y="165.0" width="104.3" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="344.3" y="165.0" width="45.7" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="172.6" font-size="10" text-anchor="start" fill="rgb(64,199,235)" fill-opacity="1.00" xml:space="preserve">Mage</text>
+<text x="176.0" y="172.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">16</tspan> - <tspan fill="#ff5c5c">7</tspan></text>
+<rect x="240.0" y="183.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="180.0" width="14.0" height="14.0" rx="3" fill="rgb(0,112,221)" fill-opacity="1.00"/>
+<text x="19.0" y="190.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">S</text>
+<rect x="240.0" y="183.0" width="107.1" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="347.1" y="183.0" width="42.9" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="190.6" font-size="10" text-anchor="start" fill="rgb(0,112,222)" fill-opacity="1.00" xml:space="preserve">Shaman</text>
+<text x="176.0" y="190.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">10</tspan> - <tspan fill="#ff5c5c">4</tspan></text>
+<rect x="240.0" y="201.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="198.0" width="14.0" height="14.0" rx="3" fill="rgb(170,211,114)" fill-opacity="1.00"/>
+<text x="19.0" y="208.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">H</text>
+<rect x="240.0" y="201.0" width="100.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="340.0" y="201.0" width="50.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="208.6" font-size="10" text-anchor="start" fill="rgb(171,212,115)" fill-opacity="1.00" xml:space="preserve">Hunter</text>
+<text x="176.0" y="208.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">8</tspan> - <tspan fill="#ff5c5c">4</tspan></text>
+<rect x="240.0" y="219.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="216.0" width="14.0" height="14.0" rx="3" fill="rgb(198,155,109)" fill-opacity="1.00"/>
+<text x="19.0" y="226.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">W</text>
+<rect x="240.0" y="219.0" width="84.4" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="324.4" y="219.0" width="65.6" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="226.6" font-size="10" text-anchor="start" fill="rgb(199,156,110)" fill-opacity="1.00" xml:space="preserve">Warrior</text>
+<text x="176.0" y="226.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">9</tspan> - <tspan fill="#ff5c5c">7</tspan></text>
+<rect x="240.0" y="237.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="234.0" width="14.0" height="14.0" rx="3" fill="rgb(255,124,10)" fill-opacity="1.00"/>
+<text x="19.0" y="244.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">D</text>
+<rect x="240.0" y="237.0" width="81.8" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="321.8" y="237.0" width="68.2" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="244.6" font-size="10" text-anchor="start" fill="rgb(255,125,10)" fill-opacity="1.00" xml:space="preserve">Druid</text>
+<text x="176.0" y="244.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">6</tspan> - <tspan fill="#ff5c5c">5</tspan></text>
+<rect x="240.0" y="255.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="252.0" width="14.0" height="14.0" rx="3" fill="rgb(255,255,255)" fill-opacity="1.00"/>
+<text x="19.0" y="262.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">P</text>
+<rect x="240.0" y="255.0" width="70.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="310.0" y="255.0" width="80.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="262.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Priest</text>
+<text x="176.0" y="262.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">7</tspan> - <tspan fill="#ff5c5c">8</tspan></text>
+<rect x="240.0" y="273.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="270.0" width="14.0" height="14.0" rx="3" fill="rgb(135,135,237)" fill-opacity="1.00"/>
+<text x="19.0" y="280.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">W</text>
+<rect x="240.0" y="273.0" width="70.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="310.0" y="273.0" width="80.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="280.6" font-size="10" text-anchor="start" fill="rgb(135,135,237)" fill-opacity="1.00" xml:space="preserve">Warlock</text>
+<text x="176.0" y="280.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">7</tspan> - <tspan fill="#ff5c5c">8</tspan></text>
+<rect x="240.0" y="291.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="12.0" y="288.0" width="14.0" height="14.0" rx="3" fill="rgb(255,244,104)" fill-opacity="1.00"/>
+<text x="19.0" y="298.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">R</text>
+<rect x="240.0" y="291.0" width="50.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="290.0" y="291.0" width="100.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="32.0" y="298.6" font-size="10" text-anchor="start" fill="rgb(255,245,105)" fill-opacity="1.00" xml:space="preserve">Rogue</text>
+<text x="176.0" y="298.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">4</tspan> - <tspan fill="#ff5c5c">8</tspan></text>
+<rect x="680.0" y="165.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="165.0" width="83.3" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="763.3" y="165.0" width="66.7" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="172.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Your level</text>
+<text x="616.0" y="172.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">35</tspan> - <tspan fill="#ff5c5c">28</tspan></text>
+<rect x="680.0" y="183.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="183.0" width="100.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="780.0" y="183.0" width="50.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="190.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1 to 4 levels below you</text>
+<text x="616.0" y="190.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">20</tspan> - <tspan fill="#ff5c5c">10</tspan></text>
+<rect x="680.0" y="201.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="201.0" width="72.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="752.0" y="201.0" width="78.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="208.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">5 or more levels below you</text>
+<text x="616.0" y="208.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">12</tspan> - <tspan fill="#ff5c5c">13</tspan></text>
+<rect x="680.0" y="301.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="301.0" width="76.5" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="756.5" y="301.0" width="73.5" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="308.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Outnumbered</text>
+<text x="616.0" y="308.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">25</tspan> - <tspan fill="#ff5c5c">24</tspan></text>
+<rect x="680.0" y="383.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="383.0" width="75.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="755.0" y="383.0" width="75.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="390.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Orc</text>
+<text x="616.0" y="390.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">16</tspan> - <tspan fill="#ff5c5c">16</tspan></text>
+<rect x="680.0" y="319.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="319.0" width="85.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="765.0" y="319.0" width="65.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="326.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Even numbers</text>
+<text x="616.0" y="326.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">17</tspan> - <tspan fill="#ff5c5c">13</tspan></text>
+<rect x="680.0" y="401.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="401.0" width="100.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="780.0" y="401.0" width="50.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="408.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Troll</text>
+<text x="616.0" y="408.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">20</tspan> - <tspan fill="#ff5c5c">10</tspan></text>
+<rect x="680.0" y="337.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="337.0" width="150.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<text x="472.0" y="344.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">With the numbers</text>
+<text x="616.0" y="344.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">10</tspan> - <tspan fill="#ff5c5c">0</tspan></text>
+<rect x="680.0" y="419.0" width="150.0" height="8.0" fill="rgb(255,255,255)" fill-opacity="0.060"/>
+<rect x="680.0" y="419.0" width="75.0" height="8.0" fill="rgb(107,230,122)" fill-opacity="0.900"/>
+<rect x="755.0" y="419.0" width="75.0" height="8.0" fill="rgb(255,92,92)" fill-opacity="0.900"/>
+<text x="472.0" y="426.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Undead</text>
+<text x="616.0" y="426.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#6be67a">15</tspan> - <tspan fill="#ff5c5c">15</tspan></text>
+</svg>
