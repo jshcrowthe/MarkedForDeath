@@ -1,0 +1,32 @@
+The announcer voices that come with Marked for Death. The addon's own code is
+under the MIT licence (LICENSE.txt); these recordings are their authors' work
+and stay under the licences below.
+
+jkerman/  ("Arena" in the settings)
+  "Old-school arena FPS announcer voice lines" by jkerman
+  https://freesound.org/people/jkerman/sounds/718360/
+  Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: the one recording was cut into its lines, levelled, saved as MP3
+  and renamed. Some lines stand in for a headline with other words:
+  penta_kill is "Penta-crush", massacre is "Obliterated" / "Ludicrous gibs",
+  killing_spree is "Killstreak", legendary is "Godlike".
+
+sauerbraten/  ("Sauerbraten")
+  "Classic Killstreak Announcer Voices" by Salatiel: announcements adapted for
+  SauerWebUI, based on the original work by blindabuser for Cube 2 Sauerbraten
+  (sauerbraten.org). github.com/SalatielSauer/SauerWebUI
+  https://opengameart.org/content/classic-killstreak-announcer-voices-double-kill-triple-kill
+  Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Changes: levelled, saved as MP3 and renamed. These files stay under CC BY-SA 4.0.
+
+warlord/  ("Warlord")
+  "WARLORD - Video Game Announcer" by VoiceBosch (www.voicebosch.com)
+  https://opengameart.org/content/warlord-video-game-announcer
+  Licence: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
+  https://creativecommons.org/licenses/by-sa/4.0/
+  Changes: levelled, saved as MP3 and renamed. Some lines stand in for a
+  headline with other words: massacre is "Annihilation", killing_spree is
+  "Dominating", revenge is "Revenge kill", score_settled is "Payback".
+  These files stay under CC BY-SA 4.0.

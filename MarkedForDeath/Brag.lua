@@ -56,19 +56,20 @@ local MULTI_MAX = "MASSACRE" -- six or more
 -- The announcer's voice line for a headline: a file Sounds/<key>.ogg or .mp3 in
 -- the addon folder (see Alert). Headlines not listed here have none.
 local VOICE = {
+    ["FIRST BLOOD"] = "first_blood",
     ["DOUBLE KILL"] = "double_kill", ["TRIPLE KILL"] = "triple_kill", ["QUAD KILL"] = "quad_kill",
     ["PENTA KILL"] = "penta_kill", ["MASSACRE"] = "massacre",
     ["KILLING SPREE"] = "killing_spree", ["RAMPAGE"] = "rampage", ["UNSTOPPABLE"] = "unstoppable",
     ["LEGENDARY"] = "legendary",
     ["REVENGE"] = "revenge", ["SCORE SETTLED"] = "score_settled", ["TABLES TURNED"] = "tables_turned",
 }
-Brag.VOICES = { "first_blood" }
+Brag.VOICES = {}
 for _, key in pairs(VOICE) do Brag.VOICES[#Brag.VOICES + 1] = key end
 table.sort(Brag.VOICES)
 
 -- e: the victim's entry AFTER the kill was recorded. ctx:
 --   streak  kills in a row without dying        multi  kills in quick succession
---   total   lifetime kills                      first  the first kill this session
+--   total   lifetime kills
 --   pick    pick(n) -> 1..n (math.random by default)
 --   allies, foes  the size of the fight (my side with me, theirs)
 -- Returns headline, line, score, big (worth a fanfare), and the voice line's
@@ -118,6 +119,6 @@ function Brag.Compose(e, ctx)
     end
     if streak > 1 then parts[#parts + 1] = streak .. " kills in a row" end
     if ctx.total then parts[#parts + 1] = "lifetime kill #" .. ctx.total end
-    local voice = VOICE[headline] or (ctx.first and "first_blood") or nil
+    local voice = VOICE[headline]
     return headline, line, table.concat(parts, "   "), big or false, voice
 end
