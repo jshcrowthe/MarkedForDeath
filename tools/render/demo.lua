@@ -1,0 +1,205 @@
+-- Draws the addon's windows with made-up data, without the game:
+--   luajit tools/render/demo.lua <out dir> [addon dir]      (from the repo root)
+-- Writes one SVG per view. tools/render.sh runs this and also makes PNGs.
+-- The addon dir can be another copy of the addon (an older version, say), to
+-- compare the two.
+-- The players and numbers are invented; nothing here is anybody's real data.
+local OUT = arg[1] or "dist/renders"
+local ADDON = arg[2] or "MarkedForDeath"
+local SCALE = 2
+local wow = dofile("tools/render/wow.lua")
+
+-------------------------------------------------------------------------------
+-- The game, as far as the addon asks
+-------------------------------------------------------------------------------
+local DAY = 86400
+local NOW = os.time({ year = 2026, month = 6, day = 14, hour = 21, min = 30 })
+local clock = NOW
+function time(t) if t then return os.time(t) end return clock end
+function GetTime() return clock - NOW + 5000 end
+
+local ME = { name = "Vex Marrow", class = "ROGUE", level = 60, guild = "Night Shift" }
+function UnitName(unit) if unit == "player" then return ME.name end end
+GetUnitName = UnitName
+function UnitClass(unit) if unit == "player" then return "Rogue", ME.class end end
+function UnitLevel(unit) if unit == "player" then return ME.level end end
+function GetGuildInfo(unit) if unit == "player" then return ME.guild end end
+function GetRealmName() return "Demo" end
+function UnitExists(unit) return unit == "player" end
+function UnitIsPlayer(unit) return unit == "player" end
+function UnitIsUnit(a, b) return a == b end
+function GetRealZoneText() return "Stranglethorn Vale" end
+function GetSubZoneText() return "" end
+
+-- the Statistics tab: all-time numbers from before the addon
+local STATS = {
+    [588] = { "Total Honorable Kills", 4812 }, [381] = { "World Honorable Kills", 1937 },
+    [382] = { "Battleground Honorable Kills", 2875 }, [1491] = { "Battleground Killing Blows", 611 },
+    [1501] = { "Total deaths from other players", 1420 },
+    [56] = { "Deaths in Warsong Gulch", 388 }, [59] = { "Deaths in Arathi Basin", 301 }, [57] = { "Deaths in Alterac Valley", 214 },
+}
+local CATEGORIES = { -- id -> name, parent, the statistics in it
+    [1] = { "Battlegrounds", 2, { 56, 59, 57 } },
+    [2] = { "Deaths", -1, {} },
+    [3] = { "Player vs. Player", -1, { 588, 381, 382, 1491, 1501 } },
+}
+function GetAchievementInfo(a, i)
+    if i then
+        local id = CATEGORIES[a] and CATEGORIES[a][3][i]
+        return id, id and STATS[id][1]
+    end
+    return a, STATS[a] and STATS[a][1]
+end
+function GetStatistic(id) return STATS[id] and tostring(STATS[id][2]) or "--" end
+function GetStatisticsCategoryList() return { 1, 2, 3 } end
+function GetCategoryNumAchievements(cat) return CATEGORIES[cat] and #CATEGORIES[cat][3] or 0 end
+function GetCategoryInfo(cat) local c = CATEGORIES[cat]; if c then return c[1], c[2] end end
+
+local FRIENDS = { "Dara Quill", "Oslo Brandt", "Mira Voss" }
+C_FriendList = {
+    GetNumFriends = function() return #FRIENDS end,
+    GetFriendInfoByIndex = function(i) return { name = FRIENDS[i], connected = true } end,
+}
+
+-------------------------------------------------------------------------------
+-- The addon
+-------------------------------------------------------------------------------
+local ns = {}
+for line in io.lines(ADDON .. "/MarkedForDeath.toc") do
+    local file = line:match("^(%S+%.lua)%s*$")
+    if file then assert(loadfile(ADDON .. "/" .. file))("MarkedForDeath", ns) end
+end
+local Data = ns.Data
+MarkedForDeathDB = nil
+Data:Init()
+if ns.Social then ns.Social:Init() end
+ns.Alert:Init()
+if ns.Life then ns.Life:Read() end
+
+-------------------------------------------------------------------------------
+-- A month of made-up PvP
+-------------------------------------------------------------------------------
+local seed = 20260614
+local function rnd(n) -- the same numbers every run, so the pictures only change when the addon does
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return math.floor(seed / 65536) % n + 1
+end
+
+local ENEMIES = {
+    { "Grim Halloway", "WARRIOR", "Orc", 60 }, { "Sable Finch", "ROGUE", "Undead", 60 }, { "Tovin Drake", "MAGE", "Troll", 59 },
+    { "Hexa Morrow", "WARLOCK", "Undead", 60 }, { "Bram Stonejaw", "SHAMAN", "Tauren", 58 }, { "Ilsa Kray", "HUNTER", "Troll", 60 },
+    { "Nok Varr", "WARRIOR", "Tauren", 57 }, { "Pell Ashdown", "PRIEST", "Undead", 60 }, { "Rusk Tallow", "DRUID", "Tauren", 56 },
+    { "Yara Venn", "MAGE", "Undead", 60 }, { "Dred Colm", "ROGUE", "Orc", 54 }, { "Otho Brack", "HUNTER", "Orc", 60 },
+    { "Sim Hollis", "WARLOCK", "Orc", 48 }, { "Cass Wren", "SHAMAN", "Troll", 60 }, { "Lune Harrow", "PRIEST", "Troll", 44 },
+    { "Fenn Oake", "DRUID", "Tauren", 60 },
+}
+local ZONES = {
+    w = { "Nesingwary's Expedition, Stranglethorn Vale", "Tarren Mill, Hillsbrad Foothills", "Gadgetzan, Tanaris", "Blackrock Mountain, Burning Steppes", "Light's Hope, Eastern Plaguelands" },
+    b = { "Warsong Gulch", "Arathi Basin", "Alterac Valley" },
+}
+local BUDDIES = { { n = "Dara Quill", c = "PRIEST" }, { n = "Oslo Brandt", c = "WARRIOR" }, { n = "Kip Farrow", c = "MAGE" }, { n = "Juno Hale", c = "HUNTER" } }
+
+local function info(e) return { name = e[1], class = e[2], race = e[3], level = e[4], verified = "seen" } end
+local function stamp(where, allies, foes)
+    Data.myLevel, Data.where, Data.allies, Data.foes = ME.level, where, allies, foes
+end
+
+clock = NOW - 30 * DAY
+Data.db.stats.since = clock
+local fight = 0
+while clock < NOW - 600 do
+    clock = clock + rnd(9) * 3600 + rnd(3000)
+    if clock >= NOW - 600 then break end
+    local where = rnd(10) <= 6 and "w" or "b"
+    local zone = ZONES[where][rnd(#ZONES[where])]
+    local roll = rnd(10)
+    if roll <= 6 then
+        -- a fight won: one kill, or a few in the same combat
+        local n = rnd(10) <= 7 and 1 or (rnd(2) + 1)
+        fight = fight + 1
+        local friends = {}
+        if where == "w" and rnd(10) <= 4 then
+            for i = 1, rnd(2) do friends[i] = BUDDIES[rnd(#BUDDIES)] end
+        end
+        local start = rnd(#ENEMIES)
+        for i = 1, n do
+            local e = ENEMIES[(start + i * 3) % #ENEMIES + 1]
+            stamp(where, 1 + #friends, math.max(n, rnd(3)))
+            Data.fight, Data.buddies = clock - fight, friends
+            Data:RecordKill(e[1], info(e), zone, (where == "b" and rnd(10) <= 7) and "honor" or "blow")
+            clock = clock + rnd(12)
+        end
+    else
+        -- a death: to one player, or to a few together
+        local n = rnd(10) <= 6 and 1 or (rnd(2) + 1)
+        stamp(where, 1, math.max(n, rnd(2)))
+        Data.fight, Data.buddies = nil, nil
+        Data:CountDeath(zone)
+        local start = rnd(#ENEMIES)
+        for i = 1, n do
+            local e = ENEMIES[(start + i * 5) % #ENEMIES + 1]
+            Data:RecordDeath(e[1], info(e), zone, "target")
+        end
+    end
+end
+clock = NOW
+Data.db.sessionStart = NOW - 2 * 3600
+if ns.Life then ns.Life:Read() end
+
+-- friends and guild members on the leaderboard
+local function numbers(k, d, kb, bs, o, u, dk) return { k = k, d = d, kb = kb, bs = bs, o = o, u = u, rk = k, dk = dk } end
+for _, p in ipairs({
+    { "Dara Quill", "PRIEST", 60, numbers(2411, 1204, 512, 14, 31, 388, 2), numbers(402, 610, 402, 9, 0, 240, 0), true, true },
+    { "Oslo Brandt", "WARRIOR", 60, numbers(1630, 702, 644, 22, 48, 301, 0), numbers(977, 540, 977, 17, 0, 512, 0), true, true },
+    { "Mira Voss", "MAGE", 60, numbers(988, 911, 420, 11, 12, 266, 37), numbers(1288, 801, 1288, 21, 0, 690, 0), false, true },
+    { "Kip Farrow", "MAGE", 58, numbers(1204, 655, 388, 12, 19, 244, 5), numbers(260, 198, 260, 8, 0, 170, 0), true, false },
+    { "Juno Hale", "HUNTER", 60, numbers(3120, 1410, 901, 31, 66, 520, 11), numbers(733, 402, 733, 15, 0, 400, 0), true, false },
+    { "Tam Corrin", "DRUID", 54, numbers(301, 388, 96, 6, 4, 120, 0), numbers(88, 140, 88, 5, 0, 70, 0), true, false },
+    { "Bex Lowry", "WARLOCK", 60, numbers(1877, 990, 760, 18, 27, 410, 64), numbers(1502, 1190, 1502, 19, 0, 820, 0), true, false },
+    { "Hal Sorrel", "PALADIN", 60, numbers(642, 301, 188, 9, 8, 177, 0), numbers(301, 322, 301, 7, 0, 210, 0), true, false },
+    { "Nix Abrell", "SHAMAN", 57, numbers(455, 512, 140, 7, 6, 160, 3), numbers(120, 166, 120, 6, 0, 96, 0), true, false },
+}) do
+    Data.db.board = Data.db.board or {}
+    Data.db.board[p[1]:lower()] = { name = p[1], class = p[2], level = p[3], w = p[4], b = p[5], t = NOW - rnd(40) * 600,
+        g = p[6] and ME.guild or nil, f = p[7] or nil }
+end
+
+-------------------------------------------------------------------------------
+-- The pictures
+-------------------------------------------------------------------------------
+os.execute('mkdir -p "' .. OUT .. '"')
+local function save(name, frame)
+    local f = assert(io.open(OUT .. "/" .. name .. ".svg", "w"))
+    f:write(wow.svg(frame, SCALE))
+    f:close()
+    io.write(name, "\n")
+end
+
+-- one view: click what leads to it, then draw. A view an older copy of the
+-- addon does not have yet is left out.
+local window
+local function view(name, ...)
+    for _, label in ipairs({ ... }) do
+        if not wow.find(label) then return end
+        wow.click(label)
+    end
+    save(name, window)
+end
+
+ns.UI:Toggle()
+window = MarkedForDeathFrame
+-- open the first group on the list, to show what is inside one
+for _, r in ipairs(wow.all) do
+    if r.gang and r:IsVisible() then r:GetScript("OnClick")(r, "LeftButton") break end
+end
+view("killed-me")
+view("my-kills", "My kills")
+view("history", "History")
+view("matchups", "Matchups")
+view("leaderboard", "Leaderboard")
+view("leaderboard-battlegrounds", "Battlegrounds")
+view("stats", "Stats")
+view("stats-world", "World PvP")
+
+ns.Compact:Show(true)
+if MarkedForDeathCompact then save("compact", MarkedForDeathCompact) end

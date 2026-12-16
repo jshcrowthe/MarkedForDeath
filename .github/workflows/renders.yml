@@ -1,0 +1,80 @@
+name: Renders
+
+# On a pull request that touches the addon: draws every window with demo data
+# (tools/render.sh; no game needed), compares them with the base branch, and
+# attaches the pictures to the run as the artifact "ui-renders". A comment on
+# the pull request says which views changed and links the artifact:
+#   after/   every view as it is in the pull request (PNG and SVG)
+#   before/  the views that changed, as they are on the base branch
+on:
+  pull_request:
+    paths: ["MarkedForDeath/**", "tools/render/**", "tools/render*.sh", "docs/images/**", ".github/workflows/renders.yml"]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: renders-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation
+
+      - name: Render and compare
+        run: tools/render_compare.sh "origin/${{ github.base_ref }}" renders
+
+      - name: README pictures up to date?
+        id: readme
+        run: |
+          tools/render.sh "$RUNNER_TEMP/readme" >/dev/null
+          stale=""
+          for f in "$RUNNER_TEMP"/readme/*.svg; do
+            cmp -s "$f" "docs/images/$(basename "$f")" || stale="$stale $(basename "$f" .svg)"
+          done
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: ui-renders
+          path: renders
+          if-no-files-found: error
+
+      - name: Comment
+        continue-on-error: true # a pull request from a fork may not comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.upload.outputs.artifact-url }}
+          STALE: ${{ steps.readme.outputs.stale }}
+        run: |
+          {
+            echo "<!-- ui-renders -->"
+            echo "### UI renders"
+            echo
+            cat renders/summary.md
+            echo
+            echo "[Download the pictures]($URL) (before and after, drawn with demo data at ${GITHUB_SHA::7})."
+            if [ -n "$STALE" ]; then
+              echo
+              echo "The README pictures are out of date for:$STALE. Run \`tools/render.sh docs/images\` and commit the result."
+            fi
+          } > comment.md
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- ui-renders -->")) | .id' | head -1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
