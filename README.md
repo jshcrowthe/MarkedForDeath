@@ -1,7 +1,27 @@
 # Marked for Death
 
-A WoW: Forever addon (interface 16001) that remembers who you kill in PvP and who
-kills you, and alerts you when one of your killers is nearby.
+Marked for Death is a PvP tracking addon for WoW: Forever. Keep track of who you've killed, who's killed you, and how you stack up against your friends and guildies in both world PvP and battlegrounds.
+
+Got ganked while leveling? The addon remembers who killed you and lets you know when they're nearby again. You can also add players to your kill list manually if you've got a score to settle.
+
+## Features
+
+- **PvP Tracking:** Track kills, deaths, K/D, kill streaks, revenge kills, and more across world PvP and battlegrounds.
+- **Kill Lists:** Keep a record of your enemies and get visual and audio alerts when marked players are nearby.
+- **Leaderboards:** Compete with friends and guildies who use the addon. World PvP and battlegrounds have separate leaderboards.
+- **Matchups:** See how you fare against different classes, races, levels, and group sizes.
+- **PvP History:** Look back through your fights, see who you've fought alongside, and keep track of your rivalries.
+- **Kill Announcements:** Revenge kills, double kills, killing sprees, rampages, and more.
+- **Battleground Recaps:** Review your killing blows, assists, deaths, and streaks after each BG.
+- **Compact Tracker:** Keep your daily and session PvP stats visible while you play.
+
+Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
+
+Type `/mfd` to get started.
+
+Happy hunting!
+
+## How it works, in detail
 
 - **Alert**: banner, sound, red flash and a target button when a marked player is seen
   (nameplate, target, focus or mouseover). Turn enemy nameplates on.
