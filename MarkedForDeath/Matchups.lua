@@ -48,6 +48,16 @@ local function row(parent, x, y)
     return r
 end
 
+-- 3 -> "3", 1.5 -> "1.5", a third -> "0.3" (a shared death is part of one)
+function Matchups.Num(v)
+    local tenths = math.floor(v * 10 + 0.5)
+    if tenths % 10 == 0 then return ("%d"):format(tenths / 10) end
+    return ("%.1f"):format(tenths / 10)
+end
+local num = Matchups.Num
+
+local SHARED = "A death to several players at once is shared between them: two killers get half of it each, three a third. So these deaths add up to the times you died."
+
 local function fillRow(r, m, label, color, class)
     if not m then r:Hide() return end
     local tc = class and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]
@@ -60,7 +70,7 @@ local function fillRow(r, m, label, color, class)
     end
     r.name:SetText(label)
     if color then r.name:SetTextColor(color.r, color.g, color.b) else r.name:SetTextColor(1, 1, 1) end
-    r.score:SetText(("|cff6be67a%d|r - |cffff5c5c%d|r"):format(m.k, m.d))
+    r.score:SetText(("|cff6be67a%s|r - |cffff5c5c%s|r"):format(num(m.k), num(m.d)))
     local total = m.k + m.d
     for _, side in ipairs({ { r.won, m.k }, { r.lost, m.d } }) do
         if side[2] > 0 then
@@ -102,6 +112,13 @@ function Matchups:Build(frame)
         pane.odds[i] = row(pane, 440, -216 - (i - 1) * ROW_H)
         pane.races[i] = row(pane, 440, -298 - (i - 1) * ROW_H)
     end
+    -- by class, level and race, a shared death is split: say so on those rows
+    for _, rows in ipairs({ pane.classes, pane.levels, pane.races }) do
+        for _, r in ipairs(rows) do
+            r:EnableMouse(true)
+            W.tip(r, "Kills - deaths", SHARED)
+        end
+    end
     pane.empty = W.label(pane, "GameFontDisable")
     pane.empty:SetPoint("TOP", 0, -150)
     pane.empty:SetText("No kills or deaths recorded here yet.")
@@ -116,14 +133,14 @@ function Matchups:Refresh()
 
     local parts = {}
     if m.best then
-        parts[#parts + 1] = ("Best against |cff6be67a%s|r (%d - %d)"):format(className(m.best.key), m.best.k, m.best.d)
+        parts[#parts + 1] = ("Best against |cff6be67a%s|r (%s - %s)"):format(className(m.best.key), num(m.best.k), num(m.best.d))
     end
     if m.worst then
-        parts[#parts + 1] = ("Worst against |cffff5c5c%s|r (%d - %d)"):format(className(m.worst.key), m.worst.k, m.worst.d)
+        parts[#parts + 1] = ("Worst against |cffff5c5c%s|r (%s - %s)"):format(className(m.worst.key), num(m.worst.k), num(m.worst.d))
     end
     local up, down = m.level.above, m.level.below
-    if up.k + up.d > 0 then parts[#parts + 1] = ("Higher levels %d - %d"):format(up.k, up.d) end
-    if down.k + down.d > 0 then parts[#parts + 1] = ("Lower levels %d - %d"):format(down.k, down.d) end
+    if up.k + up.d > 0 then parts[#parts + 1] = ("Higher levels %s - %s"):format(num(up.k), num(up.d)) end
+    if down.k + down.d > 0 then parts[#parts + 1] = ("Lower levels %s - %s"):format(num(down.k), num(down.d)) end
     pane.summary:SetText(table.concat(parts, "     "))
 
     for i, r in ipairs(pane.classes) do

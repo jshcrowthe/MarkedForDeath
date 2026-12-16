@@ -466,21 +466,29 @@ local LEVELS = { -- how their level compares with mine: bracket, label, lowest d
 --            counted in fights: a fight with several kills is one win, a group death one loss
 --   best / worst  the class rows at either end (nil without a kill / a death)
 --   total    entries counted
--- A death pinned on several players counts against each of them.
+-- A death pinned on several players is shared between them: each gets an
+-- equal part of it (two killers half a death each), so the deaths by class,
+-- race and level add up to the times I died. k and d can be fractions.
 function Data:Matchups(scope)
     local classes, races, levels, odds, total = {}, {}, {}, {}, 0
     local G, done = self:Groups(), {} -- a group death or a fight with several kills counts once
-    local function tally(t, key, ev)
+    local function counts(ev) return (scope == "all" or (ev.w or "w") == scope) and ev.n ~= "(unknown)" end
+    local killers = {} -- time of a death -> how many players it is pinned on
+    for _, ev in ipairs(self.db.history) do
+        if ev.k == "d" and counts(ev) then killers[ev.t] = (killers[ev.t] or 0) + 1 end
+    end
+    local function tally(t, key, ev, part)
         if not key then return end
         local m = t[key]
         if not m then m = { key = key, k = 0, d = 0 }; t[key] = m end
-        if ev.k == "k" then m.k = m.k + 1 else m.d = m.d + 1 end
+        if ev.k == "k" then m.k = m.k + 1 else m.d = m.d + (part or 1) end
     end
     for _, ev in ipairs(self.db.history) do
-        if (scope == "all" or (ev.w or "w") == scope) and ev.n ~= "(unknown)" then
+        if counts(ev) then
             total = total + 1
-            tally(classes, ev.c, ev)
-            tally(races, ev.rc, ev)
+            local part = ev.k == "d" and 1 / killers[ev.t] or 1
+            tally(classes, ev.c, ev, part)
+            tally(races, ev.rc, ev, part)
             local diff = ev.l and ev.ml and ev.l - ev.ml
             local bracket = "unknown"
             if diff then
@@ -488,7 +496,7 @@ function Data:Matchups(scope)
                     if diff >= b[3] then bracket = b[1] break end
                 end
             end
-            tally(levels, bracket, ev)
+            tally(levels, bracket, ev, part)
             local inst = G.inst[ev]
             if not (inst and done[inst]) then
                 local a, f = ev.a, ev.f
@@ -533,6 +541,10 @@ function Data:Matchups(scope)
         return { k = a.k + b.k, d = a.d + b.d }
     end
     out.level = { above = sum("above5", "above1"), below = sum("below5", "below1") }
+    -- thirds added up come out a hair off a whole number: tidy them
+    for _, t in ipairs({ classes, races, levels, { out.level.above, out.level.below } }) do
+        for _, m in pairs(t) do m.d = math.floor(m.d * 1000 + 0.5) / 1000 end
+    end
     local first, last = out.classes[1], out.classes[#out.classes]
     if first and first.k > 0 then out.best = first end
     if last and last.d > 0 and last ~= out.best then out.worst = last end
