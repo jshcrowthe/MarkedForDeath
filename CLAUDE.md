@@ -35,8 +35,17 @@ The rules live in `tools/next_version.sh` and `tools/changelog.sh`.
 
 Run `luajit tests/run.lua` from the repo root. The release is blocked if it fails.
 
-## When the look of the addon changes
+## Pictures of the addon are part of every commit
 
-Run `tools/render.sh docs/images` and commit the refreshed pictures (a `docs:` commit of their own). They
-are drawn without the game from demo data in `tools/render/demo.lua`; a new tab or view gets a `view(...)`
-line there. To see a change yourself, run `tools/render.sh` and read the PNGs in `dist/renders`.
+`docs/images` holds a picture of every window, drawn without the game from demo data
+(`tools/render.sh`, demo in `tools/render/demo.lua`). They must match the code in every commit:
+
+- Turn the hook on once per clone: `git config core.hooksPath .githooks`. It redraws `docs/images` and adds
+  them to each commit, so the pictures travel with the change that caused them.
+- Without the hook, run `tools/render.sh docs/images` and `git add docs/images` before every commit. The
+  release fails when the pictures are stale.
+- A new tab or view gets a `view(...)` line in `tools/render/demo.lua` and, if it is worth showing, a line in the
+  Screenshots section of `README.md`.
+- To look at a change yourself, run `tools/render.sh` and read the PNGs in `dist/renders`.
+
+Each release attaches the same views as PNGs to the GitHub release.

@@ -1,0 +1,12 @@
+#!/bin/sh
+# Every commit carries pictures of the addon as it is in that commit: the
+# windows are drawn again with demo data (tools/render.sh) and docs/images is
+# added to the commit. Turn this on once per clone:
+#   git config core.hooksPath .githooks
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! command -v luajit >/dev/null; then
+  echo "pre-commit: luajit not found, docs/images not refreshed (the release will refuse stale pictures)" >&2
+  exit 0
+fi
+tools/render.sh docs/images || { echo "pre-commit: drawing the addon failed; fix it or the demo in tools/render/demo.lua" >&2; exit 1; }
+git add docs/images

@@ -40,8 +40,26 @@ jobs:
       - name: Test
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq luajit
+          sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation
           luajit tests/run.lua
+
+      # the pictures in docs/images must be those of this commit (the
+      # pre-commit hook in .githooks keeps them so), and the same views go out
+      # with the release as PNGs
+      - name: Pictures
+        run: |
+          tools/render.sh dist/renders
+          stale=""
+          for f in dist/renders/*.svg; do
+            cmp -s "$f" "docs/images/$(basename "$f")" || stale="$stale $(basename "$f" .svg)"
+          done
+          for f in docs/images/*.svg; do
+            [ -f "dist/renders/$(basename "$f")" ] || stale="$stale $(basename "$f" .svg)"
+          done
+          if [ -n "$stale" ]; then
+            echo "::error::docs/images is out of date for:$stale. Run tools/render.sh docs/images and commit the result."
+            exit 1
+          fi
 
       - name: Package
         id: pkg
@@ -73,6 +91,11 @@ jobs:
           name: MarkedForDeath-${{ steps.pkg.outputs.version }}
           path: ${{ steps.pkg.outputs.zip }}
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: dist/renders/*.png
+
       - name: Upload to CurseForge
         if: github.event_name == 'push'
         env:
@@ -101,6 +124,7 @@ jobs:
           [ "$code" = 200 ] || { echo "::error::CurseForge answered HTTP $code"; exit 1; }
 
       # creates the tag v<version> on this commit, with the zip CurseForge got
+      # and the pictures of this version
       - name: Tag and GitHub release
         if: github.event_name == 'push'
         env:
@@ -108,5 +132,5 @@ jobs:
           ZIP: ${{ steps.pkg.outputs.zip }}
           VERSION: ${{ steps.pkg.outputs.version }}
         run: |
-          gh release create "v$VERSION" "$ZIP" --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$ZIP" dist/renders/*.png --target "$GITHUB_SHA" \
             --title "Marked for Death $VERSION" --notes-file changelog.md
