@@ -25,7 +25,6 @@ local DEFAULTS = {
     chat = true,    -- chat line on alerts
     brag = true,    -- banner and fanfare for a world PvP kill
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
-    share = true,   -- send my numbers to friends and guild members for the leaderboard
 }
 local LOG_MAX = 25
 local SESSION_GAP = 300 -- seconds logged out that end a play session

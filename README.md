@@ -113,9 +113,10 @@ Drawn from demo data (the players and numbers are made up).
   ("Battleground Killing Blows": honorable kills there are mostly somebody else's); battleground deaths
   are the "Deaths in ..." count of each battleground added up; world deaths are "Total deaths from other
   players" less those. `/mfd gamestats` shows what was found. Players stay on the board while
-  offline, with their last numbers. Your own numbers are sent to those players only: on the guild's
-  addon channel, and as addon whispers to friends and Battle.net friends who are on. `/mfd share` turns
-  the sending off; you still see the others.
+  offline, with their last numbers. Guild numbers are also passed along: when a guild member logs in, the
+  members who are on send what they hold of the rest of the guild, so the guild's board fills in even
+  for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
+  addon channel, and as addon whispers to friends and Battle.net friends who are on.
 - **Matchups** tab: kills and deaths against each class (best first), each race, and
   players above, at or below your level, with your best and worst class called out.
   World PvP by default; buttons switch to battlegrounds or the total.

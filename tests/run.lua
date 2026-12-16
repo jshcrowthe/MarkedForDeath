@@ -1097,7 +1097,6 @@ function GetRealmName() return "Test Realm" end
 me.guild, me.class, me.level = "Good Guys", "ROGUE", 60
 Social:Init()
 check("prefix registered", sent.prefix, "MFD")
-check("sharing is on by default", Social:Sharing(), true)
 local function pump() for _ = 1, 20 do Social:Pump() end end
 Social:Broadcast(true)
 check("one message per tick", (function() Social:Pump() return #sent end)(), 1)
@@ -1169,6 +1168,54 @@ check("friend asked: whispered back", #sent == 1 and sent[1].how .. " " .. sent[
 Social:OnMessage("MFD", "S1;n=Pal One;w=1", "WHISPER", "Pal One-TestRealm")
 check("a broken message changes nothing", Data.db.board["pal one"].w.k, 50)
 
+-- relays: the guild's numbers are passed along, so the board fills in for members never on together
+local t0 = time()
+local function relayMsg(name, kills, when) return "R1;n=" .. name .. ";c=MAGE;l=60;w=" .. score(kills, 1) .. ";b=" .. score(1, 1) .. ";t=" .. when end
+Social:OnMessage("MFD", relayMsg("Off Line", 77, t0 - 3600), "GUILD", "Guild Mate-TestRealm")
+local off = Data.db.board["off line"]
+check("a guild member I never met arrives by relay", off and off.w.k, 77)
+check("with the time the numbers were theirs", off.t, t0 - 3600)
+check("and counts as my guild", off.g, "Good Guys")
+Social:OnMessage("MFD", relayMsg("Off Line", 5, t0 - 7200), "GUILD", "Guild Two-TestRealm")
+check("an older relay does not replace newer numbers", Data.db.board["off line"].w.k, 77)
+Social:OnMessage("MFD", relayMsg("Off Line", 80, t0 - 60), "GUILD", "Guild Two-TestRealm")
+check("a newer one does", Data.db.board["off line"].w.k, 80)
+Social:OnMessage("MFD", relayMsg("Guild Mate", 1, t0 - 60), "GUILD", "Guild Two-TestRealm")
+check("what a member sent themselves is not replaced by an older relay", Data.db.board["guild mate"].w.k, 900)
+Social:OnMessage("MFD", relayMsg("Me Myself", 99999, t0), "GUILD", "Guild Two-TestRealm")
+check("nobody relays me to myself", Data.db.board["me myself"], nil)
+Social:OnMessage("MFD", relayMsg("From Tomorrow", 9, t0 + 86400), "GUILD", "Guild Two-TestRealm")
+check("a relay dated in the future is refused", Data.db.board["from tomorrow"], nil)
+Social:OnMessage("MFD", relayMsg("Whisper Relay", 9, t0), "WHISPER", "Pal One-TestRealm")
+check("relays only count on the guild channel", Data.db.board["whisper relay"], nil)
+-- a hello from a guild member: after a wait, I pass along what I hold
+now = now + 120
+pump() -- (a pass planned by the hellos above goes out here)
+now = now + 120
+sent = {}
+Social:OnMessage("MFD", stat("New Comer", 1, 1, true), "GUILD", "New Comer-TestRealm")
+pump()
+check("first only my own numbers", #sent, 1)
+Social:OnMessage("MFD", relayMsg("Off Line", 80, t0 - 60), "GUILD", "Guild Two-TestRealm") -- somebody else got there first
+now = now + 11
+sent = {}
+pump()
+local relayedNames = {}
+for _, m in ipairs(sent) do relayedNames[#relayedNames + 1] = m.text:match("^R1;n=([^;]+)") end
+table.sort(relayedNames)
+check("then the guild members I hold, on the guild channel", sent[1] and sent[1].how, "GUILD")
+check("not the newcomer, not one somebody else already passed along", table.concat(relayedNames, ", "), "Guild Mate, Guild Two")
+check("a relay says when the numbers were theirs", sent[1].text:match(";t=%d+") ~= nil, true)
+Social:OnMessage("MFD", sent[1].text, "GUILD", "Me Myself The Great-TestRealm")
+check("my own relay coming back changes nothing", Data.db.board["guild mate"].w.k, 900)
+Data.db.myNames = {}
+sent = {}
+Social:OnMessage("MFD", stat("New Comer", 1, 1, true), "GUILD", "New Comer-TestRealm")
+now = now + 11
+pump()
+check("not again within a minute", #sent, 0)
+Data.db.board["off line"], Data.db.board["new comer"] = nil, nil
+
 -- the board
 local function order(rows) local o = {} for _, r in ipairs(rows) do o[#o + 1] = r.name end return table.concat(o, ", ") end
 check("world PvP: most kills first, me among them", order(Social:Board("all", "w")), "Guild Mate, Pal One, Me Myself, Guild Two")
@@ -1208,20 +1255,6 @@ Social:OnBNMessage("MFD", stat("Whoever", 7, 8), "WHISPER", 12345)
 check("an unknown game account is not kept", Data.db.board["whoever"], nil)
 check("battle.net friends are friends", order(Social:Board("f", "w")):match("Bnet Buddy") ~= nil, true)
 
--- sharing off: nothing leaves, hellos are not answered, the board still fills
-sent, bnSent = {}, {}
-SlashCmdList.MARKEDFORDEATH("share")
-check("share off", Social:Sharing(), false)
-Social:Broadcast(true)
-now = now + 60
-Social:OnMessage("MFD", stat("Guild Mate", 901, 3, true), "GUILD", "Guild Mate-TestRealm")
-pump()
-check("nothing sent while not sharing", #sent + #bnSent, 0)
-check("their numbers still arrive", Data.db.board["guild mate"].w.k, 901)
-SlashCmdList.MARKEDFORDEATH("share")
-pump()
-check("share on again: said hello", #sent > 0 and sent[1].text:match("q=1") ~= nil, true)
-
 -- the tab
 SlashCmdList.MARKEDFORDEATH("board")
 ns.Board:Refresh()
@@ -1253,7 +1286,7 @@ DEFAULT_CHAT_FRAME = { editBox = chatBox }
 ns.Board.Sort("k")
 local post = ns.Board.Lines()
 check("post heading", post[1], "Marked for Death - World PvP leaderboard (friends and guild), by kills:")
-check("post: the leader first", post[2]:match("^#1 Guild Mate %- 901 kills, 1 death, K/D 901.00$") ~= nil, true)
+check("post: the leader first", post[2]:match("^#1 Guild Mate %- 900 kills, 1 death, K/D 900.00$") ~= nil, true)
 check("post: at most five players", #post <= 6, true)
 check("post: every line fits a chat message", (function() for _, l in ipairs(post) do if #l > 255 then return false end end return true end)(), true)
 ns.Board:Post()
@@ -1272,7 +1305,7 @@ ns.Board:Post()
 check("nowhere to post: nothing sent, and told why", #chat == 0 and said("Pick where to talk"), true)
 function ChatEdit_GetActiveWindow() return chatBox end
 ns.Board.Link(ns.Board.Line(ns.Board:List()[1]))
-check("a player's line goes into the chat box", typed, "Marked for Death, World PvP: #1 Guild Mate - 901 kills, 1 death, K/D 901.00")
+check("a player's line goes into the chat box", typed, "Marked for Death, World PvP: #1 Guild Mate - 900 kills, 1 death, K/D 900.00")
 ChatEdit_GetActiveWindow, SendChatMessage, DEFAULT_CHAT_FRAME = nil, nil, nil
 local cells = ns.Board.Cells({ name = "X", w = { k = 600, rk = 6, d = 4, kb = 1, bs = 2, o = 0, u = 3 } }, 2, "w")
 check("cells: kills are the all-time count", cells.k, "600")

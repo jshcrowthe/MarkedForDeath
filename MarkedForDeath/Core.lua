@@ -89,8 +89,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 -------------------------------------------------------------------------------
 -- /mfd
 -------------------------------------------------------------------------------
-local TOGGLES = { sound = "Alert sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output",
-    share = "Sharing your numbers with friends and guild (the leaderboard)" }
+local TOGGLES = { sound = "Alert sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
 
 local function help()
     ns.Print("commands:")
@@ -102,7 +101,6 @@ local function help()
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
     print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
-    print("  /mfd share - turn sending your numbers to them on or off")
     print("  /mfd history [name] - every kill and death, over time")
     print("  /mfd remove <name> - remove a player and their history")
     print("  /mfd test - show the alert and the target button (/mfd test kill [2-6]: a kill announcement, as a multi kill)")
@@ -163,7 +161,6 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         local s = Data:Settings()
         s[cmd] = not s[cmd]
         if cmd == "debug" then ns.debug = s.debug end
-        if cmd == "share" and s.share then ns.Social:Broadcast(true) end
         ns.Print(TOGGLES[cmd] .. (s[cmd] and " on." or " off."))
     else
         help()
