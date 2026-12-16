@@ -20,6 +20,9 @@ from the commit messages, so write every commit as a [Conventional Commit](https
 - Judge the prefix by what the player sees, not by how much code changed.
 - The subject after the prefix goes into the changelog players read: say what changed for them, in plain
   words ("fix: the alert no longer fires for dead players"), not what was edited.
+- Only commits that change a file under `MarkedForDeath/` count towards the version and appear in the
+  CurseForge changelog; the GitHub release notes list every commit. Keep addon changes and repository
+  changes (tools, workflow, README) in separate commits so each lands in the right place.
 - One kind of change per commit. A commit that adds a feature and fixes a bug is two commits.
 - A commit with no prefix counts as a patch, which under-reports a feature. Do not leave it off.
 - Do not edit `## Version:` in the `.toc` or create `v*` tags; the pipeline does both. The one exception is a

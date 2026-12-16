@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Prints the version the next release gets, by Semantic Versioning, from the
-# commit messages since the newest v* tag (Conventional Commits):
+# messages of the commits that changed the addon (MarkedForDeath/) since the
+# newest v* tag (Conventional Commits):
 #   "feat!: ..." / "fix(ui)!: ..." or a "BREAKING CHANGE:" line   major
 #   "feat: ..." / "feat(ui): ..."                                   minor
 #   anything else ("fix: ...", "perf: ...", no prefix at all)       patch
@@ -18,8 +19,8 @@ toc=$(sed -n 's/^## Version:[[:space:]]*//p' MarkedForDeath/MarkedForDeath.toc |
 last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | order | tail -1 || true)
 if [ -z "$last" ]; then echo "$toc"; exit 0; fi
 
-subjects=$(git log --no-merges --pretty=%s "v$last..HEAD")
-bodies=$(git log --no-merges --pretty=%b "v$last..HEAD")
+subjects=$(git log --no-merges --pretty=%s "v$last..HEAD" -- MarkedForDeath)
+bodies=$(git log --no-merges --pretty=%b "v$last..HEAD" -- MarkedForDeath)
 bump=patch
 if grep -Eq '^feat(\([^)]*\))?:' <<< "$subjects"; then bump=minor; fi
 if grep -Eq '^[a-z]+(\([^)]*\))?!:' <<< "$subjects" || grep -Eq '^BREAKING[ -]CHANGE:' <<< "$bodies"; then bump=major; fi

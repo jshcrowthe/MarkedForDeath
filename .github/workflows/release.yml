@@ -61,8 +61,12 @@ jobs:
 
       - name: Changelog
         run: |
+          # GitHub gets every change to the repository; CurseForge only what
+          # changed in the addon itself
           tools/changelog.sh > changelog.md
-          cat changelog.md
+          tools/changelog.sh MarkedForDeath > changelog-addon.md
+          echo "--- GitHub ---"; cat changelog.md
+          echo "--- CurseForge ---"; cat changelog-addon.md
 
       - uses: actions/upload-artifact@v4
         with:
@@ -86,7 +90,7 @@ jobs:
             exit 1
           fi
           echo "game version $GAME -> ids $ids"
-          metadata=$(jq -n --rawfile log changelog.md --arg name "Marked for Death $VERSION" --argjson ids "$ids" \
+          metadata=$(jq -n --rawfile log changelog-addon.md --arg name "Marked for Death $VERSION" --argjson ids "$ids" \
             '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
           code=$(curl -sS -o response.json -w '%{http_code}' \
             -H "X-Api-Token: $CF_API_TOKEN" \

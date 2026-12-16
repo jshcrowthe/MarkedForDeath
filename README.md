@@ -162,8 +162,10 @@ and publishes a GitHub release with the same zip attached.
   The biggest bump among the commits wins. Before 1.0.0 a breaking change raises the minor number instead;
   going to 1.0.0 is a decision: write it in `## Version:` in the `.toc`, which wins whenever it is newer than
   the computed version. The version is stamped into the packaged `.toc`.
-- **Changelog:** the same commits, sorted into Breaking changes, New, Fixed and Changed. `docs:`, `test:`,
-  `ci:`, `chore:`, `build:` and `style:` commits are left out.
+- **Changelog:** the commits since the last tag, sorted into Breaking changes, New, Fixed and Changed.
+  `docs:`, `test:`, `ci:`, `chore:`, `build:` and `style:` commits are left out. CurseForge gets only the
+  commits that changed a file under `MarkedForDeath/`; the GitHub release lists everything. The version
+  bump also goes by the addon's commits alone.
 - **Game version:** from `## Interface:` in the `.toc`.
 - **No release:** pushes that only touch the README, tests or tools release nothing. Put `[skip ci]` in a
   commit message to push an addon change without releasing it.

@@ -2,13 +2,15 @@
 # Prints the changelog for the next release, in markdown: the commit subjects
 # since the newest v* tag, sorted into what broke, what is new and what was
 # fixed. Housekeeping commits (docs, test, ci, chore, build, style) are left out.
+#   tools/changelog.sh                  every commit (the GitHub release)
+#   tools/changelog.sh MarkedForDeath   only commits that changed the addon (CurseForge)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
 range=HEAD; [ -n "$prev" ] && range="$prev..HEAD"
 
-git log --no-merges --pretty=%s "$range" | awk '
+git log --no-merges --pretty=%s "$range" -- "$@" | awk '
     function add(k, s) { n[k]++; item[k, n[k]] = s }
     {
         s = $0; type = ""; bang = 0
