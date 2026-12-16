@@ -93,3 +93,17 @@ Forever gives addons no combat log.
 
 `luajit tests/run.lua` from the repo root runs the headless checks. The game folder
 `Interface/AddOns/MarkedForDeath` is a symlink to `MarkedForDeath/` here.
+
+## Releasing
+
+Pushing a tag publishes a version: GitHub Actions runs the tests, zips the addon folder, uploads it to
+[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531) and attaches it to a GitHub release.
+
+1. Set `## Version:` in `MarkedForDeath/MarkedForDeath.toc` (say `0.2.0`) and commit.
+2. `git tag v0.2.0 && git push origin main v0.2.0`
+
+The tag has to match the `.toc` version. A tag with a `-` in it (`v0.2.0-beta1`) goes up as a beta. The
+changelog is the commit subjects since the previous tag. The game version comes from `## Interface:`.
+
+It needs one repository secret, `CF_API_TOKEN` (a CurseForge API token). `tools/package.sh` builds the same
+zip locally into `dist/`.

@@ -1,0 +1,106 @@
+name: Release
+
+# Push a tag like v0.2.0 to test, package and upload that version to CurseForge
+# and to a GitHub release. The tag must match "## Version:" in the .toc.
+# A tag with a "-" in it (v0.2.0-beta1) is uploaded as a beta.
+#
+# Needs one repository secret: CF_API_TOKEN, from
+# https://legacy.curseforge.com/account/api-tokens
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # manual run: tests and packages only, uploads nothing
+
+permissions:
+  contents: write
+
+env:
+  CF_PROJECT_ID: "1878531"
+  CF_API: https://wow.curseforge.com/api
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Test
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit
+          luajit tests/run.lua
+
+      - name: Package
+        id: pkg
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            zip=$(tools/package.sh "${GITHUB_REF_NAME#v}")
+          else
+            zip=$(tools/package.sh)
+          fi
+          version=$(basename "$zip" .zip); version=${version#MarkedForDeath-}
+          # 16001 -> 1.60.1, the name CurseForge lists the game version under
+          iface=$(sed -n 's/^## Interface:[[:space:]]*//p' MarkedForDeath/MarkedForDeath.toc | tr -d '\r')
+          game=$(( iface / 10000 )).$(( iface / 100 % 100 )).$(( iface % 100 ))
+          case "$version" in *-*) type=beta ;; *) type=release ;; esac
+          {
+            echo "zip=$zip"
+            echo "version=$version"
+            echo "game=$game"
+            echo "type=$type"
+          } >> "$GITHUB_OUTPUT"
+          unzip -l "$zip"
+
+      - name: Changelog
+        run: |
+          prev=$(git describe --tags --abbrev=0 "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          if [ -n "$prev" ]; then range="$prev..HEAD"; else range=HEAD; fi
+          git log --no-merges --pretty='- %s' "$range" > changelog.md
+          cat changelog.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MarkedForDeath-${{ steps.pkg.outputs.version }}
+          path: ${{ steps.pkg.outputs.zip }}
+
+      - name: Upload to CurseForge
+        if: github.ref_type == 'tag'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+          GAME: ${{ steps.pkg.outputs.game }}
+          TYPE: ${{ steps.pkg.outputs.type }}
+        run: |
+          [ -n "$CF_API_TOKEN" ] || { echo "::error::The CF_API_TOKEN secret is not set."; exit 1; }
+          curl -fsS -H "X-Api-Token: $CF_API_TOKEN" "$CF_API/game/versions" > versions.json
+          ids=$(jq -c --arg v "$GAME" '[.[] | select(.name == $v) | .id]' versions.json)
+          if [ "$ids" = "[]" ]; then
+            echo "::error::CurseForge has no game version named $GAME. Close matches:"
+            jq -r --arg v "${GAME%.*}" '.[] | select(.name | startswith($v)) | "\(.id)  \(.name)"' versions.json
+            exit 1
+          fi
+          echo "game version $GAME -> ids $ids"
+          metadata=$(jq -n --rawfile log changelog.md --arg name "Marked for Death $VERSION" \
+            --arg type "$TYPE" --argjson ids "$ids" \
+            '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: $type}')
+          code=$(curl -sS -o response.json -w '%{http_code}' \
+            -H "X-Api-Token: $CF_API_TOKEN" \
+            --form-string "metadata=$metadata" \
+            -F "file=@$ZIP" \
+            "$CF_API/projects/$CF_PROJECT_ID/upload-file")
+          cat response.json; echo
+          [ "$code" = 200 ] || { echo "::error::CurseForge answered HTTP $code"; exit 1; }
+
+      - name: GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          [ "${{ steps.pkg.outputs.type }}" = beta ] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" "${{ steps.pkg.outputs.zip }}" \
+            --title "Marked for Death ${{ steps.pkg.outputs.version }}" \
+            --notes-file changelog.md "${flags[@]}"
