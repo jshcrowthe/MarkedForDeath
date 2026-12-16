@@ -9,7 +9,7 @@ local UI = {}
 ns.UI = UI
 
 local ROWS, ROW_H, WIDTH = 14, 24, 860
-local TOP = 96                 -- y of the first row below the frame's top
+local TOP = 104                -- y of the first row below the frame's top
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local CLASS_ICONS = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"
 
@@ -35,6 +35,7 @@ local ALERT_X = 794
 
 local frame, rows, tabs, heads = nil, {}, {}, {}
 local kind, offset, list = "marked", 0, {}
+local filter = "" -- the search on the two lists of players
 -- `list` is who killed me (or whom I killed): individuals and groups side by
 -- side. A group row is { gang = <Data:Groups() group>, ... } with the fields
 -- the columns sort by; under an opened group come its members,
@@ -302,36 +303,63 @@ end
 -------------------------------------------------------------------------------
 -- Stats tab: tiles for the numbers, lines for the names
 -------------------------------------------------------------------------------
+local STAT_SCOPES = { { "w", "World PvP" }, { "b", "Battlegrounds" }, { "all", "Total" } }
+local statScope = "all"
 local TILES = {
-    { "Kills", GREEN }, { "Deaths", RED }, { "Kills per death" }, { "Revenge kills" },
-    { "Different players killed" }, { "Different players who killed you" }, { "Players you get alerts for" }, { "Tracking since" },
+    { "Honorable kills", GREEN }, { "Killing blows" }, { "Crimes", { 1, 0.6, 0.2 } }, { "Deaths", RED }, { "Kills per death" },
+    { "Best streak" }, { "Won outnumbered" }, { "Different players killed" }, { "Different players who killed you" }, { "Revenge kills" },
 }
-local TILE_TITLES = {
-    ["Different players killed"] = "Players killed", ["Different players who killed you"] = "Killed by",
-    ["Players you get alerts for"] = "Alerts on",
-}
-local LINES = { "All-time honorable kills", "All-time PvP killing blows", "Nemesis", "Favorite prey", "Best hunting ground", "Deadliest zone", "Battle buddies" }
+local TILE_COLS = 5
+local TILE_TITLES = { ["Different players killed"] = "Players killed", ["Different players who killed you"] = "Killed by" }
+local LINES = { "Recorded by the addon", "Nemesis", "Favorite prey", "Best hunting ground", "Deadliest zone", "Battle buddies" }
 local LINE_NOTES = {
-    ["All-time honorable kills"] = "from the game's statistics, including before the addon",
-    ["Battle buddies"] = "group members at your world PvP kills",
-    ["All-time PvP killing blows"] = "on players, in battlegrounds and arenas (the game counts no others)",
+    ["Battle buddies"] = "players who attacked your kills",
+}
+-- what a tile's number is, for each of the three views
+local TILE_TIPS = {
+    ["Honorable kills"] = {
+        w = "World Honorable Kills, all time: the game's own count (Achievements, Statistics tab).",
+        b = "Battleground Honorable Kills, all time: the game's own count. Most are somebody else's kills, so kills per death here goes by killing blows.",
+        all = "Total Honorable Kills, all time: the game's own count (Achievements, Statistics tab).",
+    },
+    ["Killing blows"] = {
+        w = "Kills where the last hit was yours, since the addon was installed (the game's own count for the world includes mobs).",
+        b = "Battleground Killing Blows, all time: the game's own count.",
+        all = "World PvP killing blows recorded by the addon plus the game's battleground killing blows.",
+    },
+    ["Deaths"] = {
+        w = "Deaths to other players outside battlegrounds, all time: the game's total less its battleground deaths.",
+        b = "Deaths in battlegrounds, all time: the game's count for each battleground, added up.",
+        all = "Total deaths from other players, all time: the game's own count.",
+    },
+    ["Kills per death"] = {
+        w = "World honorable kills per world death.",
+        b = "Battleground killing blows per battleground death.",
+        all = "World honorable kills and battleground killing blows, per death. The same number the leaderboard shows.",
+    },
+    ["Best streak"] = { all = "Most kills in a row without dying (killing blows, in battlegrounds). Recorded by the addon." },
+    ["Won outnumbered"] = { all = "Fights won against more enemy players than you had on your side. Recorded by the addon." },
+    ["Different players killed"] = { all = "Recorded by the addon." },
+    ["Different players who killed you"] = { all = "Different players who have killed you. Recorded by the addon." },
+    ["Crimes"] = { all = "Dishonorable kills: of players so far below your level that they gave no honor (gray to you). Recorded by the addon, and only when the killing blow was yours: the game sends no honor message for these." },
+    ["Revenge kills"] = { all = "Kills of players who had killed you. Recorded by the addon." },
 }
 
 local function buildStats()
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", 12, -72)
+    pane:SetPoint("TOPLEFT", 12, -80)
     pane:SetPoint("BOTTOMRIGHT", -12, 44)
     pane.values = {}
     local gap = 10
-    local tw = (WIDTH - 24 - gap * 3) / 4
+    local tw = (WIDTH - 24 - gap * (TILE_COLS - 1)) / TILE_COLS
     for i, t in ipairs(TILES) do
         local tile = CreateFrame("Frame", nil, pane)
         tile:SetSize(tw, 74)
-        tile:SetPoint("TOPLEFT", ((i - 1) % 4) * (tw + gap), -math.floor((i - 1) / 4) * 84)
+        tile:SetPoint("TOPLEFT", ((i - 1) % TILE_COLS) * (tw + gap), -24 - math.floor((i - 1) / TILE_COLS) * 84)
         local bg = fill(tile, "BACKGROUND", PANEL)
         bg:SetAllPoints()
         outline(tile, LINE)
-        local value = label(tile, i <= 4 and "GameFontNormalHuge" or "GameFontNormalLarge", t[2] or { 1, 1, 1 })
+        local value = label(tile, i <= TILE_COLS and "GameFontNormalHuge" or "GameFontNormalLarge", t[2] or { 1, 1, 1 })
         value:SetPoint("TOPLEFT", 12, -12)
         value:SetPoint("RIGHT", -8, 0)
         local name = label(tile, "GameFontHighlightSmall", DIM)
@@ -339,23 +367,34 @@ local function buildStats()
         name:SetPoint("RIGHT", -8, 0)
         name:SetText(TILE_TITLES[t[1]] or t[1])
         pane.values[t[1]] = value
+        tile:EnableMouse(true)
+        tile:SetScript("OnEnter", function(self)
+            local tips = TILE_TIPS[t[1]] or {}
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(TILE_TITLES[t[1]] or t[1])
+            GameTooltip:AddLine(tips[statScope] or tips.all or "", 0.8, 0.8, 0.8, true)
+            GameTooltip:Show()
+        end)
+        tile:SetScript("OnLeave", function() GameTooltip:Hide() end)
     end
     for i, name in ipairs(LINES) do
-        local y = -176 - (i - 1) * 27
+        local y = -200 - (i - 1) * 23
         local sep = fill(pane, "BORDER", LINE)
         sep:SetPoint("TOPLEFT", 0, y + 8)
         sep:SetPoint("TOPRIGHT", 0, y + 8)
         sep:SetHeight(1)
+        -- each text is centred between this line's rule and the next
+        local mid = y + 8 - 23 / 2
         local l = label(pane, "GameFontHighlight", DIM)
-        l:SetPoint("TOPLEFT", 12, y - 4)
+        l:SetPoint("LEFT", pane, "TOPLEFT", 12, mid)
         l:SetText(name)
         local v = label(pane, "GameFontHighlight")
-        v:SetPoint("TOPLEFT", 220, y - 4)
-        v:SetPoint("RIGHT", pane, "RIGHT", LINE_NOTES[name] and -(WIDTH - 24 - 410) or -4, 0)
+        v:SetPoint("LEFT", pane, "TOPLEFT", 220, mid)
+        v:SetWidth(LINE_NOTES[name] and 330 or WIDTH - 24 - 224)
         if LINE_NOTES[name] then
             local note = label(pane, "GameFontDisableSmall")
-            note:SetPoint("TOPLEFT", 420, y - 5)
-            note:SetPoint("RIGHT", pane, "RIGHT", -4, 0)
+            note:SetPoint("LEFT", pane, "TOPLEFT", 560, mid)
+            note:SetWidth(WIDTH - 24 - 564)
             note:SetText(LINE_NOTES[name])
         end
         pane.values[name] = v
@@ -422,9 +461,9 @@ local function build()
     tip(mini, "Compact tracker", "Shows or hides the small on-screen tracker: kills and deaths this session and today.")
 
     -- tabs: the active one is lit and underlined
-    for i, t in ipairs({ { "marked", "Killed me" }, { "kills", "My kills" }, { "history", "History" }, { "matchups", "Matchups" }, { "stats", "Stats" } }) do
-        local b = button(frame, t[2], 124, 24)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * 130, -44)
+    for i, t in ipairs({ { "marked", "Killed me" }, { "kills", "My kills" }, { "history", "History" }, { "matchups", "Matchups" }, { "board", "Leaderboard" }, { "stats", "Stats" } }) do
+        local b = button(frame, t[2], 104, 24)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * 108, -44)
         b.title = t[2]
         b.under = fill(b, "ARTWORK", ACCENT)
         b.under:SetPoint("BOTTOMLEFT")
@@ -436,6 +475,51 @@ local function build()
         end)
         tabs[t[1]] = b
     end
+
+    -- One search box for every tab with a list, always in the same place: at
+    -- the right of the tab row. What it searches depends on the tab.
+    local find = CreateFrame("EditBox", "MarkedForDeathSearch", frame)
+    find:SetSize(180, 24)
+    find:SetPoint("TOPRIGHT", -12, -44)
+    find:SetAutoFocus(false)
+    find:SetMaxLetters(48)
+    find:SetFontObject("GameFontHighlightSmall")
+    find:SetTextInsets(8, 24, 0, 0)
+    local fbg = fill(find, "BACKGROUND", PANEL)
+    fbg:SetAllPoints()
+    outline(find, LINE)
+    find.ghost = label(find, "GameFontDisableSmall")
+    find.ghost:SetPoint("LEFT", 8, 0)
+    find:SetScript("OnTextChanged", function(self, user)
+        local t = self:GetText() or ""
+        if t == "" then self.ghost:Show(); self.wipe:Hide() else self.ghost:Hide(); self.wipe:Show() end
+        if user then UI.Search(t) end
+    end)
+    find:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    find:SetScript("OnEscapePressed", function(self)
+        self:ClearFocus()
+        UI.Search("")
+        UI:SyncSearch()
+    end)
+    -- an x inside the box, there whenever something is typed
+    local wipe = CreateFrame("Button", nil, find)
+    wipe:SetSize(18, 18)
+    wipe:SetPoint("RIGHT", -3, 0)
+    wipe.label = label(wipe, "GameFontNormal", DIM)
+    wipe.label:SetPoint("CENTER", 0, 1)
+    wipe.label:SetText("x")
+    wipe.hover = function(on)
+        if on then wipe.label:SetTextColor(1, 0.3, 0.3) else wipe.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
+    end
+    wipe:SetScript("OnClick", function()
+        find:ClearFocus()
+        UI.Search("")
+        UI:SyncSearch()
+    end)
+    tip(wipe, "Clear the search")
+    wipe:Hide()
+    find.wipe = wipe
+    frame.find = find
 
     -- column headers: click to sort, click again to reverse
     local head = CreateFrame("Frame", nil, frame)
@@ -498,6 +582,7 @@ local function build()
     frame.stats = buildStats()
     frame.history = ns.History:Build(frame)
     frame.matchups = ns.Matchups:Build(frame)
+    frame.board = ns.Board:Build(frame)
 
     -- footer: add a player by name. While typing, the enemy players seen this
     -- session are offered above the box: click one, or Tab to take the first.
@@ -643,9 +728,12 @@ local function build()
     hint:SetPoint("RIGHT", frame, "RIGHT", -12, 0) -- cut off at the edge, never past it
     hint:SetText("Click the box to pick from enemies seen recently.")
 
+    frame.adding = { box, add, hint } -- only on the two lists of players
+
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, delta)
         if kind == "history" then ns.History:Scroll(delta) return end
+        if kind == "board" then ns.Board:Scroll(delta) return end
         offset = math.max(0, math.min(offset - delta * 3, math.max(0, #list - ROWS)))
         UI:Refresh()
     end)
@@ -749,12 +837,66 @@ function UI:ShowHistory(name, group)
     self:Refresh()
 end
 
+-- What the search box holds on each tab that has one
+local SEARCH_HINT = { marked = "Search player", kills = "Search player", history = "Search player or zone", board = "Search player or class" }
+
+local function searchText()
+    if kind == "history" then return (select(2, ns.History.Get())) end
+    if kind == "board" then return ns.Board.SearchText() end
+    return filter
+end
+
+-- typed into the search box: narrows the tab that is showing
+function UI.Search(text)
+    text = U.Trim(text or "")
+    if kind == "history" then ns.History:Type(text) return end
+    if kind == "board" then ns.Board:Search(text) return end
+    filter, offset = text, 0
+    UI:Refresh()
+end
+
+-- the box shows the search of the tab that is showing (not while being typed in)
+function UI:SyncSearch()
+    local box = frame and frame.find
+    if not box then return end
+    if not SEARCH_HINT[kind] then box:Hide() return end
+    box:Show()
+    box.ghost:SetText(SEARCH_HINT[kind])
+    if U.True(U.Call(box.HasFocus, box)) then return end
+    local want = searchText() or ""
+    if (box:GetText() or "") ~= want then box:SetText(want) end
+    if want == "" then box.ghost:Show(); box.wipe:Hide() else box.ghost:Hide(); box.wipe:Show() end
+end
+
+-- The rows of a player list that match a search: a player by name, a group
+-- when any of its players does.
+function UI.Filtered(rows, text)
+    text = U.Trim(text or ""):lower()
+    if text == "" then return rows end
+    local out = {}
+    for _, it in ipairs(rows) do
+        if it.name and it.name:lower():find(text, 1, true) then out[#out + 1] = it end
+    end
+    return out
+end
+
+function UI:ShowBoard()
+    if not frame then build() end
+    frame:Show()
+    kind = "board"
+    self:Refresh()
+end
+
 function UI:Refresh()
     ns.Compact:Refresh()
     ns.Alert:TargetChanged() -- the list changed: so may the tag on my target
     if not frame or not frame:IsShown() then return end
     local listing = kind == "marked" or kind == "kills"
-    list = listing and UI.WithGroups(Data:List(kind), kind) or {}
+    list = listing and UI.Filtered(UI.WithGroups(Data:List(kind), kind), filter) or {}
+    self:SyncSearch()
+    for _, w in ipairs(frame.adding) do
+        if listing then w:Show() else w:Hide() end
+    end
     sortList()
     list = UI.Expand(list)
     offset = math.max(0, math.min(offset, math.max(0, #list - ROWS)))
@@ -796,11 +938,20 @@ function UI:Refresh()
     frame.stats:Hide()
     frame.history:Hide()
     frame.matchups:Hide()
+    frame.board:Hide()
     if listing then frame.head:Show() else frame.head:Hide() end
     if kind == "stats" then
         ns.Life:Read()
         frame.stats:Show()
-        for _, l in ipairs(Data:Stats()) do
+        if not frame.stats.scopes then
+            -- (the sub menu's buttons come from History.lua, loaded after this file)
+            frame.stats.scopes = ns.W.choice(frame.stats, STAT_SCOPES, 0, 110, function(key)
+                statScope = key
+                UI:Refresh()
+            end)
+        end
+        ns.W.setActive(frame.stats.scopes, statScope)
+        for _, l in ipairs(Data:Stats(statScope)) do
             local fs = frame.stats.values[l[1]]
             if fs then fs:SetText(tostring(l[2])) end
         end
@@ -810,10 +961,14 @@ function UI:Refresh()
     elseif kind == "history" then
         frame.history:Show()
         ns.History:Refresh()
+    elseif kind == "board" then
+        ns.Life:Read()
+        frame.board:Show()
+        ns.Board:Refresh()
     end
 
     if listing and #list == 0 then
-        frame.empty:SetText(kind == "kills" and "No kills yet.\nGo and fix that." or "Nobody has killed you yet.\nAdd a name below to watch for someone.")
+        frame.empty:SetText(filter ~= "" and "Nobody matches that search." or kind == "kills" and "No kills yet.\nGo and fix that." or "Nobody has killed you yet.\nAdd a name below to watch for someone.")
         frame.empty:Show()
     else
         frame.empty:Hide()

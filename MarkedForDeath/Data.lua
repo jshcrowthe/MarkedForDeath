@@ -25,6 +25,7 @@ local DEFAULTS = {
     chat = true,    -- chat line on alerts
     brag = true,    -- banner and fanfare for a world PvP kill
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
+    share = true,   -- send my numbers to friends and guild members for the leaderboard
 }
 local LOG_MAX = 25
 local SESSION_GAP = 300 -- seconds logged out that end a play session
@@ -399,7 +400,8 @@ function Data.BuddyNames()
     return names
 end
 
--- Battle buddies: who was in my group at my kills, most kills together first.
+-- Battle buddies: the players on my side seen attacking someone I killed
+-- (in my group or not), most kills together first.
 -- scope "w" (world, the default), "b", "i" or "all".
 -- Returns { { name =, class =, kills =, last = time() }, ... }
 function Data:Buddies(scope)
@@ -537,6 +539,88 @@ function Data:Matchups(scope)
     if last and last.d > 0 and last ~= out.best then out.worst = last end
     return out
 end
+-- The highest level that is "gray" to a player of level `mine`: a kill that
+-- low gives no honor. (The game's own rule for what counts as trivial.)
+function Data.GrayLevel(mine)
+    if mine <= 5 then return 0 end
+    if mine <= 39 then return mine - math.floor(mine / 10) - 5 end
+    if mine <= 59 then return mine - math.floor(mine / 5) - 1 end
+    return mine - 9
+end
+
+-- A dishonorable kill: of a player so far below my level then that the kill
+-- was worth no honor. Needs both levels, which every kill since the history
+-- kept them has. The game sends no honor message for such a kill, so only the
+-- ones where the killing blow was mine are ever recorded.
+function Data.Dishonorable(ev)
+    return ev.k == "k" and type(ev.l) == "number" and type(ev.ml) == "number" and ev.l > 0 and ev.l <= Data.GrayLevel(ev.ml)
+end
+
+-- My numbers in one kind of PvP ("w" world, "b" battlegrounds), for the
+-- leaderboard: { k kills, d deaths, kb killing blows, bs best streak (kills in
+-- a row without a death), o fights won outnumbered, u different players killed,
+-- rk the kills to set against d for kills per death, dk dishonorable kills
+-- (of players too low to give honor) }.
+-- k and d start from the game's own all-time counts (the Statistics tab) when
+-- those are higher, so what happened before the addon counts. When the game
+-- has a count for kills but none for deaths, d is only what the addon recorded,
+-- and rk is the kills it recorded; otherwise rk = k.
+-- In battlegrounds only killing blows count as kills: an honorable kill there
+-- is mostly somebody else's, so k = kb, and streaks and players killed go by
+-- blows too.
+-- Battleground deaths are the game's per battleground counts added up, and
+-- world deaths its total of deaths to players less those. (Should a client
+-- have the total but no battleground counts, the battleground deaths the
+-- addon recorded are taken off instead.) Battleground killing blows also
+-- start from the game's count; it has none for the world that leaves out mobs.
+local scores = {}
+function Data:Score(scope)
+    local h = self.db.history
+    local c = scores[scope]
+    local all, allDeaths = ns.Life:Scoped(scope)
+    if scope == "b" then all = ns.Life:Blows() end
+    local anywhere = ns.Life:PlayerDeaths()
+    local blows = nil
+    if c and c.rev == self.rev and c.n == #h and c.all == all and c.allDeaths == allDeaths and c.anywhere == anywhere and c.blows == blows then return c.s end
+    local s = { k = 0, d = 0, kb = 0, bs = 0, o = 0, u = 0, dk = 0 }
+    local run, died, victims, inside = 0, {}, {}, {}
+    local insideDeaths = 0 -- recorded deaths in battlegrounds and arenas
+    for _, ev in ipairs(h) do
+        if ev.k == "d" and ev.w == "b" and not inside[ev.t] then
+            inside[ev.t] = true
+            insideDeaths = insideDeaths + 1
+        end
+        if (ev.w or "w") == scope and not (scope == "b" and ev.k == "k" and ev.v ~= "blow") then
+            if ev.k == "k" then
+                s.k = s.k + 1
+                if ev.v == "blow" then s.kb = s.kb + 1 end
+                if Data.Dishonorable(ev) then s.dk = s.dk + 1 end
+                run = run + 1
+                if run > s.bs then s.bs = run end
+                local key = U.Key(ev.n)
+                if key and not victims[key] then victims[key] = true; s.u = s.u + 1 end
+            elseif not died[ev.t] then
+                died[ev.t] = true
+                s.d = s.d + 1
+                run = 0
+            end
+        end
+    end
+    for _, o in ipairs(self:Matchups(scope).odds) do
+        if o.key == "out" then s.o = o.k end
+    end
+    s.rk = s.k
+    if all and all > s.k then s.k = all end
+    if scope == "b" then s.kb = s.k end
+    if not allDeaths and scope == "w" and anywhere then allDeaths = math.max(0, anywhere - insideDeaths) end
+    if allDeaths then
+        if allDeaths > s.d then s.d = allDeaths end
+        s.rk = s.k
+    end
+    scores[scope] = { rev = self.rev, n = #h, s = s, all = all, allDeaths = allDeaths, anywhere = anywhere, blows = blows }
+    return s
+end
+
 -- The history, newest first, narrowed by any of:
 --   f.text  part of a player's name or of the zone (any case)
 --   f.kind  "k" kills only, "d" deaths only
@@ -644,49 +728,109 @@ local function top(counts)
     return best, n
 end
 
--- Lifetime stats as { label, value } lines for the Stats tab and /mfd stats
-function Data:Stats()
+-- Stats as { label, value } lines for the Stats tab and /mfd stats.
+--   scope  "w" world PvP | "b" battlegrounds | "all" (the default) the total
+-- The numbers lead with the game's own all-time counts (the Statistics tab),
+-- which go back to before the addon; where it has none, what the addon
+-- recorded. The names (nemesis, zones ...) come from the addon's records.
+function Data:Stats(scope)
+    scope = (scope == "w" or scope == "b") and scope or "all"
     local st = self.db.stats
+    local function plural(n, one, many) return n .. " " .. (n == 1 and one or many) end
+    local function here(ev) return scope == "all" or (ev.w or "w") == scope end
+
+    -- from the addon's records, in this kind of PvP
+    local recK, recD, revenge, died, dishonor = 0, 0, 0, {}, 0
+    local byKiller, byPrey, killZones, deathZones, names = {}, {}, {}, {}, {}
+    for _, ev in ipairs(self.db.history) do
+        if here(ev) then
+            local key = U.Key(ev.n)
+            if key then names[key] = ev.n end
+            local z = mainZone(ev.z)
+            if ev.k == "k" then
+                recK = recK + 1
+                if ev.r then revenge = revenge + 1 end
+                if Data.Dishonorable(ev) then dishonor = dishonor + 1 end
+                if key then byPrey[key] = (byPrey[key] or 0) + 1 end
+                killZones[z] = (killZones[z] or 0) + 1
+            else
+                if key and ev.n ~= "(unknown)" then byKiller[key] = (byKiller[key] or 0) + 1 end
+                if not died[ev.t] then
+                    died[ev.t] = true
+                    recD = recD + 1
+                    deathZones[z] = (deathZones[z] or 0) + 1
+                end
+            end
+        end
+    end
     local victims, killers, alerting = 0, 0, 0
-    local nemesis, prey
+    for _ in pairs(byPrey) do victims = victims + 1 end
+    for _ in pairs(byKiller) do killers = killers + 1 end
     for _, e in pairs(self.db.players) do
-        if e.kills > 0 then victims = victims + 1 end
-        if e.deaths > 0 then killers = killers + 1 end
         if alerts(e) then alerting = alerting + 1 end
-        if e.deaths > 0 and (not nemesis or e.deaths > nemesis.deaths or (e.deaths == nemesis.deaths and e.name < nemesis.name)) then nemesis = e end
-        if e.kills > 0 and (not prey or e.kills > prey.kills or (e.kills == prey.kills and e.name < prey.name)) then prey = e end
     end
-    local kz, kzn = top(st.killZones)
-    local dz, dzn = top(st.deathZones)
-    -- from the game's own statistics: the kills from before the addon was installed too
-    local hk, kb, chars = ns.Life:Totals()
-    local function allTime(n, count)
-        if not n then return "-" end
-        return count > 1 and ("%d (%d characters)"):format(n, count) or tostring(n)
+    local nemesis, prey
+    local nk, nn = top(byKiller)
+    local pk, pn = top(byPrey)
+    if nk then nemesis = ("%s (killed you %d, you killed them %d)"):format(names[nk], nn, byPrey[nk] or 0) end
+    if pk then prey = ("%s (%s)"):format(names[pk], plural(pn, "kill", "kills")) end
+    if scope == "all" then
+        -- the lifetime totals survive removing a player and deleting entries
+        recK, recD, revenge = st.kills, st.deaths, st.revenge
+        killZones, deathZones = st.killZones, st.deathZones
+        victims, killers = 0, 0
+        local n, p
+        for _, e in pairs(self.db.players) do
+            if e.kills > 0 then victims = victims + 1 end
+            if e.deaths > 0 then killers = killers + 1 end
+            if e.deaths > 0 and (not n or e.deaths > n.deaths or (e.deaths == n.deaths and e.name < n.name)) then n = e end
+            if e.kills > 0 and (not p or e.kills > p.kills or (e.kills == p.kills and e.name < p.name)) then p = e end
+        end
+        nemesis = n and ("%s (killed you %d, you killed them %d)"):format(n.name, n.deaths, n.kills) or nil
+        prey = p and ("%s (%s)"):format(p.name, plural(p.kills, "kill", "kills")) or nil
     end
-    local ratio = st.deaths > 0 and ("%.2f"):format(st.kills / st.deaths) or (st.kills > 0 and "flawless" or "-")
-    local lines = {
-        { "Tracking since", date("%Y-%m-%d", st.since) },
-        { "Kills", st.kills }, -- recorded by the addon
-        { "All-time honorable kills", allTime(hk, chars) },
-        { "Deaths", st.deaths },
-        { "Kills per death", ratio },
-        { "Revenge kills", st.revenge },
-        { "Different players killed", victims },
-        { "Different players who killed you", killers },
-        { "Players you get alerts for", alerting },
-        { "Nemesis", nemesis and ("%s (killed you %d, you killed them %d)"):format(nemesis.name, nemesis.deaths, nemesis.kills) or "-" },
-        { "Favorite prey", prey and ("%s (%d kills)"):format(prey.name, prey.kills) or "-" },
-        { "Best hunting ground", kz and ("%s (%d kills)"):format(kz, kzn) or "-" },
-        { "Deadliest zone", dz and ("%s (%d deaths)"):format(dz, dzn) or "-" },
-    }
-    -- on players only: "-" where the game has no such count
-    table.insert(lines, 4, { "All-time PvP killing blows", allTime(kb, chars) })
+    local kz, kzn = top(killZones)
+    local dz, dzn = top(deathZones)
+
+    -- the game's counts on top
+    local w, b = self:Score("w"), self:Score("b")
+    local hkAll, _, chars = ns.Life:Totals()
+    local hk, blows, deaths, kills, streak, outnumbered
+    if scope == "w" then
+        hk, blows, deaths, kills, streak, outnumbered = w.k, w.kb, w.d, w.rk, w.bs, w.o
+    elseif scope == "b" then
+        -- honorable kills are shown, but a kill there is a killing blow (as on the leaderboard)
+        hk, blows, deaths, kills, streak, outnumbered = math.max(ns.Life:Scoped("b") or 0, recK), b.k, b.d, b.rk, b.bs, b.o
+    else
+        hk, blows = math.max(hkAll or 0, st.kills), w.kb + b.kb
+        deaths = math.max(ns.Life:PlayerDeaths() or 0, st.deaths, w.d + b.d)
+        kills, streak, outnumbered = w.k + b.k, math.max(w.bs, b.bs), w.o + b.o
+    end
+    local ratio = deaths > 0 and ("%.2f"):format(kills / deaths) or (kills > 0 and "flawless" or "-")
+
     local goats = {}
-    for i, m in ipairs(self:Buddies("w")) do
+    for i, m in ipairs(self:Buddies(scope)) do
         if i > 5 then break end
         goats[#goats + 1] = ("%s (%d)"):format(m.name, m.kills)
     end
-    lines[#lines + 1] = { "Battle buddies", #goats > 0 and table.concat(goats, ", ") or "-" }
-    return lines
+    return {
+        { "Honorable kills", hk },
+        { "Killing blows", blows },
+        { "Crimes", dishonor }, -- dishonorable kills, by the name they go under
+        { "Deaths", deaths },
+        { "Kills per death", ratio },
+        { "Best streak", streak },
+        { "Won outnumbered", outnumbered },
+        { "Different players killed", victims },
+        { "Different players who killed you", killers },
+        { "Revenge kills", revenge },
+        { "Recorded by the addon", plural(recK, "kill", "kills") .. ", " .. plural(recD, "death", "deaths")
+            .. " since " .. date("%Y-%m-%d", st.since)
+            .. ((hkAll and chars > 1) and ("  (game totals over " .. chars .. " characters)") or "") },
+        { "Nemesis", nemesis or "-" },
+        { "Favorite prey", prey or "-" },
+        { "Best hunting ground", kz and ("%s (%s)"):format(kz, plural(kzn, "kill", "kills")) or "-" },
+        { "Deadliest zone", dz and ("%s (%s)"):format(dz, plural(dzn, "death", "deaths")) or "-" },
+        { "Battle buddies", #goats > 0 and table.concat(goats, ", ") or "-" },
+    }
 end

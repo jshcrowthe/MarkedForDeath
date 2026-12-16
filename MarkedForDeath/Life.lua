@@ -15,26 +15,90 @@ local U, Data = ns.U, ns.Data
 local Life = {}
 ns.Life = Life
 
+-- id: where the statistic usually is; it is only taken when its name there
+-- holds every word of `words`. Otherwise every statistic is looked through
+-- for the exact name, then for the first name holding every word.
 local WANT = {
-    hk = { id = 588, name = "Total Honorable Kills" },
-    bgkb = { id = 1490, name = "Battleground Killing Blows", must = "battleground" },
-    arkb = { id = 1488, name = "Arena Killing Blows", must = "arena" },
+    hk = { id = 588, name = "Total Honorable Kills", words = { "total", "honorable", "kill" } },
+    bgkb = { id = 1490, name = "Battleground Killing Blows", words = { "battleground", "killing blow" } },
+    arkb = { id = 1488, name = "Arena Killing Blows", words = { "arena", "killing blow" } },
+    -- by where, for the leaderboard: honorable kills, and deaths to players
+    whk = { id = 381, name = "World Honorable Kills", words = { "world", "honorable", "kill" } },
+    bghk = { id = 382, name = "Battleground Honorable Kills", words = { "battleground", "honorable", "kill" } },
+    arhk = { id = 383, name = "Arena Honorable Kills", words = { "arena", "honorable", "kill" } },
+    pd = { id = 1501, name = "Total deaths from other players", words = { "death", "other players" } },
 }
-local found = {} -- field -> statistic id, false when this client has none
+-- Deaths in battlegrounds have no total: the game counts them per battleground
+-- ("Deaths in Warsong Gulch", ...), in the category Deaths > Battlegrounds.
+-- Those are added up. The ids are where they are when the categories cannot
+-- be listed; each is still checked by name.
+local BG_DEATH_IDS = { 56, 57, 59, 64182 }
+local BG_DEATH_NAME = "^deaths in "
+local bgDeathIds, bgDeathTried
+local RETRY = 60 -- seconds before a statistic that was not found is looked for again (they load late)
+local found, tried, picked = {}, {}, {} -- field -> statistic id / when last looked for / the name it has
+
+local function holds(name, words)
+    local low = name:lower()
+    for _, w in ipairs(words) do
+        if not low:find(w, 1, true) then return false end
+    end
+    return true
+end
 
 local function find(want)
     local _, name = U.Call(_G.GetAchievementInfo, want.id)
     name = U.Str(name)
-    if name and name:lower():find("kill", 1, true) and (not want.must or name:lower():find(want.must, 1, true)) then return want.id end
+    if name and holds(name, want.words) then return want.id, name end
     local cats = U.Call(_G.GetStatisticsCategoryList)
-    if type(cats) ~= "table" then return false end
+    if type(cats) ~= "table" then return nil end
+    local loose, looseName
     for _, cat in ipairs(cats) do
         for i = 1, U.Num(U.Call(_G.GetCategoryNumAchievements, cat)) or 0 do
             local id, n = U.Call(_G.GetAchievementInfo, cat, i)
-            if U.Str(n) == want.name and U.Num(id) then return id end
+            id, n = U.Num(id), U.Str(n)
+            if id and n then
+                if n:lower() == want.name:lower() then return id, n end
+                if not loose and holds(n, want.words) then loose, looseName = id, n end
+            end
         end
     end
-    return false
+    return loose, looseName
+end
+
+local function lookup(field)
+    if found[field] then return found[field] end
+    local now = GetTime()
+    if tried[field] and now - tried[field] < RETRY then return nil end
+    tried[field] = now
+    found[field], picked[field] = find(WANT[field])
+    return found[field]
+end
+
+local function findBgDeaths()
+    local ids = {}
+    local cats = U.Call(_G.GetStatisticsCategoryList)
+    if type(cats) == "table" then
+        for _, cat in ipairs(cats) do
+            local title, parent = U.Call(_G.GetCategoryInfo, cat)
+            local above = U.Num(parent) and U.Str((U.Call(_G.GetCategoryInfo, parent)))
+            if U.Str(title) and title:lower():find("battleground", 1, true) and above and above:lower():find("death", 1, true) then
+                for i = 1, U.Num(U.Call(_G.GetCategoryNumAchievements, cat)) or 0 do
+                    local id, n = U.Call(_G.GetAchievementInfo, cat, i)
+                    id, n = U.Num(id), U.Str(n)
+                    if id and n and n:lower():find(BG_DEATH_NAME) then ids[#ids + 1] = id end
+                end
+            end
+        end
+    end
+    if #ids == 0 then
+        for _, id in ipairs(BG_DEATH_IDS) do
+            local _, n = U.Call(_G.GetAchievementInfo, id)
+            n = U.Str(n)
+            if n and n:lower():find(BG_DEATH_NAME) then ids[#ids + 1] = id end
+        end
+    end
+    return #ids > 0 and ids or nil
 end
 
 -- "1,234" -> 1234; "--" (not loaded yet, or never) -> nil
@@ -52,13 +116,37 @@ function Life:Read()
     local name, realm = U.Str(U.Call(_G.UnitName, "player")), U.Str(U.Call(_G.GetRealmName))
     if not name then return end
     local got = {}
-    for field, want in pairs(WANT) do
-        if found[field] == nil then found[field] = find(want) end
-        if found[field] then got[field] = number(U.Call(_G.GetStatistic, found[field])) end
+    for field in pairs(WANT) do
+        local id = lookup(field)
+        if id then got[field] = number(U.Call(_G.GetStatistic, id)) end
+    end
+    if not bgDeathIds and (not bgDeathTried or GetTime() - bgDeathTried >= RETRY) then
+        bgDeathTried = GetTime()
+        bgDeathIds = findBgDeaths()
+    end
+    if bgDeathIds then
+        -- "--" for a battleground never died in. When every one says that the
+        -- statistics may just not have loaded: the last value read is kept.
+        local sum, any = 0, false
+        for _, id in ipairs(bgDeathIds) do
+            local v = number(U.Call(_G.GetStatistic, id))
+            if v then sum, any = sum + v, true end
+        end
+        if any then got.bgd = sum end
     end
     if not got.hk then got.hk = U.Num(U.Call(_G.GetPVPLifetimeStats)) end
     if got.bgkb or got.arkb then got.kb = (got.bgkb or 0) + (got.arkb or 0) end
-    if not got.hk and not got.kb then
+    local any = false
+    for _ in pairs(got) do any = true end
+    if not self.dumped then
+        local missing = false
+        for field in pairs(WANT) do
+            if not found[field] then missing = true end
+        end
+        -- (nothing comes back while the statistics have not loaded: try again later)
+        if (missing or not bgDeathIds) and #self:Dump() > 0 then self.dumped = true end
+    end
+    if not any then
         ns.Debug("no all-time kill statistics on this client (yet)")
         return
     end
@@ -68,6 +156,7 @@ function Life:Read()
     local c = st.chars[key] or { name = name }
     -- pkb: killing blows on players. (c.kb, from older versions, counted mobs.)
     c.hk, c.pkb, c.kb, c.t = got.hk or c.hk, got.kb or c.pkb, nil, time()
+    for _, f in ipairs({ "whk", "bghk", "arhk", "pd", "bgd", "ard" }) do c[f] = got[f] or c[f] end
     st.chars[key] = c
     -- How far the game's count is ahead of the kills recorded by the addon. A
     -- kill announcement adds this to its own count instead of asking the game
@@ -89,6 +178,113 @@ function Life:Totals()
         if c.pkb then kb = (kb or 0) + c.pkb end
     end
     return hk, kb, n
+end
+
+-- killing blows on players in battlegrounds and arenas, all time (or nil)
+function Life:Blows()
+    local _, kb = self:Totals()
+    return kb
+end
+
+-- The game's all-time counts in one kind of PvP ("w" world, "b" battlegrounds
+-- and arenas), over every character read: honorable kills, deaths to players.
+-- Either is nil when the game has no such count. World deaths are the deaths
+-- to players that were not in a battleground or arena, so they need both.
+function Life:Scoped(scope)
+    local chars = Data.db.stats.chars
+    if type(chars) ~= "table" then return nil, nil end
+    local kills, deaths
+    for _, c in pairs(chars) do
+        local k, d
+        local inside = (c.bgd or c.ard) and (c.bgd or 0) + (c.ard or 0) or nil
+        if scope == "w" then
+            k = c.whk
+            d = c.pd and inside and math.max(0, c.pd - inside) or nil
+        elseif scope == "b" then
+            k = (c.bghk or c.arhk) and (c.bghk or 0) + (c.arhk or 0) or nil
+            d = inside
+        end
+        if k then kills = (kills or 0) + k end
+        if d then deaths = (deaths or 0) + d end
+    end
+    return kills, deaths
+end
+
+-- Every statistic of the game about kills or deaths, as the game names them:
+-- { { id =, name =, value =, cat = category, parent = the category above } }.
+-- Kept in db.gameStats (by /mfd gamestats, and once a session when a wanted
+-- statistic was not found) so the names this client uses can be looked up.
+function Life:Dump()
+    local out = {}
+    local function wanted(n)
+        local low = n and n:lower()
+        return low and (low:find("kill", 1, true) or low:find("death", 1, true) or low:find("died", 1, true))
+    end
+    local cats = U.Call(_G.GetStatisticsCategoryList)
+    if type(cats) ~= "table" or #cats == 0 then
+        -- no category list on this client: ask for every id in turn
+        for id = 1, 3000 do
+            local _, n = U.Call(_G.GetAchievementInfo, id)
+            n = U.Str(n)
+            if wanted(n) then
+                local v = U.Call(_G.GetStatistic, id)
+                local cat = U.Num(U.Call(_G.GetAchievementCategory, id))
+                out[#out + 1] = { id = id, name = n, value = U.Num(v) or U.Str(v), cat = cat and U.Str((U.Call(_G.GetCategoryInfo, cat))) or nil }
+            end
+        end
+        if #out > 0 then Data.db.gameStats = out end
+        return out
+    end
+    for _, cat in ipairs(cats) do
+        local title, parent = U.Call(_G.GetCategoryInfo, cat)
+        local above = U.Num(parent) and parent > 0 and U.Str((U.Call(_G.GetCategoryInfo, parent))) or nil
+        for i = 1, U.Num(U.Call(_G.GetCategoryNumAchievements, cat)) or 0 do
+            local id, n = U.Call(_G.GetAchievementInfo, cat, i)
+            id, n = U.Num(id), U.Str(n)
+            if id and wanted(n) then
+                local v = U.Call(_G.GetStatistic, id)
+                out[#out + 1] = { id = id, name = n, value = U.Num(v) or U.Str(v), cat = U.Str(title), parent = above }
+            end
+        end
+    end
+    Data.db.gameStats = out
+    return out
+end
+
+-- deaths to players, all time and anywhere, over every character read (or nil)
+function Life:PlayerDeaths()
+    local chars = Data.db.stats.chars
+    if type(chars) ~= "table" then return nil end
+    local n
+    for _, c in pairs(chars) do
+        if c.pd then n = (n or 0) + c.pd end
+    end
+    return n
+end
+
+-- /mfd gamestats: which of the game's statistics were found, and what they say
+function Life:Report()
+    self:Read()
+    self:Dump()
+    local out = {}
+    for _, field in ipairs({ "hk", "whk", "bghk", "arhk", "bgkb", "arkb", "pd" }) do
+        local id = found[field]
+        if not id and field:sub(1, 2) == "ar" then
+            -- no arenas on this client: nothing to say
+        elseif id then
+            out[#out + 1] = ("%s: |cff6be67a%s|r  (\"%s\", statistic %d)"):format(WANT[field].name, tostring(number(U.Call(_G.GetStatistic, id)) or "not loaded"), picked[field] or "?", id)
+        else
+            out[#out + 1] = ("%s: |cffff5c5cnot found|r"):format(WANT[field].name)
+        end
+    end
+    if bgDeathIds then
+        local sum = 0
+        for _, id in ipairs(bgDeathIds) do sum = sum + (number(U.Call(_G.GetStatistic, id)) or 0) end
+        out[#out + 1] = ("Deaths in battlegrounds: |cff6be67a%d|r  (%d statistics added up)"):format(sum, #bgDeathIds)
+    else
+        out[#out + 1] = "Deaths in battlegrounds: |cffff5c5cnot found|r"
+    end
+    return out
 end
 
 -- the number of the latest kill, all time: recorded kills plus those from before

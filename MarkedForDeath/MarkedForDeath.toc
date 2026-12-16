@@ -15,9 +15,11 @@ Life.lua
 Alert.lua
 Track.lua
 Match.lua
+Social.lua
 Verify.lua
 UI.lua
 History.lua
 Matchups.lua
+Board.lua
 Compact.lua
 Core.lua

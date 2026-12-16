@@ -58,7 +58,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Verify", "UI", "History", "Matchups", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Verify", "UI", "History", "Matchups", "Board", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -245,7 +245,7 @@ issecretvalue = nil
 -- lifetime stats: per death, not per killer; survive removing players
 local st = {}
 for _, l in ipairs(Data:Stats()) do st[l[1]] = l[2] end
-check("stat kills", st["Kills"], 2)
+check("stat kills", st["Honorable kills"], 2)
 check("stat deaths", st["Deaths"], 2)
 check("stat ratio", st["Kills per death"], "1.00")
 check("stat revenge", st["Revenge kills"], 2)
@@ -444,8 +444,91 @@ check("characters add up", hk .. "/" .. kb .. "/" .. nchars, "1300/310/2")
 units.player = me
 local stl = {}
 for _, l in ipairs(Data:Stats()) do stl[l[1]] = l[2] end
-check("shown in the stats", stl["All-time honorable kills"], "1300 (2 characters)")
+check("the stats lead with the game's all-time honorable kills", stl["Honorable kills"], 1300)
+check("what the addon recorded is the detail", stl["Recorded by the addon"]:match("^%d+ kills?, %d+ deaths? since %d+%-%d+%-%d+  %(game totals over 2 characters%)$") ~= nil, true)
+-- the same tab for one kind of PvP
+local sbg, swp = {}, {}
+for _, l in ipairs(Data:Stats("b")) do sbg[l[1]] = l[2] end
+for _, l in ipairs(Data:Stats("w")) do swp[l[1]] = l[2] end
+check("battlegrounds: killing blows from the game", sbg["Killing blows"], 310)
+check("world PvP: the kills the addon has when the game has no world count", swp["Honorable kills"], Data:Score("w").k)
+check("total killing blows are the two together", stl["Killing blows"], swp["Killing blows"] + sbg["Killing blows"])
+check("every view has the same lines", #Data:Stats("b"), #Data:Stats())
+gameStats[1501] = "400"
+local had = GetAchievementInfo
+function GetAchievementInfo(id) if id == 1501 then return id, "Total deaths from other players" end return had(id) end
+now = now + 61
+units.player = { name = "Alt Char", guid = "Player-1-ALT" }
+L:Read()
+units.player = me
+stl = {}
+for _, l in ipairs(Data:Stats()) do stl[l[1]] = l[2] end
+check("deaths are the game's count of deaths to players", stl["Deaths"], 400)
+check("kills per death: world kills and battleground blows, per death", stl["Kills per death"], ("%.2f"):format((Data:Score("w").k + Data:Score("b").k) / 400))
+for _, c in pairs(Data.db.stats.chars) do c.pd = nil end
+gameStats[1501] = nil
+GetAchievementInfo = had
+-- honorable kills by where: the leaderboard's kills count those from before the addon
+local names = { [381] = "World Honorable Kills", [382] = "Battleground Honorable Kills", [383] = "Arena Honorable Kills" }
+function GetAchievementInfo(id) return id, names[id] end
+gameStats = { [381] = "2,000", [382] = "9,000", [383] = "100" }
+check("no count by place yet", L:Scoped("w"), nil)
+L:Read()
+check("a statistic that was missing is not looked for again at once", L:Scoped("w"), nil)
+now = now + 61
+L:Read()
+check("world honorable kills", L:Scoped("w"), 2000)
+check("battlegrounds and arenas together", L:Scoped("b"), 9100)
+local allw = Data:Score("w")
+check("board kills are the game's all-time count", allw.k, 2000)
+check("the addon's own count is kept beside it", allw.rk < 2000 and allw.rk >= 0, true)
+check("battleground kills are the game's killing blows there, not honorable kills", Data:Score("b").k, 310)
+-- deaths to players seed the board too: world = all of them less battlegrounds and arenas
+check("no death count yet: the addon's own deaths", select(2, L:Scoped("w")), nil)
+-- only the total of deaths to players is known (no count for battlegrounds)
+local names2 = { [1501] = "Total deaths from other players" }
+local keepInfo = GetAchievementInfo
+function GetAchievementInfo(id) if names2[id] then return id, names2[id] end return keepInfo(id) end
+gameStats[1501] = "70"
+now = now + 61
+L:Read()
+check("total deaths to players read", L:PlayerDeaths(), 70)
+local _, recBg = (function() local d, seenT = 0, {} for _, ev in ipairs(Data.db.history) do if ev.k == "d" and ev.w == "b" and not seenT[ev.t] then seenT[ev.t] = true; d = d + 1 end end return nil, d end)()
+check("world deaths: the total less recorded battleground deaths", Data:Score("w").d, 70 - recBg)
+check("battleground deaths stay the recorded ones", Data:Score("b").d, recBg)
+check("world kills per death is then all time", Data:Score("w").rk, Data:Score("w").k)
+check("battleground kills per death goes by recorded kills", Data:Score("b").rk < Data:Score("b").k, true)
+for _, c in pairs(Data.db.stats.chars) do c.pd = nil end
+gameStats[1501] = nil
+local recW = Data:Score("w")
+check("kills per death then goes by recorded kills", recW.rk < recW.k, true)
+function GetStatisticsCategoryList() return { 1 } end
+function GetCategoryNumAchievements() return 4 end
+function GetCategoryInfo(cat) if cat == 1 then return "Battlegrounds", 2 end return "Deaths", -1 end
+local byIndex = { { 1501, "Total deaths from other players" }, { 9002, "Deaths in Arathi Basin" }, { 9003, "Deaths in Warsong Gulch" }, { 9004, "Deaths from Vanndar Stormpike" } }
+local base = GetAchievementInfo
+function GetAchievementInfo(a, i) if i then return byIndex[i][1], byIndex[i][2] end return base(a) end
+gameStats[1501], gameStats[9002], gameStats[9003], gameStats[9004] = "1,500", "1,100", "50", "999"
+now = now + 61
+L:Read()
+check("battleground deaths: each battleground's count added up, bosses left out", select(2, L:Scoped("b")), 1150)
+check("world deaths are the rest", select(2, L:Scoped("w")), 350)
+check("board deaths are the game's count", Data:Score("w").d, 350)
+check("with both counted, kills per death is all time", Data:Score("w").rk, 2000)
+check("battleground deaths on the board", Data:Score("b").d, 1150)
+printed = {}
+SlashCmdList.MARKEDFORDEATH("gamestats")
+check("gamestats says what was found", said("Total deaths from other players: |cff6be67a1500|r"), true)
+check("and the battleground deaths", said("Deaths in battlegrounds: |cff6be67a1150|r  (2 statistics added up)"), true)
+check("the game's kill and death statistics are kept for looking up", #Data.db.gameStats, 4)
+gameStats[9002], gameStats[9003] = "--", "--"
+L:Read()
+check("statistics not loaded: the last count is kept", select(2, L:Scoped("b")), 1150)
+GetStatisticsCategoryList, GetCategoryNumAchievements, GetCategoryInfo = nil, nil, nil
+names[381] = "World Killing Blows" -- another statistic under that id is not taken for it
+for _, c in pairs(Data.db.stats.chars) do c.whk, c.bghk, c.arhk, c.pd, c.bgd = nil, nil, nil, nil, nil end
 GetStatistic, GetAchievementInfo = nil, nil
+check("without the game's count, the addon's own", Data:Score("w").k, Data:Score("w").rk)
 Data.db.stats.before = nil
 
 -- battlegrounds: killing blows only, moments as toasts, quiet alerts, a recap
@@ -633,18 +716,41 @@ check("and says so", said("outnumbered 1v3"), true)
 units.party1 = { name = "My Friend" }
 function UnitIsVisible(unit) return units[unit] ~= nil end
 check("a group member close by counts", table.concat({ Track:Odds(now) }, "v", 1, 2), "2v3")
--- battle buddies: the group members there at a kill
+-- battle buddies: anyone on my side seen attacking the player I kill, in my group or not
 function UnitClass() return "Mage", "MAGE" end
+local trioTwo = { name = "Trio Two", enemy = true }
+local keepCombat = UnitAffectingCombat
+local fighting = {}
+function UnitAffectingCombat(unit) if unit == "player" then return combat end return fighting[unit] or false end
+units.party1target = trioTwo                     -- my group member is on them
+fighting.party1 = true
+units.nameplate5 = { name = "A Stranger" }       -- so is a passer-by, not in my group
+units.nameplate5target = trioTwo
+fighting.nameplate5 = true
+units.nameplate6 = { name = "On Looker" }        -- looking at them, not fighting
+units.nameplate6target = trioTwo
+units.focus = { name = "Else Where" }            -- fighting somebody else
+units.focustarget = { name = "Other Enemy", enemy = true }
+fighting.focus = true
+function IsInGroup() return true end
+Track.odd = false
+Track:Tick()
+check("the stranger makes it a bigger side", table.concat({ Track:Odds(now, { "trio two" }) }, "v", 1, 2), "3v3")
 printed = {}
 Track:Kill("Trio Two", "honor")
 local bev = Data.db.history[#Data.db.history]
-check("the kill notes who was with me", bev.b and bev.b[1], "My Friend")
-check("and says so", said("with My Friend"), true)
-check("buddies ranked", Data:Buddies("w")[1].name .. " " .. Data:Buddies("w")[1].kills .. " " .. Data:Buddies("w")[1].class, "My Friend 1 MAGE")
+check("the kill notes who attacked them: group or not", table.concat(bev.b, ", "), "A Stranger, My Friend")
+check("and says so", said("with A Stranger, My Friend"), true)
+check("a stranger is a buddy too", Data:Buddies("w")[1].name, "A Stranger")
+units.nameplate5, units.nameplate5target, units.nameplate6, units.nameplate6target = nil, nil, nil, nil
+units.focus, units.focustarget, units.party1target, IsInGroup = nil, nil, nil, nil
+UnitAffectingCombat = keepCombat
+check("a quarter minute on they are no longer in the fight", #select(3, Track:Odds(now + 16, { "trio two" })), 0)
+check("buddies ranked", Data:Buddies("w")[2].name .. " " .. Data:Buddies("w")[2].kills .. " " .. Data:Buddies("w")[2].class, "My Friend 1 MAGE")
 check("none in battlegrounds", #Data:Buddies("b"), 0)
 local bst = {}
 for _, l in ipairs(Data:Stats()) do bst[l[1]] = l[2] end
-check("in the stats", bst["Battle buddies"], "My Friend (1)")
+check("in the stats", bst["Battle buddies"], "A Stranger (1), My Friend (1)")
 Data:DeleteEvent(bev)
 UnitClass = nil
 units.party1, UnitIsVisible = nil, nil
@@ -798,7 +904,7 @@ H.Set("30d", "all")
 ns.UI:ShowHistory("Gank Er")
 local r1, s1 = H.Get()
 check("focus: that player, all time", r1 .. "|" .. s1, "all|Gank Er")
-local hp = frames.MarkedForDeathHistorySearch
+local hp = frames.MarkedForDeathSearch
 H:Refresh()
 H:ShowAll()
 r1, s1 = H.Get()
@@ -869,6 +975,12 @@ UIm.ClickSort("deaths", false)
 check("ties keep the list order", names(UIm.SortList({ B, A, C })), "CBA")
 UIm.ClickSort("deaths", false); UIm.ClickSort("deaths", false)
 
+-- one search box for every list; on the player lists it matches names, groups by any member
+local rowsF = { { name = "Ann One" }, { name = "Bob Two" }, { gang = {}, name = "Cid Three, Ann Four" } }
+check("list search: by name, groups by a member", #UIm.Filtered(rowsF, "ANN"), 2)
+check("list search: nothing typed, everything", #UIm.Filtered(rowsF, "  "), 3)
+check("list search: no match", #UIm.Filtered(rowsF, "zed"), 0)
+
 -- the add box: one field; focus lists recent enemies; Tab fills in; a click or Enter adds
 local ab = frames.MarkedForDeathAddBox
 units.nameplate7 = { name = "Rex Omega", class = "ROGUE", enemy = true }
@@ -890,6 +1002,285 @@ Track:OnPlateAdded("nameplate8")
 local full = ns.Verify:Suggest("zara b", "")
 check("a full name with a space still matches", #full == 1 and full[1].name, "Zara Beta")
 units.nameplate8 = nil
+-- suggestions expire: half an hour out of sight and a name is no longer offered
+Track:OnPlateRemoved("nameplate8")
+now = now + 60
+Track:Tick()
+check("still offered a minute later", #ns.Verify:Suggest("zara b", ""), 1)
+now = now + 1800
+Track:Tick()
+check("gone after half an hour out of sight", #ns.Verify:Suggest("zara b", ""), 0)
+units.nameplate8 = { name = "Zara Beta", enemy = true }
+Track:Tick()
+check("back when seen again", #ns.Verify:Suggest("zara b", ""), 1)
+units.nameplate8 = nil
+
+-- leaderboard: my numbers, apart for world PvP and battlegrounds
+local Social = ns.Social
+local function tally(scope)
+    local k, kb, died, d = 0, 0, {}, 0
+    for _, ev in ipairs(Data.db.history) do
+        if (ev.w or "w") == scope then
+            if ev.k == "k" then if scope == "w" or ev.v == "blow" then k = k + 1 end; if ev.v == "blow" then kb = kb + 1 end
+            elseif not died[ev.t] then died[ev.t] = true; d = d + 1 end
+        end
+    end
+    return k, d, kb
+end
+for _, c in pairs(Data.db.stats.chars) do c.pkb = nil end -- (the game's own counts were checked above)
+Data.db.history[#Data.db.history + 1] = { t = time() + 4000, k = "k", n = "Bg Blow", w = "b", v = "blow" }
+Data.db.history[#Data.db.history + 1] = { t = time() + 4001, k = "k", n = "Bg Assist", w = "b", v = "honor" }
+local wk, wd, wkb = tally("w")
+local bk, bd = tally("b")
+local sw, sb = Data:Score("w"), Data:Score("b")
+check("score: world kills", sw.k, wk)
+check("score: world deaths, a shared death once", sw.d, wd)
+check("score: world killing blows", sw.kb, wkb)
+check("score: in battlegrounds only killing blows are kills", sb.k, bk)
+check("score: so kills and killing blows are one number there", sb.kb, sb.k)
+check("score: battleground deaths are apart", sb.d, bd)
+check("score: there is something in both", wk > 0 and bk > 0, true)
+check("score: a streak is at least one kill and at most all", sw.bs >= 1 and sw.bs <= sw.k, true)
+check("score: different players killed", sw.u >= 1 and sw.u <= sw.k, true)
+Data.db.history[#Data.db.history + 1] = { t = time() + 5000, k = "k", n = "Fresh Kill", w = "b", v = "blow" }
+check("score follows the history", Data:Score("b").k, bk + 1)
+check("score: the new blow counted", Data:Score("b").kb, sb.kb + 1)
+table.remove(Data.db.history)
+Data.db.history[#Data.db.history + 1] = { t = time() + 5001, k = "k", n = "Fresh Kill", w = "w", v = "blow" }
+check("score: a world blow is counted by the addon", Data:Score("w").kb, sw.kb + 1)
+table.remove(Data.db.history)
+
+-- dishonorable kills: of players too low to give honor (gray)
+check("gray at 60", Data.GrayLevel(60), 51)
+check("gray at 50", Data.GrayLevel(50), 39)
+check("gray at 30", Data.GrayLevel(30), 22)
+check("gray at 5: nobody", Data.GrayLevel(5), 0)
+check("a level 39 killed at 50 is dishonorable", Data.Dishonorable({ k = "k", l = 39, ml = 50 }), true)
+check("a level 40 is not", Data.Dishonorable({ k = "k", l = 40, ml = 50 }), false)
+check("a death never is", Data.Dishonorable({ k = "d", l = 10, ml = 50 }), false)
+check("unknown levels are not counted", Data.Dishonorable({ k = "k", ml = 50 }), false)
+local dkBefore = Data:Score("w").dk
+Data.db.history[#Data.db.history + 1] = { t = time() + 5002, k = "k", n = "Low Bie", w = "w", v = "blow", l = 12, ml = 50 }
+check("counted in my numbers", Data:Score("w").dk, dkBefore + 1)
+local dst = {}
+for _, l in ipairs(Data:Stats("w")) do dst[l[1]] = l[2] end
+check("and on the stats", dst["Crimes"], dkBefore + 1)
+table.remove(Data.db.history)
+
+-- the message
+local msg = Social.Encode({ name = "Ann Other", class = "ROGUE", level = 60, w = { k = 5, d = 2, kb = 3, bs = 4, o = 1, u = 5, rk = 4, dk = 2 }, b = { k = 40, d = 30, kb = 9, bs = 6, o = 0, u = 33, rk = 40, dk = 0 } }, true)
+check("message", msg, "S1;n=Ann Other;c=ROGUE;l=60;w=5,2,3,4,1,5,4,2;b=40,30,9,6,0,33,40,0;q=1")
+check("message fits an addon message", #msg <= 255, true)
+local back = Social.Decode(msg)
+check("decoded name", back.name, "Ann Other")
+check("decoded world kills", back.w.k, 5)
+check("decoded battleground killing blows", back.b.kb, 9)
+check("decoded ask", back.ask, true)
+check("decoded dishonorable kills", back.w.dk, 2)
+check("junk is refused", Social.Decode("hello"), nil)
+check("a short score is refused", Social.Decode("S1;n=X;w=1,2,3;b=1,2,3,4,5,6,7,8"), nil)
+check("a negative number is refused", Social.Decode("S1;n=X;w=-1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
+check("a huge number is refused", Social.Decode("S1;n=X;w=99999999,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
+check("text for a number is refused", Social.Decode("S1;n=X;w=a,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
+check("a bad class is dropped, the rest kept", Social.Decode("S1;n=X;c=<b>;w=1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8").class, nil)
+
+-- sending: the guild, and friends who are on
+local sent = {}
+C_ChatInfo = {
+    RegisterAddonMessagePrefix = function(p) sent.prefix = p end,
+    SendAddonMessage = function(p, text, how, to) sent[#sent + 1] = { p = p, text = text, how = how, to = to } end,
+}
+local friendList = { { name = "Pal One", connected = true }, { name = "Pal Off", connected = false } }
+C_FriendList = { GetNumFriends = function() return #friendList end, GetFriendInfoByIndex = function(i) return friendList[i] end }
+function IsInGuild() return true end
+function GetRealmName() return "Test Realm" end
+me.guild, me.class, me.level = "Good Guys", "ROGUE", 60
+Social:Init()
+check("prefix registered", sent.prefix, "MFD")
+check("sharing is on by default", Social:Sharing(), true)
+local function pump() for _ = 1, 20 do Social:Pump() end end
+Social:Broadcast(true)
+check("one message per tick", (function() Social:Pump() return #sent end)(), 1)
+pump()
+check("guild and the friend who is on", #sent, 2)
+check("to the guild", sent[1].how, "GUILD")
+check("whispered to the friend", sent[2].how .. " " .. sent[2].to, "WHISPER Pal One")
+check("hello asks for theirs", sent[1].text:match(";q=1$") ~= nil, true)
+check("my name is in it", sent[1].text:match("n=Me Myself;") ~= nil, true)
+sent = {}
+Social:Tick()
+pump()
+check("nothing new: nothing sent", #sent, 0)
+Data.db.history[#Data.db.history + 1] = { t = time() + 6000, k = "k", n = "Board Kill", w = "w", v = "blow" }
+Social:Tick()
+pump()
+check("a kill is passed on", #sent, 2)
+check("without asking again", sent[1].text:match("q=1"), nil)
+combat = true
+Data.db.history[#Data.db.history + 1] = { t = time() + 6001, k = "k", n = "Board Kill", w = "w" }
+sent = {}
+Social:Tick()
+pump()
+check("not while in combat", #sent, 0)
+combat = false
+
+-- receiving
+local function score(k, d) return ("%d,%d,1,2,0,%d,%d,3"):format(k, d, k, k) end
+local function stat(name, wkills, bkills, ask) return "S1;n=" .. name .. ";c=MAGE;l=58;w=" .. score(wkills, 1) .. ";b=" .. score(bkills, 2) .. (ask and ";q=1" or "") end
+sent = {}
+Social:OnMessage("MFD", stat("Guild Mate", 900, 3, true), "GUILD", "Guild Mate-TestRealm")
+pump()
+local gm = Data.db.board["guild mate"]
+check("guild member kept, realm dropped", gm and gm.name, "Guild Mate")
+check("their world kills", gm.w.k, 900)
+check("their battleground kills, apart", gm.b.k, 3)
+check("came through my guild", gm.g, "Good Guys")
+check("asked: answered on the guild channel", #sent == 1 and sent[1].how, "GUILD")
+check("the answer does not ask back", sent[1].text:match("q=1"), nil)
+Social:OnMessage("MFD", stat("Guild Two", 1, 700, true), "GUILD", "Guild Two-TestRealm")
+pump()
+check("a second hello soon after is not answered again", #sent, 1)
+Social:OnMessage("MFD", stat("Me Myself", 5, 5), "GUILD", "Me Myself-TestRealm")
+check("my own guild message is not kept", Data.db.board["me myself"], nil)
+-- the game names me differently as a sender: still one row, under that name
+local mineText = Social.Encode(Social:Mine())
+check("my messages carry this session's mark", mineText:match(";i=%x%x%x%x%x%x") ~= nil, true)
+Data.db.board["me myself the great"] = { name = "Me Myself The Great", w = Data:Score("w"), b = Data:Score("b"), t = time(), g = "Good Guys" }
+Social:OnMessage("MFD", mineText, "GUILD", "Me Myself The Great-TestRealm")
+check("my own message under another name is not kept", Data.db.board["me myself the great"], nil)
+check("I go by the name the game sends me under", Social:Mine().name, "Me Myself The Great")
+local mes = 0
+for _, r in ipairs(Social:Board("all", "w")) do if r.name:match("^Me Myself") then mes = mes + 1 end end
+check("one row for me", mes, 1)
+Social:OnMessage("MFD", stat("Me Myself", 5, 5), "GUILD", "Me Myself-TestRealm")
+check("my short name is still me", Data.db.board["me myself"], nil)
+Data.db.myNames = {}
+Social:OnMessage("MFD", stat("Some Stranger", 99999, 5), "WHISPER", "Some Stranger-TestRealm")
+check("a whisper from a stranger is not kept", Data.db.board["some stranger"], nil)
+Social:OnMessage("OTHER", stat("Pal One", 1, 1), "WHISPER", "Pal One-TestRealm")
+check("another addon's message is not kept", Data.db.board["pal one"], nil)
+sent = {}
+Social:OnMessage("MFD", stat("Guild Mate", 50, 60, true), "WHISPER", "Pal One-TestRealm")
+pump()
+local pal = Data.db.board["pal one"]
+check("a friend is kept under the name the game gives, not the one claimed", pal and pal.name, "Pal One")
+check("the guild member's numbers were not overwritten", Data.db.board["guild mate"].w.k, 900)
+check("friend asked: whispered back", #sent == 1 and sent[1].how .. " " .. sent[1].to, "WHISPER Pal One")
+Social:OnMessage("MFD", "S1;n=Pal One;w=1", "WHISPER", "Pal One-TestRealm")
+check("a broken message changes nothing", Data.db.board["pal one"].w.k, 50)
+
+-- the board
+local function order(rows) local o = {} for _, r in ipairs(rows) do o[#o + 1] = r.name end return table.concat(o, ", ") end
+check("world PvP: most kills first, me among them", order(Social:Board("all", "w")), "Guild Mate, Pal One, Me Myself, Guild Two")
+check("battlegrounds is another board", order(Social:Board("all", "b")):match("^Guild Two, Pal One") ~= nil, true)
+check("guild only", order(Social:Board("g", "w")), "Guild Mate, Me Myself, Guild Two")
+check("friends only", order(Social:Board("f", "w")), "Pal One, Me Myself")
+check("by name", order(Social:Board("all", "w", "name")), "Guild Mate, Guild Two, Me Myself, Pal One")
+check("turned round", order(Social:Board("all", "w", "k", true)), "Guild Two, Me Myself, Pal One, Guild Mate")
+check("me is flagged", Social:Board("f", "w")[2].me, true)
+me.guild = "Other Guild"
+check("after changing guild the old guild's players are gone", order(Social:Board("g", "w")), "Me Myself")
+me.guild = "Good Guys"
+table.remove(friendList, 1)
+check("a removed friend is gone", order(Social:Board("f", "w")), "Me Myself")
+friendList[#friendList + 1] = { name = "Pal One", connected = true }
+
+-- everything together: world kills and battleground killing blows added up
+local both = Social.Combined({ k = 5, d = 2, kb = 3, bs = 4, o = 1, u = 5, rk = 4 }, { k = 40, d = 30, kb = 40, bs = 6, o = 0, u = 33, rk = 40 })
+check("combined kills", both.k, 45)
+check("combined deaths", both.d, 32)
+check("combined best streak is the better one", both.bs, 6)
+check("combined kills for kills per death", both.rk, 44)
+local allBoard = Social:Board("all", "all")
+check("the combined board ranks by the sum", allBoard[1].all.k >= allBoard[2].all.k, true)
+check("every row has the combined numbers", allBoard[#allBoard].all.k, allBoard[#allBoard].w.k + allBoard[#allBoard].b.k)
+
+-- Battle.net friends
+local bnSent = {}
+function BNGetNumFriends() return 1 end
+C_BattleNet = { GetFriendAccountInfo = function() return { gameAccountInfo = { isOnline = true, clientProgram = "WoW", gameAccountID = 77, characterName = "Bnet Buddy" } } end }
+function BNSendGameData(id, p, text) bnSent[#bnSent + 1] = { id = id, text = text } end
+Social:OnBNMessage("MFD", stat("Whoever", 7, 8, true), "WHISPER", 77)
+pump()
+check("battle.net friend kept under their character", Data.db.board["bnet buddy"] and Data.db.board["bnet buddy"].w.k, 7)
+check("answered over battle.net", #bnSent == 1 and bnSent[1].id, 77)
+Social:OnBNMessage("MFD", stat("Whoever", 7, 8), "WHISPER", 12345)
+check("an unknown game account is not kept", Data.db.board["whoever"], nil)
+check("battle.net friends are friends", order(Social:Board("f", "w")):match("Bnet Buddy") ~= nil, true)
+
+-- sharing off: nothing leaves, hellos are not answered, the board still fills
+sent, bnSent = {}, {}
+SlashCmdList.MARKEDFORDEATH("share")
+check("share off", Social:Sharing(), false)
+Social:Broadcast(true)
+now = now + 60
+Social:OnMessage("MFD", stat("Guild Mate", 901, 3, true), "GUILD", "Guild Mate-TestRealm")
+pump()
+check("nothing sent while not sharing", #sent + #bnSent, 0)
+check("their numbers still arrive", Data.db.board["guild mate"].w.k, 901)
+SlashCmdList.MARKEDFORDEATH("share")
+pump()
+check("share on again: said hello", #sent > 0 and sent[1].text:match("q=1") ~= nil, true)
+
+-- the tab
+SlashCmdList.MARKEDFORDEATH("board")
+ns.Board:Refresh()
+ns.Board.Sort("kd"); ns.Board:Refresh(); ns.Board.Sort("kd"); ns.Board:Refresh(); ns.Board:Scroll(-1)
+-- searching narrows the list and keeps everyone's place
+local full = ns.Board:List()
+ns.Board:Search("PAL")
+local hits, total = ns.Board:List()
+check("search by name, any case", #hits == 1 and hits[1].name, "Pal One")
+check("the count of players is still the whole board", total, #full)
+local place
+for i, r in ipairs(full) do if r.name == "Pal One" then place = i end end
+check("a found player keeps their rank", hits[1].rank, place)
+ns.Board:Search("mage")
+check("search by class", #ns.Board:List() >= 2, true)
+ns.Board:Search("zzzz")
+check("no match", #ns.Board:List(), 0)
+local sb = frames.MarkedForDeathSearch
+sb.text = "guild"
+sb.scripts.OnTextChanged(sb, true)
+check("typing in the box searches", #ns.Board:List() >= 1 and ns.Board:List()[1].name:match("^Guild") ~= nil, true)
+sb.scripts.OnEscapePressed(sb)
+check("escape clears the search", #ns.Board:List(), #full)
+-- into chat: a post of the top players, and one player's line by shift-click
+local chat, typed = {}, nil
+function SendChatMessage(text, kind, _, target) chat[#chat + 1] = { text = text, kind = kind, target = target } end
+local chatBox = { GetAttribute = function(_, k) return ({ chatType = "GUILD" })[k] end, Insert = function(_, t) typed = t end }
+DEFAULT_CHAT_FRAME = { editBox = chatBox }
+ns.Board.Sort("k")
+local post = ns.Board.Lines()
+check("post heading", post[1], "Marked for Death - World PvP leaderboard (friends and guild), by kills:")
+check("post: the leader first", post[2]:match("^#1 Guild Mate %- 901 kills, 1 death, K/D 901.00$") ~= nil, true)
+check("post: at most five players", #post <= 6, true)
+check("post: every line fits a chat message", (function() for _, l in ipairs(post) do if #l > 255 then return false end end return true end)(), true)
+ns.Board:Post()
+check("posted where the chat box talks", #chat == #post and chat[1].kind, "GUILD")
+check("said so", said("Leaderboard posted to guild chat."), true)
+ns.Board.Sort("bs")
+check("ranked by another column: that number is in the line", ns.Board.Lines()[2]:match(", best streak %d+$") ~= nil, true)
+ns.Board.Sort("k")
+chatBox.GetAttribute = function(_, k) return ({ chatType = "WHISPER", tellTarget = "Pal One" })[k] end
+chat = {}
+ns.Board:Post()
+check("a whisper goes to who the chat box is whispering", chat[1].kind .. " " .. chat[1].target, "WHISPER Pal One")
+chatBox.GetAttribute = function(_, k) return ({ chatType = "BN_WHISPER" })[k] end
+chat, printed = {}, {}
+ns.Board:Post()
+check("nowhere to post: nothing sent, and told why", #chat == 0 and said("Pick where to talk"), true)
+function ChatEdit_GetActiveWindow() return chatBox end
+ns.Board.Link(ns.Board.Line(ns.Board:List()[1]))
+check("a player's line goes into the chat box", typed, "Marked for Death, World PvP: #1 Guild Mate - 901 kills, 1 death, K/D 901.00")
+ChatEdit_GetActiveWindow, SendChatMessage, DEFAULT_CHAT_FRAME = nil, nil, nil
+local cells = ns.Board.Cells({ name = "X", w = { k = 600, rk = 6, d = 4, kb = 1, bs = 2, o = 0, u = 3 } }, 2, "w")
+check("cells: kills are the all-time count", cells.k, "600")
+check("cells: kills per death", cells.kd, "1.50")
+check("cells: level unknown", cells.level, "?")
+check("cells: no deaths", ns.Board.Cells({ name = "X", w = { k = 6, d = 0, kb = 1, bs = 2, o = 0, u = 3 } }, 1, "w").kd, "flawless")
+Data.db.history[#Data.db.history] = nil
+Data.db.history[#Data.db.history] = nil
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 

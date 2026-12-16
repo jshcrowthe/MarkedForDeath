@@ -41,24 +41,53 @@ kills you, and alerts you when one of your killers is nearby.
   as the whole group with that player named first. Matchups counts the size-of-fight record in fights: a fight
   with several kills is one win, a group death one loss, and the number of players who killed you together
   counts as the least number of enemies in that fight.
-- **Battle buddies**: every kill notes the party or raid members who were close by. The
-  Stats tab ranks the top five by world PvP kills made together, kill announcements say
-  "with Ann, Bob", and a History entry's tooltip lists them. Friendly players outside
-  your group cannot be seen by addons, so they are not counted.
+- **Battle buddies**: every kill notes the players on your side who were attacking the one you
+  killed, whether they are in your group or not. The Stats tab ranks the top five by world PvP kills
+  made together, kill announcements say "with Ann, Bob", and a History entry's tooltip lists them. The
+  game does not tell addons who dealt damage, so "attacking" means: in combat with that enemy as their
+  target, in the 15 seconds before the kill. Players outside your group are only seen when they have a
+  nameplate (turn friendly nameplates on), or are your target, focus or mouseover.
 - **Fight size**: every kill and death notes the fight as "1v3": your side (you and the
   group members close by) against the enemy players who had you targeted, were your
   target in combat, or were killed by you in the last 15 seconds. It shows in History,
   in kill and death messages, and as outnumbered / even / with the numbers in Matchups.
+- **Search**: one box at the right of the tab row, in the same place on every tab with a list. On
+  Killed me and My kills it narrows the list to matching names (a group matches when any of its players
+  does); on History it searches players and zones; on the Leaderboard players and classes. Escape or
+  the x clears it. The "add a player" field at the bottom is only on Killed me and My kills.
+- **Leaderboard** tab (`/mfd board`): you against the friends and guild members who also run the addon.
+  World PvP and battlegrounds are separate boards (buttons switch), so a battleground grinder
+  does not bury the world PvP ranking; a third, Total, adds the two together. Each shows kills, deaths, kills per death, killing blows, best
+  streak (kills in a row without dying), fights won outnumbered, different players killed and
+  crimes; click a
+  column to rank by it. Buttons narrow it to friends or to the guild; a search keeps everyone's rank as it is on the whole board.
+  **Post to chat** sends the top five of the board as it is ranked now to wherever your chat box is set
+  to talk (say, party, guild, a whisper ...); shift-click a player to put just their line into the chat
+  box. The numbers start from the game's own
+  all-time counts (Achievements, Statistics tab), so what happened before the addon counts:
+  world kills from "World Honorable Kills"; battleground kills are killing blows only
+  ("Battleground Killing Blows": honorable kills there are mostly somebody else's); battleground deaths
+  are the "Deaths in ..." count of each battleground added up; world deaths are "Total deaths from other
+  players" less those. `/mfd gamestats` shows what was found. Players stay on the board while
+  offline, with their last numbers. Your own numbers are sent to those players only: on the guild's
+  addon channel, and as addon whispers to friends and Battle.net friends who are on. `/mfd share` turns
+  the sending off; you still see the others.
 - **Matchups** tab: kills and deaths against each class (best first), each race, and
   players above, at or below your level, with your best and worst class called out.
-  World PvP by default; buttons switch to battlegrounds or everything.
+  World PvP by default; buttons switch to battlegrounds or the total.
 - **Compact tracker** (`/mfd compact`, or the Compact button in the window): a small
   movable box with kills and deaths this session and today, your kill streak and the
   latest kill or death. Click opens the list, right-click hides it. A session carries
   on through a `/reload` or a relog within five minutes.
-- **All-time kills**: the game's own statistics (Total Honorable Kills, Total Killing
-  Blows) are read per character and shown on the Stats tab, so kills from before the
-  addon was installed count; "lifetime kill #N" in announcements continues from them.
+- **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
+  Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
+  (Achievements, Statistics tab), read per character and added up, so what happened before the addon
+  counts: honorable kills (world, battleground or total), killing blows, deaths to players and kills per
+  death. Best streak, fights won outnumbered, players killed, killed by, revenge kills and the names
+  under them (nemesis, favorite prey, zones, battle buddies) come from the addon's own records.
+- **Crimes** (dishonorable kills): kills of players so far below your level that they gave no honor (gray to
+  you). On the Stats tab and as a Leaderboard column. The game sends no honor message for such a kill,
+  so only the ones where the killing blow was yours are recorded, from the time the addon was installed.
 - **Battlegrounds** are quieter: only your own killing blows count for streaks and multi
   kills, and only those moments show, as a small toast. Honor kills without the blow are
   logged as assists. A marked player is announced once per match with a toast. A death
@@ -71,7 +100,7 @@ kills you, and alerts you when one of your killers is nearby.
   The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
 - **Adding names**: one name box at the bottom of the list (or
   `/mfd add <name>`; nothing typed adds your target). Clicking the box lists the enemy
-  players seen this session, newest first, and typing narrows it: click one to add it,
+  players seen in the last half hour, newest first, and typing narrows it: click one to add it,
   correctly spelt and already verified. Enemy players cannot be looked up with `/who`,
   so a name typed by hand stays "unverified" until that player is seen.
 - **Player details**: level, race, class, sex, guild, faction and max health are captured

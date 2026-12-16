@@ -119,7 +119,8 @@ local function choice(parent, list, x, w, pick)
     local buttons = {}
     for i, c in ipairs(list) do
         local b = W.button(parent, c[2], w, 22)
-        b:SetPoint("TOPLEFT", x + (i - 1) * (w + 4), 0)
+        -- the sub menu sits close under the tabs; what it filters starts lower
+        b:SetPoint("TOPLEFT", x + (i - 1) * (w + 4), 8)
         b.under = W.fill(b, "ARTWORK", W.ACCENT)
         b.under:SetPoint("BOTTOMLEFT")
         b.under:SetPoint("BOTTOMRIGHT")
@@ -217,7 +218,7 @@ W.choice, W.setActive = choice, setActive -- also used by Matchups.lua
 
 function History:Build(frame)
     pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", 12, -72)
+    pane:SetPoint("TOPLEFT", 12, -80)
     pane:SetPoint("BOTTOMRIGHT", -12, 44)
     pane:Hide()
     local width = W.WIDTH - 24
@@ -231,49 +232,6 @@ function History:Build(frame)
         kindFilter, offset = key, 0
         History:Refresh()
     end)
-    local box = CreateFrame("EditBox", "MarkedForDeathHistorySearch", pane)
-    box:SetSize(200, 22)
-    box:SetPoint("TOPRIGHT", 0, 0)
-    box:SetAutoFocus(false)
-    box:SetMaxLetters(48)
-    box:SetFontObject("GameFontHighlightSmall")
-    box:SetTextInsets(8, 8, 0, 0)
-    local bbg = W.fill(box, "BACKGROUND", W.PANEL)
-    bbg:SetAllPoints()
-    W.outline(box, W.LINE)
-    box.ghost = W.label(box, "GameFontDisableSmall")
-    box.ghost:SetPoint("LEFT", 8, 0)
-    box.ghost:SetText("Search player or zone")
-    box:SetScript("OnTextChanged", function(self, user)
-        local t = self:GetText() or ""
-        if t == "" then self.ghost:Show() else self.ghost:Hide() end
-        if user then
-            search, drill, offset = U.Trim(t), nil, 0
-            History:Refresh()
-        end
-    end)
-    box:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
-    box:SetScript("OnEscapePressed", function(self)
-        self:SetText("")
-        self:ClearFocus()
-        search, drill, offset = "", nil, 0
-        History:Refresh()
-    end)
-    pane.box = box
-    -- an x inside the search box, there whenever something is typed
-    local wipe = CreateFrame("Button", nil, box)
-    wipe:SetSize(18, 18)
-    wipe:SetPoint("RIGHT", -3, 0)
-    wipe.label = W.label(wipe, "GameFontNormal", W.DIM)
-    wipe.label:SetPoint("CENTER", 0, 1)
-    wipe.label:SetText("x")
-    wipe.hover = function(on)
-        if on then wipe.label:SetTextColor(1, 0.3, 0.3) else wipe.label:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]) end
-    end
-    wipe:SetScript("OnClick", function() History:ShowAll() end)
-    W.tip(wipe, "Clear the search", "Back to every player.")
-    pane.wipe = wipe
-
     -- the way back from a narrowed view, in plain sight at the start of the summary line
     local back = W.button(pane, "", 150, 20)
     back:SetPoint("TOPLEFT", 0, -29)
@@ -410,7 +368,6 @@ function History:Refresh()
         pane.summary:SetPoint("TOPLEFT", 0, -32)
     end
     pane.summary:SetPoint("RIGHT", pane.scale, "LEFT", -12, 0)
-    if search ~= "" then pane.wipe:Show() else pane.wipe:Hide() end
     pane.summary:SetText(("%s%s%s|cff6be67a%s|r   |cffff5c5c%s|r   %s per death"):format(
         group and ("|cffffffffOnly the group " .. table.concat(group.names, ", ") .. "|r   ") or "",
         search ~= "" and ("|cffffffffOnly \"" .. search .. "\"|r   ") or "",
@@ -536,10 +493,13 @@ function History:Search(text, onlyGroup)
     elseif rangeBefore then
         range, rangeBefore = rangeBefore, nil
     end
-    if pane then
-        pane.box:SetText(search)
-        if search == "" then pane.box.ghost:Show() else pane.box.ghost:Hide() end
-    end
+    ns.UI:SyncSearch()
+end
+
+-- typed into the window's search box: narrows what is shown, the range stays
+function History:Type(text)
+    search, drill, offset = U.Trim(text or ""), nil, 0
+    self:Refresh()
 end
 
 -- tests

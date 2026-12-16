@@ -1,0 +1,332 @@
+-- Marked for Death - Social.lua
+-- The leaderboard's data: my numbers go to friends and guild members who run
+-- the addon, and theirs are kept in db.board.
+--
+-- Over the wire (addon messages, prefix "MFD", one message per player):
+--   S1;n=Name;c=ROGUE;l=60;w=k,d,kb,bs,o,u,rk,dk;b=k,d,kb,bs,o,u,rk,dk[;q=1]
+--     w = world PvP, b = battlegrounds, each:
+--       k kills, d deaths, kb killing blows, bs best streak (kills in a row
+--       without a death), o fights won outnumbered, u different players killed,
+--       rk the kills to set against d for kills per death (see Data:Score),
+--       dk dishonorable kills (of players too low to give honor)
+--     q=1 asks for the receiver's numbers in return (sent at login)
+-- Sent on the guild channel, as a whisper to each online friend, and to
+-- Battle.net friends who are in the game. Received numbers are only kept from
+-- the guild channel or from someone on a friends list.
+--   db.board[key] = { name, class, level, w = {..}, b = {..}, t = when,
+--     g = the guild it came through, f = true (friend) | "bn" (Battle.net friend) }
+local _, ns = ...
+local U, Data = ns.U, ns.Data
+
+local Social = {}
+ns.Social = Social
+
+local PREFIX = "MFD"
+local FIELDS = { "k", "d", "kb", "bs", "o", "u", "rk", "dk" }
+local MAX_FRIENDS = 50     -- whispers per broadcast
+local REPLY_GUILD, REPLY_ONE = 30, 10 -- seconds between answers to the guild / to one player
+local MAX = 9999999
+
+local outbox, lastSent, answered = {}, nil, {}
+
+-------------------------------------------------------------------------------
+-- Who I am, who my friends are
+-------------------------------------------------------------------------------
+-- The game can name me differently in different places (UnitName gives one
+-- form, the sender of an addon message another), so my own messages are known
+-- by a mark made up for this session, and the name they arrive under is the
+-- one I go by on the board: db.myNames[UnitName] = that name.
+local MARK = ("%06x"):format(math.random(0, 0xffffff))
+local function unitName() return U.Str(U.Call(_G.UnitName, "player")) end
+local function myName()
+    local name = unitName()
+    local known = name and Data.db and type(Data.db.myNames) == "table" and Data.db.myNames[name]
+    return known or name
+end
+local function isMe(key)
+    return key ~= nil and (key == U.Key(myName()) or key == U.Key(unitName()))
+end
+local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
+
+-- "Name-MyRealm" -> "Name"; a player of another realm keeps the realm
+function Social.Short(name)
+    name = U.Str(name)
+    if not name then return nil end
+    local who, realm = name:match("^(.-)%-([^%-]+)$")
+    if not who then return name end
+    local mine = U.Str(U.Call(_G.GetNormalizedRealmName)) or U.Str(U.Call(_G.GetRealmName))
+    if mine and realm:gsub("[%s%-]", "") == mine:gsub("[%s%-]", "") then return who end
+    return name
+end
+
+-- online character friends: { { name = , key = } }, and every friend's key -> true
+local function friends()
+    local online, all = {}, {}
+    local F = _G.C_FriendList
+    local n = F and U.Num(U.Call(F.GetNumFriends)) or 0
+    for i = 1, n do
+        local info = U.Call(F.GetFriendInfoByIndex, i)
+        local name = type(info) == "table" and U.Str(info.name)
+        if name then
+            local key = U.Key(Social.Short(name))
+            all[key] = true
+            if U.True(info.connected) then online[#online + 1] = { name = name, key = key } end
+        end
+    end
+    return online, all, n
+end
+
+-- Battle.net friends playing this game: { { id = game account, name = character } }
+local function bnFriends()
+    local out = {}
+    local B = _G.C_BattleNet
+    local n = B and U.Num(U.Call(_G.BNGetNumFriends)) or 0
+    for i = 1, n do
+        local acc = U.Call(B.GetFriendAccountInfo, i)
+        local g = type(acc) == "table" and acc.gameAccountInfo
+        if type(g) == "table" and U.True(g.isOnline) and U.Str(g.clientProgram) == "WoW"
+            and (not _G.WOW_PROJECT_ID or U.Num(g.wowProjectID) == _G.WOW_PROJECT_ID) then
+            local id, name = U.Num(g.gameAccountID), U.Str(g.characterName)
+            if id and name then out[#out + 1] = { id = id, name = name } end
+        end
+    end
+    return out
+end
+
+-------------------------------------------------------------------------------
+-- My numbers
+-------------------------------------------------------------------------------
+function Social:Mine()
+    return {
+        name = myName() or "Me", me = true,
+        class = U.Str(select(2, U.Call(_G.UnitClass, "player"))),
+        level = U.Num(U.Call(_G.UnitLevel, "player")),
+        w = Data:Score("w"), b = Data:Score("b"), t = time(),
+    }
+end
+
+local function pack(s)
+    local out = {}
+    for i, f in ipairs(FIELDS) do out[i] = s[f] or 0 end
+    return table.concat(out, ",")
+end
+
+function Social.Encode(p, ask)
+    local parts = { "S1", "n=" .. p.name }
+    if p.class then parts[#parts + 1] = "c=" .. p.class end
+    if p.level then parts[#parts + 1] = "l=" .. p.level end
+    parts[#parts + 1] = "w=" .. pack(p.w)
+    parts[#parts + 1] = "b=" .. pack(p.b)
+    if p.me then parts[#parts + 1] = "i=" .. MARK end
+    if ask then parts[#parts + 1] = "q=1" end
+    return table.concat(parts, ";")
+end
+
+local function unpackScore(text)
+    local s, i = {}, 0
+    for n in (text or ""):gmatch("[^,]+") do
+        i = i + 1
+        local v = tonumber(n)
+        if not FIELDS[i] or not v or v < 0 or v > MAX or v ~= math.floor(v) then return nil end
+        s[FIELDS[i]] = v
+    end
+    if i ~= #FIELDS then return nil end
+    return s
+end
+
+-- the player a message describes, or nil when it is not one of ours / is malformed
+function Social.Decode(text)
+    if type(text) ~= "string" or text:sub(1, 3) ~= "S1;" then return nil end
+    local f = {}
+    for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
+    local w, b = unpackScore(f.w), unpackScore(f.b)
+    local name = f.n and U.Trim(f.n)
+    if not w or not b or not name or name == "" or #name > 48 then return nil end
+    local level = tonumber(f.l)
+    return {
+        name = name, w = w, b = b, ask = f.q == "1", mine = f.i == MARK,
+        class = f.c and f.c:match("^%u+$") and #f.c <= 20 and f.c or nil,
+        level = level and level >= 1 and level <= 999 and math.floor(level) or nil,
+    }
+end
+
+-------------------------------------------------------------------------------
+-- Sending
+-------------------------------------------------------------------------------
+local function queue(how, to, text) outbox[#outbox + 1] = { how = how, to = to, text = text } end
+
+-- one message per call (a ticker calls this): the game drops bursts
+function Social:Pump()
+    local m = table.remove(outbox, 1)
+    if not m then return end
+    if m.how == "BN" then
+        U.Call(_G.BNSendGameData, m.to, PREFIX, m.text)
+    else
+        local C = _G.C_ChatInfo
+        U.Call(C and C.SendAddonMessage, PREFIX, m.text, m.how, m.to)
+    end
+end
+
+function Social:Sharing() return Data:Settings().share and true or false end
+
+-- My numbers to the guild and to every friend who is on. ask: theirs in return.
+function Social:Broadcast(ask)
+    if not self:Sharing() then return end
+    local text = Social.Encode(self:Mine(), ask)
+    lastSent = Social.Encode(self:Mine())
+    if U.True(U.Call(_G.IsInGuild)) then queue("GUILD", nil, text) end
+    local online = friends()
+    for i, f in ipairs(online) do
+        if i > MAX_FRIENDS then break end
+        queue("WHISPER", f.name, text)
+    end
+    for _, f in ipairs(bnFriends()) do queue("BN", f.id, text) end
+end
+
+-- every half minute: tell the others when my numbers have changed
+function Social:Tick()
+    if not self:Sharing() or U.True(U.Call(_G.InCombatLockdown)) then return end
+    ns.Life:Read() -- the game's own counts are part of my numbers
+    if Social.Encode(self:Mine()) ~= lastSent then self:Broadcast() end
+end
+
+local function answer(how, to, key)
+    local now, wait = GetTime(), how == "GUILD" and REPLY_GUILD or REPLY_ONE
+    if answered[key] and now - answered[key] < wait then return end
+    answered[key] = now
+    lastSent = Social.Encode(Social:Mine())
+    queue(how, to, lastSent)
+end
+
+-------------------------------------------------------------------------------
+-- Receiving
+-------------------------------------------------------------------------------
+local function keep(p, via)
+    local key = U.Key(p.name)
+    local board = Data.db.board
+    local e = board[key] or {}
+    e.name, e.class, e.level = p.name, p.class or e.class, p.level or e.level
+    e.w, e.b, e.t = p.w, p.b, time()
+    if via == "GUILD" then e.g = myGuild() or e.g end
+    if via == "WHISPER" then e.f = e.f or true end
+    if via == "BN" then e.f = "bn" end
+    board[key] = e
+    Social.rev = (Social.rev or 0) + 1
+    ns.Debug("leaderboard: numbers from", p.name, via)
+    if ns.Board then ns.Board:Refresh() end
+end
+
+-- CHAT_MSG_ADDON
+function Social:OnMessage(prefix, text, channel, sender)
+    if U.Str(prefix) ~= PREFIX then return end
+    text, channel, sender = U.Str(text), U.Str(channel), Social.Short(sender)
+    local p = Social.Decode(text)
+    if not p or not sender or not channel then return end
+    local key = U.Key(sender)
+    if p.mine then -- my own guild message: this is what the game calls me
+        local unit = unitName()
+        if unit and Data.db.myNames[unit] ~= sender then
+            Data.db.myNames[unit] = sender
+            Data.db.board[key] = nil
+            if ns.Board then ns.Board:Refresh() end
+        end
+        return
+    end
+    if isMe(key) then return end
+    p.name = sender -- the game says who sent it; the message does not get to
+    if channel == "GUILD" then
+        keep(p, "GUILD")
+        if p.ask and self:Sharing() then answer("GUILD", nil, "GUILD") end
+    elseif channel == "WHISPER" then
+        local _, all = friends()
+        if not all[key] then return end -- not on my friends list: not kept
+        keep(p, "WHISPER")
+        if p.ask and self:Sharing() then answer("WHISPER", sender, key) end
+    end
+end
+
+-- BN_CHAT_MSG_ADDON: from a Battle.net friend's game account
+function Social:OnBNMessage(prefix, text, _, id)
+    if U.Str(prefix) ~= PREFIX then return end
+    id = U.Num(id)
+    local p = Social.Decode(U.Str(text))
+    if not p or not id then return end
+    for _, f in ipairs(bnFriends()) do
+        if f.id == id then
+            p.name = f.name
+            if p.mine or isMe(U.Key(p.name)) then return end
+            keep(p, "BN")
+            if p.ask and self:Sharing() then answer("BN", id, "bn" .. id) end
+            return
+        end
+    end
+end
+
+function Social:Init()
+    if type(Data.db.board) ~= "table" then Data.db.board = {} end
+    if type(Data.db.myNames) ~= "table" then Data.db.myNames = {} end
+    -- rows of my own, kept by a version that did not know my other name
+    for _, n in pairs(Data.db.myNames) do Data.db.board[U.Key(n) or ""] = nil end
+    local C = _G.C_ChatInfo
+    U.Call(C and C.RegisterAddonMessagePrefix, PREFIX)
+end
+
+-------------------------------------------------------------------------------
+-- The board
+-------------------------------------------------------------------------------
+-- World PvP and battlegrounds as one: everything added up (the best streak is
+-- the better of the two). Kills are then world kills plus battleground
+-- killing blows.
+function Social.Combined(w, b)
+    local s = {}
+    for _, f in ipairs(FIELDS) do s[f] = (w[f] or 0) + (b[f] or 0) end
+    s.bs = math.max(w.bs or 0, b.bs or 0)
+    s.rk = (w.rk or w.k or 0) + (b.rk or b.k or 0)
+    return s
+end
+
+-- kills per death; with no deaths, the kills themselves
+function Social.Ratio(s) return (s.rk or s.k) / math.max(1, s.d) end
+
+local function value(row, scope, key)
+    if key == "name" then return row.name:lower() end
+    if key == "level" then return row.level or 0 end
+    if key == "kd" then return Social.Ratio(row[scope]) end
+    return row[scope][key] or 0
+end
+
+-- The players to show, best first, me among them.
+--   group  "all" friends and guild | "f" friends | "g" guild
+--   scope  "w" world PvP | "b" battlegrounds | "all" both together
+--   sort   a FIELDS key, "kd", "name" or "level" (default kills): numbers high
+--          first, names A to Z; rev turns that round
+function Social:Board(group, scope, sort, rev)
+    local rows = { self:Mine() }
+    local guild = myGuild()
+    local _, friendKeys, known = friends()
+    local mine = U.Key(rows[1].name)
+    for key, e in pairs(Data.db.board) do
+        local g = e.g ~= nil and e.g == guild
+        -- a character friend I have since removed is dropped (when the list has loaded)
+        local f = e.f == "bn" or (e.f and (known == 0 or friendKeys[key])) or false
+        local show = (group == "g" and g) or (group == "f" and f) or (group ~= "g" and group ~= "f" and (g or f))
+        if show and key ~= mine and not isMe(key) and type(e.w) == "table" and type(e.b) == "table" then
+            rows[#rows + 1] = { name = e.name, class = e.class, level = e.level, w = e.w, b = e.b, t = e.t, guild = g, friend = f and true or false }
+        end
+    end
+    for _, r in ipairs(rows) do r.all = Social.Combined(r.w, r.b) end
+    sort = sort or "k"
+    table.sort(rows, function(a, b)
+        local va, vb = value(a, scope, sort), value(b, scope, sort)
+        if va ~= vb then
+            local first
+            if sort == "name" then first = va < vb else first = va > vb end
+            if rev then return not first end
+            return first
+        end
+        if a[scope].k ~= b[scope].k then return a[scope].k > b[scope].k end
+        if a[scope].kb ~= b[scope].kb then return a[scope].kb > b[scope].kb end
+        return a.name:lower() < b.name:lower()
+    end)
+    return rows
+end

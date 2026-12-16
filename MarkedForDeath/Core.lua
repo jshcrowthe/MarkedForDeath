@@ -32,8 +32,15 @@ function handlers.PLAYER_LOGIN()
         "CHAT_MSG_COMBAT_HONOR_GAIN", "CHAT_MSG_COMBAT_HOSTILE_DEATH", "PARTY_KILL", "CHAT_MSG_SYSTEM",
         "PLAYER_DEAD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PVP_MATCH_COMPLETE",
         "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED",
+        "CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON",
     }) do register(ev) end
     C_Timer.NewTicker(0.3, function() Track:Tick() end)
+    -- the leaderboard: say hello once the friends list and guild have loaded,
+    -- then send my numbers again whenever they have changed
+    ns.Social:Init()
+    C_Timer.After(8, function() ns.Social:Broadcast(true) end)
+    C_Timer.NewTicker(30, function() ns.Social:Tick() end)
+    C_Timer.NewTicker(0.25, function() ns.Social:Pump() end)
     -- the game's statistics are not there yet at login
     ns.Life:Read()
     C_Timer.After(10, function() ns.Life:Read() end)
@@ -62,6 +69,8 @@ function handlers.CHAT_MSG_COMBAT_HONOR_GAIN(text) Track:OnHonor(text) end
 function handlers.CHAT_MSG_COMBAT_HOSTILE_DEATH(text) Track:OnHostileDeath(text) end
 function handlers.PARTY_KILL(attacker, target) Track:OnPartyKill(attacker, target) end
 function handlers.CHAT_MSG_SYSTEM(text) Track:OnSystemMessage(text) end
+function handlers.CHAT_MSG_ADDON(...) ns.Social:OnMessage(...) end
+function handlers.BN_CHAT_MSG_ADDON(...) ns.Social:OnBNMessage(...) end
 function handlers.PLAYER_LOGOUT() Data:Logout() end
 function handlers.PLAYER_DEAD() Track:OnPlayerDead() end
 function handlers.PLAYER_REGEN_DISABLED()
@@ -80,7 +89,8 @@ frame:RegisterEvent("PLAYER_LOGIN")
 -------------------------------------------------------------------------------
 -- /mfd
 -------------------------------------------------------------------------------
-local TOGGLES = { sound = "Alert sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
+local TOGGLES = { sound = "Alert sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output",
+    share = "Sharing your numbers with friends and guild (the leaderboard)" }
 
 local function help()
     ns.Print("commands:")
@@ -89,7 +99,10 @@ local function help()
     print("  /mfd scan - what the addon can see around you right now")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
-    print("  /mfd stats - lifetime stats")
+    print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
+    print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
+    print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
+    print("  /mfd share - turn sending your numbers to them on or off")
     print("  /mfd history [name] - every kill and death, over time")
     print("  /mfd remove <name> - remove a player and their history")
     print("  /mfd test - show the alert and the target button (/mfd test kill [2-6]: a kill announcement, as a multi kill)")
@@ -128,15 +141,21 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "scan" then
         ns.Print("what I can see right now:")
         for _, l in ipairs(Track:Report()) do print("  " .. l) end
+    elseif cmd == "gamestats" then
+        ns.Print("the game's own statistics (Achievements, Statistics tab):")
+        for _, l in ipairs(ns.Life:Report()) do print("  " .. l) end
     elseif cmd == "compact" then
         ns.Compact:Toggle()
         ns.Print("Compact tracker " .. (Data:Settings().compact and "on. Drag to move, right-click to hide." or "off."))
+    elseif cmd == "board" or cmd == "leaderboard" then
+        UI:ShowBoard()
     elseif cmd == "history" then
         UI:ShowHistory(arg)
     elseif cmd == "stats" then
-        ns.Print("lifetime stats:")
+        local scope = ({ w = "w", world = "w", wpvp = "w", b = "b", bg = "b", bgs = "b", battlegrounds = "b" })[arg:lower()] or "all"
+        ns.Print(({ w = "world PvP stats:", b = "battleground stats:", all = "stats, world PvP and battlegrounds together:" })[scope])
         ns.Life:Read()
-        for _, l in ipairs(Data:Stats()) do print("  " .. l[1] .. ": " .. tostring(l[2])) end
+        for _, l in ipairs(Data:Stats(scope)) do print("  " .. l[1] .. ": " .. tostring(l[2])) end
     elseif cmd == "test" then
         local n = arg:lower():match("^kill%s*(%d*)$")
         if n then Alert:TestKill(tonumber(n)) else Alert:Test() end
@@ -144,6 +163,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         local s = Data:Settings()
         s[cmd] = not s[cmd]
         if cmd == "debug" then ns.debug = s.debug end
+        if cmd == "share" and s.share then ns.Social:Broadcast(true) end
         ns.Print(TOGGLES[cmd] .. (s[cmd] and " on." or " off."))
     else
         help()
