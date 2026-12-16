@@ -1,0 +1,153 @@
+-- Marked for Death - Core.lua
+-- Start up, game events, /mfd.
+local ADDON, ns = ...
+local U, Data, Track, Alert, UI, Verify = ns.U, ns.Data, ns.Track, ns.Alert, ns.UI, ns.Verify
+
+_G.BINDING_HEADER_MARKEDFORDEATH = "Marked for Death"
+_G["BINDING_NAME_CLICK MarkedForDeathTargetButton:LeftButton"] = "Target marked player / scan for one"
+
+local frame = CreateFrame("Frame")
+local handlers = {}
+
+-- an event this client does not know throws on RegisterEvent
+local function register(ev)
+    if not pcall(frame.RegisterEvent, frame, ev) then ns.Debug("no such event:", ev) end
+end
+
+function handlers.ADDON_LOADED(name)
+    if name ~= ADDON then return end
+    frame:UnregisterEvent("ADDON_LOADED")
+    Data:Init()
+    ns.debug = Data:Settings().debug and true or false
+end
+
+function handlers.PLAYER_LOGIN()
+    Alert:Init()
+    ns.Compact:Init()
+    Data:Backfill(U.Num(U.Call(_G.UnitLevel, "player")))
+    frame:RegisterEvent("PLAYER_LOGOUT")
+    for _, ev in ipairs({
+        "PLAYER_ENTERING_WORLD", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
+        "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED", "UPDATE_MOUSEOVER_UNIT", "UNIT_TARGET",
+        "CHAT_MSG_COMBAT_HONOR_GAIN", "CHAT_MSG_COMBAT_HOSTILE_DEATH", "PARTY_KILL", "CHAT_MSG_SYSTEM",
+        "PLAYER_DEAD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PVP_MATCH_COMPLETE",
+        "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED",
+    }) do register(ev) end
+    C_Timer.NewTicker(0.3, function() Track:Tick() end)
+    -- the game's statistics are not there yet at login
+    ns.Life:Read()
+    C_Timer.After(10, function() ns.Life:Read() end)
+end
+
+function handlers.PLAYER_ENTERING_WORLD()
+    Track:ClearPlates()
+    ns.Match:Check()
+end
+function handlers.PVP_MATCH_COMPLETE() ns.Match:Recap() end
+function handlers.NAME_PLATE_UNIT_ADDED(unit) Track:OnPlateAdded(unit) end
+function handlers.NAME_PLATE_UNIT_REMOVED(unit) Track:OnPlateRemoved(unit) end
+function handlers.PLAYER_TARGET_CHANGED()
+    Track:Scan("target")
+    Alert:TargetChanged()
+end
+function handlers.PLAYER_FOCUS_CHANGED() Track:Scan("focus") end
+function handlers.UPDATE_MOUSEOVER_UNIT() Track:Scan("mouseover") end
+function handlers.PLAYER_SOFT_ENEMY_CHANGED() Track:Scan("softenemy") end
+function handlers.PLAYER_SOFT_INTERACT_CHANGED() Track:Scan("softinteract") end
+function handlers.UNIT_TARGET(unit)
+    unit = U.Str(unit)
+    if unit and unit ~= "player" then Track:Scan(unit) end
+end
+function handlers.CHAT_MSG_COMBAT_HONOR_GAIN(text) Track:OnHonor(text) end
+function handlers.CHAT_MSG_COMBAT_HOSTILE_DEATH(text) Track:OnHostileDeath(text) end
+function handlers.PARTY_KILL(attacker, target) Track:OnPartyKill(attacker, target) end
+function handlers.CHAT_MSG_SYSTEM(text) Track:OnSystemMessage(text) end
+function handlers.PLAYER_LOGOUT() Data:Logout() end
+function handlers.PLAYER_DEAD() Track:OnPlayerDead() end
+function handlers.PLAYER_REGEN_DISABLED()
+    Track:CombatStart()
+    Alert:OnCombatStart()
+end
+function handlers.PLAYER_REGEN_ENABLED() Alert:Refresh() end
+
+frame:SetScript("OnEvent", function(_, event, ...)
+    local h = handlers[event]
+    if h then h(...) end
+end)
+frame:RegisterEvent("ADDON_LOADED")
+frame:RegisterEvent("PLAYER_LOGIN")
+
+-------------------------------------------------------------------------------
+-- /mfd
+-------------------------------------------------------------------------------
+local TOGGLES = { sound = "Alert sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
+
+local function help()
+    ns.Print("commands:")
+    print("  /mfd - open the list")
+    print("  /mfd add <name> - alert for a player (no name: your target)")
+    print("  /mfd scan - what the addon can see around you right now")
+    print("  /mfd macro - make an action bar macro for the target / long range scan key")
+    print("  /mfd compact - show or hide the small on-screen tracker")
+    print("  /mfd stats - lifetime stats")
+    print("  /mfd history [name] - every kill and death, over time")
+    print("  /mfd remove <name> - remove a player and their history")
+    print("  /mfd test - show the alert and the target button (/mfd test kill [2-6]: a kill announcement, as a multi kill)")
+    print("  /mfd sound | flash | chat - turn that part of the alert on or off")
+    print("  /mfd brag - turn world PvP kill announcements on or off")
+    print("  /mfd debug - say what the addon sees (to check detection)")
+end
+
+local function targetName()
+    if not U.True(U.Call(_G.UnitIsPlayer, "target")) then return nil end
+    return U.Str(U.Call(_G.GetUnitName, "target", true))
+end
+
+SLASH_MARKEDFORDEATH1 = "/mfd"
+SLASH_MARKEDFORDEATH2 = "/markedfordeath"
+SlashCmdList.MARKEDFORDEATH = function(msg)
+    local cmd, arg = U.Trim(msg or ""):match("^(%S*)%s*(.-)$")
+    cmd = cmd:lower()
+    if cmd == "" then
+        UI:Toggle()
+    elseif cmd == "add" or cmd == "mark" then
+        local name = arg ~= "" and arg or targetName()
+        if not name then ns.Print("Who? /mfd add <name>, or target a player first.") return end
+        Verify:Add(name)
+    elseif cmd == "remove" or cmd == "unmark" then
+        local name = arg ~= "" and arg or targetName()
+        if name and Data:Remove(name) then
+            Alert:Forget(U.Key(name))
+            ns.Print("Removed " .. name .. ".")
+        else
+            ns.Print("Nobody by that name on the list.")
+        end
+        UI:Refresh()
+    elseif cmd == "macro" then
+        ns.Alert:MakeMacro()
+    elseif cmd == "scan" then
+        ns.Print("what I can see right now:")
+        for _, l in ipairs(Track:Report()) do print("  " .. l) end
+    elseif cmd == "compact" then
+        ns.Compact:Toggle()
+        ns.Print("Compact tracker " .. (Data:Settings().compact and "on. Drag to move, right-click to hide." or "off."))
+    elseif cmd == "history" then
+        UI:ShowHistory(arg)
+    elseif cmd == "stats" then
+        ns.Print("lifetime stats:")
+        ns.Life:Read()
+        for _, l in ipairs(Data:Stats()) do print("  " .. l[1] .. ": " .. tostring(l[2])) end
+    elseif cmd == "test" then
+        local n = arg:lower():match("^kill%s*(%d*)$")
+        if n then Alert:TestKill(tonumber(n)) else Alert:Test() end
+    elseif TOGGLES[cmd] then
+        local s = Data:Settings()
+        s[cmd] = not s[cmd]
+        if cmd == "debug" then ns.debug = s.debug end
+        ns.Print(TOGGLES[cmd] .. (s[cmd] and " on." or " off."))
+    else
+        help()
+    end
+end
+
+function MarkedForDeath_OnAddonCompartmentClick() UI:Toggle() end

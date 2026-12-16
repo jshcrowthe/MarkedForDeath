@@ -1,0 +1,904 @@
+-- Marked for Death - UI.lua
+-- The list window (/mfd): "Killed me", "My kills" and lifetime "Stats". The
+-- Alert box on a row decides whether that player sets off the alert.
+-- Flat, dark, one red accent; no Blizzard frame templates.
+local _, ns = ...
+local U, Data = ns.U, ns.Data
+
+local UI = {}
+ns.UI = UI
+
+local ROWS, ROW_H, WIDTH = 14, 24, 860
+local TOP = 96                 -- y of the first row below the frame's top
+local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
+local CLASS_ICONS = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"
+
+-- colors
+local BG = { 0.06, 0.06, 0.07, 1 }
+local PANEL = { 0.11, 0.11, 0.13, 1 }
+local LINE = { 1, 1, 1, 0.08 }
+local ACCENT = { 0.80, 0.12, 0.12 }
+local DIM = { 0.55, 0.55, 0.58 }
+local RED, GREEN = { 1, 0.36, 0.36 }, { 0.42, 0.90, 0.48 }
+
+-- sort = the entry field a click on the header sorts by
+local COLS = {
+    { key = "name", title = "Name", x = 36, w = 190, sort = "name" },
+    { key = "level", title = "Lvl", x = 232, w = 28, sort = "level" },
+    { key = "race", title = "Race", x = 264, w = 136, sort = "race" },
+    { key = "deaths", title = "Killed me", x = 406, w = 66, sort = "deaths" },
+    { key = "kills", title = "I killed", x = 476, w = 56, sort = "kills" },
+    { key = "last", title = "Last", x = 536, w = 72, sort = "last" },
+    { key = "zone", title = "Where", x = 612, w = 176, sort = "zone" },
+}
+local ALERT_X = 794
+
+local frame, rows, tabs, heads = nil, {}, {}, {}
+local kind, offset, list = "marked", 0, {}
+-- `list` is who killed me (or whom I killed): individuals and groups side by
+-- side. A group row is { gang = <Data:Groups() group>, ... } with the fields
+-- the columns sort by; under an opened group come its members,
+-- { member = true, entry = <player> }.
+local opened = {} -- "d|key" / "k|key" -> true while that group's members are shown
+local function openKey(g) return g.kind .. "|" .. g.key end
+-- Column sorting: { { key =, desc = }, ... }, most important first. Empty: the
+-- list's own order (latest first). A click on a header sorts by that column
+-- alone and steps it through: first direction, the other direction, unsorted.
+-- A shift-click does the same step but keeps the other columns, adding this one
+-- as the next tie breaker.
+local sorts = {}
+local TEXT_COLS = { name = true, race = true, zone = true } -- these start A to Z, numbers start high
+
+function UI.ClickSort(key, keep)
+    local at
+    for i, s in ipairs(sorts) do
+        if s.key == key then at = i end
+    end
+    local was = at and sorts[at]
+    local firstDesc = not TEXT_COLS[key]
+    local nxt -- nil = unsorted
+    if not was then
+        nxt = { key = key, desc = firstDesc }
+    elseif was.desc == firstDesc then
+        nxt = { key = key, desc = not firstDesc }
+    end
+    if keep then
+        if at and nxt then sorts[at] = nxt
+        elseif at then table.remove(sorts, at)
+        else sorts[#sorts + 1] = nxt end
+    else
+        sorts = { nxt }
+    end
+    return sorts
+end
+
+-------------------------------------------------------------------------------
+-- Widgets
+-------------------------------------------------------------------------------
+local function fill(parent, layer, c, a)
+    local t = parent:CreateTexture(nil, layer)
+    t:SetColorTexture(c[1], c[2], c[3], a or c[4] or 1)
+    return t
+end
+
+-- a 1 pixel outline
+local function outline(f, c, a)
+    local sides = {}
+    for i, p in ipairs({ { "TOPLEFT", "TOPRIGHT" }, { "BOTTOMLEFT", "BOTTOMRIGHT" }, { "TOPLEFT", "BOTTOMLEFT" }, { "TOPRIGHT", "BOTTOMRIGHT" } }) do
+        local t = fill(f, "BORDER", c, a)
+        t:SetPoint(p[1])
+        t:SetPoint(p[2])
+        if i <= 2 then t:SetHeight(1) else t:SetWidth(1) end
+        sides[i] = t
+    end
+    return sides
+end
+
+local function label(parent, font, c)
+    local fs = parent:CreateFontString(nil, "OVERLAY", font)
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    if c then fs:SetTextColor(c[1], c[2], c[3]) end
+    return fs
+end
+
+local function tip(owner, title, body)
+    owner:SetScript("OnEnter", function(self)
+        if self.hover then self.hover(true) end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(title)
+        if body then GameTooltip:AddLine(body, 0.8, 0.8, 0.8, true) end
+        GameTooltip:Show()
+    end)
+    owner:SetScript("OnLeave", function(self)
+        if self.hover then self.hover(false) end
+        GameTooltip:Hide()
+    end)
+end
+
+-- a flat button; b.hover(on) restyles it, also used by tip()
+local function button(parent, text, w, h)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w, h)
+    b.bg = fill(b, "BACKGROUND", PANEL)
+    b.bg:SetAllPoints()
+    b.edge = outline(b, LINE)
+    b.label = label(b, "GameFontHighlightSmall")
+    b.label:SetPoint("CENTER")
+    b.label:SetText(text)
+    b.hover = function(on)
+        if on then b.bg:SetColorTexture(0.20, 0.20, 0.23, 1) else b.bg:SetColorTexture(PANEL[1], PANEL[2], PANEL[3], 1) end
+    end
+    b:SetScript("OnEnter", function() b.hover(true) end)
+    b:SetScript("OnLeave", function() b.hover(false) end)
+    return b
+end
+
+-- shared with History.lua
+ns.W = {
+    fill = fill, outline = outline, label = label, button = button, tip = tip, WIDTH = WIDTH,
+    BG = BG, PANEL = PANEL, LINE = LINE, ACCENT = ACCENT, DIM = DIM, RED = RED, GREEN = GREEN,
+    SKULL = SKULL, CLASS_ICONS = CLASS_ICONS,
+}
+
+-------------------------------------------------------------------------------
+-- Rows
+-------------------------------------------------------------------------------
+local function rowTooltip(self)
+    self.glow:Show()
+    if self.gang then
+        local g = self.gang
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine(#g.names .. (g.kind == "d" and " players who killed you together" or " players you killed in one fight"))
+        for _, n in ipairs(g.names) do
+            local m = Data:Get(n)
+            local c = m and m.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]
+            local what = m and Data.Describe(m) or ""
+            GameTooltip:AddDoubleLine(n, what, c and c.r or 1, c and c.g or 1, c and c.b or 1, 0.7, 0.7, 0.7)
+        end
+        GameTooltip:AddLine(("%d %s, last %s ago"):format(g.count, g.count == 1 and "time" or "times", U.Ago(g.last)),
+            g.kind == "d" and 1 or 0.42, g.kind == "d" and 0.36 or 0.9, g.kind == "d" and 0.36 or 0.48)
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine((opened[openKey(g)] and "Click to close" or "Click to see each player") .. ". Right-click for this group's history.", 0.6, 0.6, 0.6, true)
+        GameTooltip:Show()
+        return
+    end
+    local e = self.entry
+    if not e then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    local c = e.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
+    if c then GameTooltip:AddLine(e.name, c.r, c.g, c.b) else GameTooltip:AddLine(e.name) end
+    local what = Data.Describe(e)
+    if what ~= "" then GameTooltip:AddLine(what, 1, 1, 1) end
+    if e.guild then GameTooltip:AddLine("<" .. e.guild .. ">", 0.6, 0.9, 0.6) end
+    if e.faction then GameTooltip:AddLine(e.faction, 0.8, 0.8, 0.8) end
+    if e.hp then GameTooltip:AddLine("Health " .. e.hp, 0.8, 0.8, 0.8) end
+    if e.verified then
+        local how = e.verifiedBy == "seen" and "seen in game" or "named by the game"
+        GameTooltip:AddLine("Verified: " .. how .. " (" .. U.Ago(e.verified) .. ")", 0.4, 1, 0.4)
+    else
+        GameTooltip:AddLine("Not verified: added by hand and not seen yet. Check the spelling.", 1, 0.6, 0.2, true)
+    end
+    if e.lastSeen then
+        GameTooltip:AddLine("Last seen " .. U.Ago(e.lastSeen) .. (e.seenZone and (" in " .. e.seenZone) or ""), 0.8, 0.8, 0.8)
+    end
+    -- the groups they were part of
+    for _, kind in ipairs({ "d", "k" }) do
+        local groups = Data:GroupsOf(e.name, kind)
+        if #groups > 0 then
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(kind == "d" and "Killed you as part of a group:" or "Killed by you along with:", 1, 0.82, 0.1)
+            for n = 1, math.min(#groups, 5) do
+                local g, others = groups[n], {}
+                for _, name in ipairs(g.names) do
+                    if U.Key(name) ~= U.Key(e.name) then others[#others + 1] = name end
+                end
+                GameTooltip:AddLine(("with %s  (%dx, last %s ago)"):format(table.concat(others, ", "), g.count, U.Ago(g.last)), 0.85, 0.85, 0.85, true)
+            end
+            if #groups > 5 then GameTooltip:AddLine("and " .. (#groups - 5) .. " more groups", 0.6, 0.6, 0.6) end
+        end
+    end
+    if #e.log > 0 then GameTooltip:AddLine(" ") end
+    for i = #e.log, math.max(1, #e.log - 7), -1 do
+        local l = e.log[i]
+        local what2 = l.k == "d" and "|cffff5c5ckilled you|r" or "|cff6be67ayou killed them|r"
+        GameTooltip:AddLine(("%s: %s%s"):format(U.Ago(l.t), what2, l.z and (" - " .. l.z) or ""), 1, 1, 1)
+    end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Click for the full history with this player", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end
+
+local function buildRow(i)
+    local row = CreateFrame("Button", nil, frame)
+    row:SetSize(WIDTH - 24, ROW_H)
+    row:SetPoint("TOPLEFT", 8, -TOP - (i - 1) * ROW_H)
+    if i % 2 == 0 then
+        local stripe = fill(row, "BACKGROUND", { 1, 1, 1 }, 0.03)
+        stripe:SetAllPoints()
+    end
+    row.glow = fill(row, "BORDER", ACCENT, 0.18)
+    row.glow:SetAllPoints()
+    row.glow:Hide()
+
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(16, 16)
+    row.icon:SetPoint("LEFT", 10, 0)
+
+    row.f = {}
+    for _, col in ipairs(COLS) do
+        local fs = label(row, "GameFontHighlightSmall")
+        fs:SetPoint("LEFT", row, "LEFT", col.x, 0)
+        fs:SetWidth(col.w)
+        row.f[col.key] = fs
+    end
+    row.f.deaths:SetTextColor(RED[1], RED[2], RED[3])
+    row.f.kills:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
+    row.f.level:SetTextColor(DIM[1], DIM[2], DIM[3])
+    row.f.race:SetTextColor(DIM[1], DIM[2], DIM[3])
+    row.f.last:SetTextColor(DIM[1], DIM[2], DIM[3])
+    row.f.zone:SetTextColor(DIM[1], DIM[2], DIM[3])
+    row:SetScript("OnEnter", rowTooltip)
+    U.Call(row.RegisterForClicks, row, "LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, mouse)
+        if self.gang then
+            if mouse == "RightButton" then
+                UI:ShowHistory(nil, self.gang)
+            else
+                UI.Open(self.gang, not opened[openKey(self.gang)])
+                UI:Refresh()
+            end
+        elseif self.entry then
+            UI:ShowHistory(self.entry.name)
+        end
+    end)
+    row:SetScript("OnLeave", function(self) self.glow:Hide(); GameTooltip:Hide() end)
+
+    -- Alert box: a filled square when this player alerts
+    local chk = CreateFrame("Button", nil, row)
+    chk:SetSize(16, 16)
+    chk:SetPoint("LEFT", ALERT_X, 0)
+    local cbg = fill(chk, "BACKGROUND", PANEL)
+    cbg:SetAllPoints()
+    outline(chk, { 1, 1, 1 }, 0.25)
+    chk.mark = fill(chk, "ARTWORK", ACCENT)
+    chk.mark:SetPoint("TOPLEFT", 3, -3)
+    chk.mark:SetPoint("BOTTOMRIGHT", -3, 3)
+    chk:SetScript("OnClick", function()
+        local e = row.entry
+        if not e then return end
+        local on = not Data:IsMarked(e.name)
+        Data:SetAlert(e.name, on)
+        if not on then ns.Alert:Forget(U.Key(e.name)) end
+        ns.Alert:Refresh()
+        UI:Refresh()
+    end)
+    tip(chk, "Alert when this player is nearby", "On by default for anyone who has killed you.")
+    row.chk = chk
+
+    local del = CreateFrame("Button", nil, row)
+    del:SetSize(18, 18)
+    del:SetPoint("RIGHT", -6, 0)
+    del.label = label(del, "GameFontNormal", DIM)
+    del.label:SetPoint("CENTER", 0, 1)
+    del.label:SetText("x")
+    del.hover = function(on)
+        if on then del.label:SetTextColor(1, 0.3, 0.3) else del.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
+    end
+    del:SetScript("OnClick", function()
+        local e = row.entry
+        if e and Data:Remove(e.name) then
+            ns.Print("Removed " .. e.name .. ".")
+            ns.Alert:Forget(U.Key(e.name))
+            ns.Alert:Refresh()
+            UI:Refresh()
+        end
+    end)
+    tip(del, "Remove", "Removes this player from the list. The history and lifetime stats are kept.")
+    row.del = del
+    return row
+end
+
+-------------------------------------------------------------------------------
+-- Stats tab: tiles for the numbers, lines for the names
+-------------------------------------------------------------------------------
+local TILES = {
+    { "Kills", GREEN }, { "Deaths", RED }, { "Kills per death" }, { "Revenge kills" },
+    { "Different players killed" }, { "Different players who killed you" }, { "Players you get alerts for" }, { "Tracking since" },
+}
+local TILE_TITLES = {
+    ["Different players killed"] = "Players killed", ["Different players who killed you"] = "Killed by",
+    ["Players you get alerts for"] = "Alerts on",
+}
+local LINES = { "All-time honorable kills", "All-time PvP killing blows", "Nemesis", "Favorite prey", "Best hunting ground", "Deadliest zone", "Battle buddies" }
+local LINE_NOTES = {
+    ["All-time honorable kills"] = "from the game's statistics, including before the addon",
+    ["Battle buddies"] = "group members at your world PvP kills",
+    ["All-time PvP killing blows"] = "on players, in battlegrounds and arenas (the game counts no others)",
+}
+
+local function buildStats()
+    local pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", 12, -72)
+    pane:SetPoint("BOTTOMRIGHT", -12, 44)
+    pane.values = {}
+    local gap = 10
+    local tw = (WIDTH - 24 - gap * 3) / 4
+    for i, t in ipairs(TILES) do
+        local tile = CreateFrame("Frame", nil, pane)
+        tile:SetSize(tw, 74)
+        tile:SetPoint("TOPLEFT", ((i - 1) % 4) * (tw + gap), -math.floor((i - 1) / 4) * 84)
+        local bg = fill(tile, "BACKGROUND", PANEL)
+        bg:SetAllPoints()
+        outline(tile, LINE)
+        local value = label(tile, i <= 4 and "GameFontNormalHuge" or "GameFontNormalLarge", t[2] or { 1, 1, 1 })
+        value:SetPoint("TOPLEFT", 12, -12)
+        value:SetPoint("RIGHT", -8, 0)
+        local name = label(tile, "GameFontHighlightSmall", DIM)
+        name:SetPoint("BOTTOMLEFT", 12, 10)
+        name:SetPoint("RIGHT", -8, 0)
+        name:SetText(TILE_TITLES[t[1]] or t[1])
+        pane.values[t[1]] = value
+    end
+    for i, name in ipairs(LINES) do
+        local y = -176 - (i - 1) * 27
+        local sep = fill(pane, "BORDER", LINE)
+        sep:SetPoint("TOPLEFT", 0, y + 8)
+        sep:SetPoint("TOPRIGHT", 0, y + 8)
+        sep:SetHeight(1)
+        local l = label(pane, "GameFontHighlight", DIM)
+        l:SetPoint("TOPLEFT", 12, y - 4)
+        l:SetText(name)
+        local v = label(pane, "GameFontHighlight")
+        v:SetPoint("TOPLEFT", 220, y - 4)
+        v:SetPoint("RIGHT", pane, "RIGHT", LINE_NOTES[name] and -(WIDTH - 24 - 410) or -4, 0)
+        if LINE_NOTES[name] then
+            local note = label(pane, "GameFontDisableSmall")
+            note:SetPoint("TOPLEFT", 420, y - 5)
+            note:SetPoint("RIGHT", pane, "RIGHT", -4, 0)
+            note:SetText(LINE_NOTES[name])
+        end
+        pane.values[name] = v
+    end
+    return pane
+end
+
+-------------------------------------------------------------------------------
+-- Window
+-------------------------------------------------------------------------------
+local function build()
+    frame = CreateFrame("Frame", "MarkedForDeathFrame", UIParent)
+    frame:SetSize(WIDTH, TOP + ROWS * ROW_H + 50)
+    local pos = Data:Settings().windowPos
+    if type(pos) == "table" and pos[1] then
+        frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
+    else
+        frame:SetPoint("CENTER")
+    end
+    frame:SetFrameStrata("DIALOG")
+    frame:EnableMouse(true)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        local point, _, rel, x, y = self:GetPoint(1)
+        if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings().windowPos = { point, rel, x, y } end
+    end)
+    frame:Hide()
+    table.insert(UISpecialFrames, "MarkedForDeathFrame") -- Escape closes it
+
+    local bg = fill(frame, "BACKGROUND", BG)
+    bg:SetAllPoints()
+    outline(frame, { 0, 0, 0 }, 1)
+
+    -- title bar
+    local bar = fill(frame, "BORDER", PANEL)
+    bar:SetPoint("TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", -1, -1)
+    bar:SetHeight(34)
+    local accent = fill(frame, "ARTWORK", ACCENT)
+    accent:SetPoint("TOPLEFT", bar, "BOTTOMLEFT")
+    accent:SetPoint("TOPRIGHT", bar, "BOTTOMRIGHT")
+    accent:SetHeight(2)
+    local skull = frame:CreateTexture(nil, "ARTWORK")
+    skull:SetSize(20, 20)
+    skull:SetPoint("TOPLEFT", 12, -8)
+    skull:SetTexture(SKULL)
+    local title = label(frame, "GameFontNormalLarge", { 1, 1, 1 })
+    title:SetPoint("LEFT", skull, "RIGHT", 8, 0)
+    title:SetText("Marked for Death")
+    frame.summary = label(frame, "GameFontHighlightSmall", DIM)
+    frame.summary:SetPoint("LEFT", title, "RIGHT", 16, -1)
+    frame.summary:SetPoint("RIGHT", frame, "RIGHT", -116, 0)
+
+    local close = button(frame, "x", 22, 22)
+    close:SetPoint("TOPRIGHT", -7, -7)
+    close:SetScript("OnClick", function() frame:Hide() end)
+    local mini = button(frame, "Compact", 70, 22)
+    mini:SetPoint("RIGHT", close, "LEFT", -6, 0)
+    mini:SetScript("OnClick", function() ns.Compact:Toggle() end)
+    tip(mini, "Compact tracker", "Shows or hides the small on-screen tracker: kills and deaths this session and today.")
+
+    -- tabs: the active one is lit and underlined
+    for i, t in ipairs({ { "marked", "Killed me" }, { "kills", "My kills" }, { "history", "History" }, { "matchups", "Matchups" }, { "stats", "Stats" } }) do
+        local b = button(frame, t[2], 124, 24)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * 130, -44)
+        b.title = t[2]
+        b.under = fill(b, "ARTWORK", ACCENT)
+        b.under:SetPoint("BOTTOMLEFT")
+        b.under:SetPoint("BOTTOMRIGHT")
+        b.under:SetHeight(2)
+        b:SetScript("OnClick", function()
+            kind, offset, sorts = t[1], 0, {}
+            UI:Refresh()
+        end)
+        tabs[t[1]] = b
+    end
+
+    -- column headers: click to sort, click again to reverse
+    local head = CreateFrame("Frame", nil, frame)
+    head:SetSize(WIDTH - 24, 20)
+    head:SetPoint("TOPLEFT", 8, -TOP + 22)
+    local rule = fill(head, "BORDER", LINE)
+    rule:SetPoint("BOTTOMLEFT")
+    rule:SetPoint("BOTTOMRIGHT")
+    rule:SetHeight(1)
+    for _, col in ipairs(COLS) do
+        local h = CreateFrame("Button", nil, head)
+        h:SetSize(col.w, 20)
+        h:SetPoint("LEFT", head, "LEFT", col.x, 0)
+        h.label = label(h, "GameFontNormalSmall", DIM)
+        h.label:SetPoint("LEFT")
+        h.label:SetWidth(0) -- as wide as its text, so the arrow sits right after it
+        h.arrow = h:CreateTexture(nil, "OVERLAY")
+        h.arrow:SetSize(14, 14)
+        h.arrow:SetPoint("LEFT", h.label, "RIGHT", 0, -1)
+        h.arrow:SetTexture("Interface\\Buttons\\Arrow-Down-Up")
+        h.arrow:Hide()
+        h.order = label(h, "GameFontDisableSmall")
+        h.order:SetPoint("LEFT", h.arrow, "RIGHT", -3, 0)
+        h.col = col
+        h:SetScript("OnClick", function()
+            UI.ClickSort(col.sort, IsShiftKeyDown())
+            offset = 0
+            UI:Refresh()
+        end)
+        h:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Click to sort, again to reverse, again to clear")
+            GameTooltip:AddLine("Shift-click to also sort by this column", 0.8, 0.8, 0.8)
+            GameTooltip:Show()
+        end)
+        h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        heads[#heads + 1] = h
+    end
+    local ah = label(head, "GameFontNormalSmall", DIM)
+    ah:SetPoint("LEFT", head, "LEFT", ALERT_X - 6, 0)
+    ah:SetText("Alert")
+    frame.head = head
+
+    for i = 1, ROWS do rows[i] = buildRow(i) end
+
+    frame.empty = label(frame, "GameFontDisableLarge")
+    frame.empty:SetPoint("CENTER", 0, 10)
+    frame.empty:SetJustifyH("CENTER")
+
+    -- scrollbar: shows where you are; the mouse wheel scrolls
+    local track = CreateFrame("Frame", nil, frame)
+    track:SetPoint("TOPRIGHT", -6, -TOP)
+    track:SetSize(4, ROWS * ROW_H)
+    local tbg = fill(track, "BACKGROUND", { 1, 1, 1 }, 0.05)
+    tbg:SetAllPoints()
+    frame.thumb = fill(track, "ARTWORK", { 1, 1, 1 }, 0.30)
+    frame.thumb:SetWidth(4)
+    frame.track = track
+
+    frame.stats = buildStats()
+    frame.history = ns.History:Build(frame)
+    frame.matchups = ns.Matchups:Build(frame)
+
+    -- footer: add a player by name. While typing, the enemy players seen this
+    -- session are offered above the box: click one, or Tab to take the first.
+    local foot = fill(frame, "BORDER", LINE)
+    foot:SetPoint("BOTTOMLEFT", 1, 42)
+    foot:SetPoint("BOTTOMRIGHT", -1, 42)
+    foot:SetHeight(1)
+
+    local box = CreateFrame("EditBox", "MarkedForDeathAddBox", frame)
+    box:SetSize(240, 24)
+    box:SetPoint("BOTTOMLEFT", 12, 9)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(48)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(8, 8, 0, 0)
+    local bbg = fill(box, "BACKGROUND", PANEL)
+    bbg:SetAllPoints()
+    box.edge = outline(box, LINE)
+    box.ghost = label(box, "GameFontDisableSmall")
+    box.ghost:SetPoint("LEFT", 8, 0)
+    box.ghost:SetText("Player name")
+    local add = button(frame, "Add", 64, 24)
+    add:SetPoint("LEFT", box, "RIGHT", 6, 0)
+
+    -- suggestions
+    local SUGGEST = 6
+    local pop = CreateFrame("Frame", nil, frame)
+    pop:SetSize(360, SUGGEST * 22 + 26)
+    pop:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 4)
+    pop:SetFrameLevel((frame:GetFrameLevel() or 1) + 30)
+    pop:EnableMouse(true)
+    local pbg = fill(pop, "BACKGROUND", { 0.09, 0.09, 0.11 }, 1)
+    pbg:SetAllPoints()
+    outline(pop, ACCENT, 0.7)
+    pop.title = label(pop, "GameFontDisableSmall")
+    pop.title:SetPoint("TOPLEFT", 8, -6)
+    pop.rows = {}
+    pop:Hide()
+
+    local function text() return U.Trim(box:GetText() or "") end
+    local function addName(name)
+        box:SetText("")
+        box:ClearFocus()
+        pop:Hide()
+        if kind ~= "kills" then kind = "marked" end
+        ns.Verify:Add(name)
+    end
+    local function suggest()
+        local typed = text()
+        local found = ns.Verify:Suggest(typed, "", SUGGEST)
+        pop.found = found
+        if #found == 0 then pop:Hide() return end
+        pop.title:SetText(typed == "" and "Enemy players seen recently - click to add" or "Matching players - click to add, Tab to fill in")
+        pop:SetHeight(#found * 22 + 26)
+        local now = GetTime()
+        for n = 1, SUGGEST do
+            local r, sg = pop.rows[n], found[n]
+            if sg then
+                local c = sg.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[sg.class]
+                r.player = sg
+                r.name:SetText(sg.name)
+                if c then r.name:SetTextColor(c.r, c.g, c.b) else r.name:SetTextColor(1, 1, 1) end
+                local bits = {}
+                if sg.level then bits[#bits + 1] = "Lvl " .. sg.level end
+                if sg.race then bits[#bits + 1] = sg.race end
+                if sg.t then
+                    local ago = now - sg.t
+                    bits[#bits + 1] = ago < 60 and "just now" or (math.floor(ago / 60) .. "m ago")
+                else
+                    bits[#bits + 1] = "on your list"
+                end
+                r.info:SetText(table.concat(bits, "  "))
+                r:Show()
+            else
+                r:Hide()
+            end
+        end
+        pop:Show()
+    end
+    for n = 1, SUGGEST do
+        local r = CreateFrame("Button", nil, pop)
+        r:SetSize(356, 22)
+        r:SetPoint("TOPLEFT", 2, -22 - (n - 1) * 22)
+        r.glow = fill(r, "BORDER", ACCENT, 0.25)
+        r.glow:SetAllPoints()
+        r.glow:Hide()
+        r.name = label(r, "GameFontHighlightSmall")
+        r.name:SetPoint("LEFT", 8, 0)
+        r.name:SetWidth(170)
+        r.info = label(r, "GameFontHighlightSmall", DIM)
+        r.info:SetPoint("LEFT", 182, 0)
+        r.info:SetWidth(170)
+        r:SetScript("OnEnter", function(self) self.glow:Show() end)
+        r:SetScript("OnLeave", function(self) self.glow:Hide() end)
+        r:SetScript("OnClick", function(self)
+            if self.player then addName(self.player.name) end
+        end)
+        pop.rows[n] = r
+    end
+
+    local function submit()
+        local name = text()
+        if name == "" then -- nothing typed: the player I have targeted
+            local t = ns.Track:Describe("target")
+            name = t and t.name or ""
+        end
+        if name == "" then return end
+        addName(name)
+    end
+    box:SetScript("OnEnterPressed", submit)
+    -- Tab: the first suggestion's name goes into the box
+    box:SetScript("OnTabPressed", function(self)
+        local top = pop:IsShown() and pop.found and pop.found[1]
+        if top then
+            self:SetText(top.name)
+            self.ghost:Hide()
+            suggest()
+        end
+    end)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); pop:Hide() end)
+    box:SetScript("OnEditFocusGained", function(self)
+        for _, t in ipairs(self.edge) do t:SetColorTexture(ACCENT[1], ACCENT[2], ACCENT[3], 1) end
+        self.ghost:Hide()
+        suggest()
+    end)
+    box:SetScript("OnEditFocusLost", function(self)
+        for _, t in ipairs(self.edge) do t:SetColorTexture(LINE[1], LINE[2], LINE[3], LINE[4]) end
+        if text() == "" then self.ghost:Show() end
+        -- after the click that took the focus has landed (it may be on a suggestion)
+        C_Timer.After(0.2, function()
+            if not self:HasFocus() then pop:Hide() end
+        end)
+    end)
+    box:SetScript("OnTextChanged", function(self, user)
+        if (self:GetText() or "") ~= "" then self.ghost:Hide() end
+        if user then suggest() end
+    end)
+    add:SetScript("OnClick", submit)
+    frame:SetScript("OnHide", function() pop:Hide() end)
+
+    local hint = label(frame, "GameFontDisableSmall")
+    hint:SetPoint("LEFT", add, "RIGHT", 12, 0)
+    hint:SetPoint("RIGHT", frame, "RIGHT", -12, 0) -- cut off at the edge, never past it
+    hint:SetText("Click the box to pick from enemies seen recently.")
+
+    frame:EnableMouseWheel(true)
+    frame:SetScript("OnMouseWheel", function(_, delta)
+        if kind == "history" then ns.History:Scroll(delta) return end
+        offset = math.max(0, math.min(offset - delta * 3, math.max(0, #list - ROWS)))
+        UI:Refresh()
+    end)
+end
+
+-------------------------------------------------------------------------------
+-- Refresh
+-------------------------------------------------------------------------------
+-- what a column sorts by
+local function sortValue(e, key)
+    if key == "last" then return (kind == "kills" and e.lastKill or e.lastDeath) or 0 end
+    if key == "zone" then return ((kind == "kills" and e.killZone or e.deathZone) or ""):lower() end
+    if key == "name" or key == "race" then return (e[key] or ""):lower() end
+    return e[key] or 0
+end
+
+local function sortList()
+    if #sorts == 0 then return end
+    local rank = {} -- ties keep the list's own order (table.sort is not stable)
+    for i, e in ipairs(list) do rank[e] = i end
+    table.sort(list, function(a, b)
+        for _, s in ipairs(sorts) do
+            local va, vb = sortValue(a, s.key), sortValue(b, s.key)
+            if va ~= vb then
+                if s.desc then return va > vb end
+                return va < vb
+            end
+        end
+        return rank[a] < rank[b]
+    end)
+end
+UI.SortList = function(l, k) list, kind = l, k or kind; sortList(); return list end -- tests
+
+local function classIcon(tex, class)
+    local c = class and _G.CLASS_ICON_TCOORDS and _G.CLASS_ICON_TCOORDS[class]
+    if c then
+        tex:SetTexture(CLASS_ICONS)
+        tex:SetTexCoord(c[1], c[2], c[3], c[4])
+        tex:SetAlpha(1)
+    else
+        tex:SetTexture(SKULL)
+        tex:SetTexCoord(0, 1, 0, 1)
+        tex:SetAlpha(0.35)
+    end
+end
+
+-- Who killed me (or whom I killed), flat: one row per group (players who
+-- killed me together / whom I killed in one fight) and one per individual.
+-- A player has a row of their own when they did it alone at least once, or
+-- are on the list without being in any group; someone who only ever turns up
+-- in groups is found inside those. Latest first. A group row carries the
+-- fields the columns sort by, so sorting treats it like any other row.
+function UI.WithGroups(players, tab)
+    local d = tab ~= "kills"
+    local G, k = Data:Groups(), d and "d" or "k"
+    local out = {}
+    -- groups first: at the same time a group sits above an individual
+    for _, g in ipairs(G[k]) do
+        out[#out + 1] = {
+            gang = g, name = table.concat(g.names, ", "), deaths = d and g.count or 0, kills = d and 0 or g.count,
+            lastDeath = d and g.last or nil, lastKill = (not d) and g.last or nil,
+            deathZone = d and g.zone or nil, killZone = (not d) and g.zone or nil,
+        }
+    end
+    for _, e in ipairs(players) do
+        local key = U.Key(e.name)
+        if G.solo[k][key] or not G.grouped[k][key] then out[#out + 1] = e end
+    end
+    local field, rank = d and "lastDeath" or "lastKill", {}
+    for i, it in ipairs(out) do rank[it] = i end
+    table.sort(out, function(a, b)
+        local ta, tb = a[field] or a.added or 0, b[field] or b.added or 0
+        if ta ~= tb then return ta > tb end
+        return rank[a] < rank[b]
+    end)
+    return out
+end
+
+-- The members of every opened group, put under it (after sorting, so they stay there)
+function UI.Expand(rows)
+    local out = {}
+    for _, it in ipairs(rows) do
+        out[#out + 1] = it
+        if it.gang and opened[openKey(it.gang)] then
+            for _, n in ipairs(it.gang.names) do
+                -- someone removed from the list since: their name, no numbers
+                out[#out + 1] = { member = true, entry = Data:Get(n) or { name = n, deaths = 0, kills = 0, log = {}, verified = true, gone = true } }
+            end
+        end
+    end
+    return out
+end
+function UI.Open(g, on) opened[openKey(g)] = on or nil end
+
+-- Opens the History tab narrowed to one player, to one group, or to everything
+function UI:ShowHistory(name, group)
+    if not frame then build() end
+    frame:Show()
+    kind = "history"
+    ns.History:Search(name or "", group)
+    self:Refresh()
+end
+
+function UI:Refresh()
+    ns.Compact:Refresh()
+    ns.Alert:TargetChanged() -- the list changed: so may the tag on my target
+    if not frame or not frame:IsShown() then return end
+    local listing = kind == "marked" or kind == "kills"
+    list = listing and UI.WithGroups(Data:List(kind), kind) or {}
+    sortList()
+    list = UI.Expand(list)
+    offset = math.max(0, math.min(offset, math.max(0, #list - ROWS)))
+
+    local marked, deaths, kills = Data:Totals()
+    frame.summary:SetText(("%d alerting   |cffff5c5c%d %s|r   |cff6be67a%d %s|r"):format(marked,
+        deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
+
+    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history }
+    for k, b in pairs(tabs) do
+        local on = k == kind
+        b.label:SetText(counts[k] and (b.title .. "  " .. counts[k]) or b.title)
+        if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
+        if on then b.under:Show() else b.under:Hide() end
+    end
+
+    for _, h in ipairs(heads) do
+        local title = h.col.title
+        if h.col.key == "last" then title = kind == "kills" and "Last kill" or "Last death" end
+        if h.col.key == "zone" then title = kind == "kills" and "Killed at" or "Died at" end
+        local at, on
+        for n, srt in ipairs(sorts) do
+            if srt.key == h.col.sort then at, on = n, srt end
+        end
+        h.label:SetText(title)
+        if on then
+            h.label:SetTextColor(1, 1, 1)
+            -- the arrow points down for high to low / Z to A, flipped for the reverse
+            if on.desc then h.arrow:SetTexCoord(0, 1, 0, 1) else h.arrow:SetTexCoord(0, 1, 1, 0) end
+            h.arrow:Show()
+            h.order:SetText(#sorts > 1 and at or "")
+        else
+            h.label:SetTextColor(DIM[1], DIM[2], DIM[3])
+            h.arrow:Hide()
+            h.order:SetText("")
+        end
+    end
+
+    frame.stats:Hide()
+    frame.history:Hide()
+    frame.matchups:Hide()
+    if listing then frame.head:Show() else frame.head:Hide() end
+    if kind == "stats" then
+        ns.Life:Read()
+        frame.stats:Show()
+        for _, l in ipairs(Data:Stats()) do
+            local fs = frame.stats.values[l[1]]
+            if fs then fs:SetText(tostring(l[2])) end
+        end
+    elseif kind == "matchups" then
+        frame.matchups:Show()
+        ns.Matchups:Refresh()
+    elseif kind == "history" then
+        frame.history:Show()
+        ns.History:Refresh()
+    end
+
+    if listing and #list == 0 then
+        frame.empty:SetText(kind == "kills" and "No kills yet.\nGo and fix that." or "Nobody has killed you yet.\nAdd a name below to watch for someone.")
+        frame.empty:Show()
+    else
+        frame.empty:Hide()
+    end
+
+    -- scrollbar thumb
+    if listing and #list > ROWS then
+        local h = ROWS * ROW_H
+        local th = math.max(18, h * ROWS / #list)
+        frame.thumb:ClearAllPoints()
+        frame.thumb:SetPoint("TOP", frame.track, "TOP", 0, -(h - th) * offset / (#list - ROWS))
+        frame.thumb:SetHeight(th)
+        frame.track:Show()
+    else
+        frame.track:Hide()
+    end
+
+    local now = time()
+    for i, row in ipairs(rows) do
+        local e = list[offset + i]
+        local inside = e and e.member or false
+        if inside then e = e.entry end
+        local g = e and e.gang or nil
+        row.gang = g
+        if g then
+            -- a group: who, how often together, when and where last
+            row.entry = nil
+            row.icon:SetTexture(SKULL)
+            row.icon:SetTexCoord(0, 1, 0, 1)
+            row.icon:SetAlpha(1)
+            local names = {}
+            for _, n in ipairs(g.names) do
+                local m = Data:Get(n)
+                local c = m and m.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[m.class]
+                names[#names + 1] = c and ("|cff%02x%02x%02x%s|r"):format(c.r * 255, c.g * 255, c.b * 255, n) or n
+            end
+            row.f.name:SetWidth(COLS[3].x + COLS[3].w - COLS[1].x) -- across name, level and race
+            row.f.name:SetText((opened[openKey(g)] and "|cffffd11a-  Group of " or "|cffffd11a+  Group of ") .. #g.names .. "|r   " .. table.concat(names, ", "))
+            row.f.name:SetTextColor(1, 1, 1)
+            row.f.level:SetText("")
+            row.f.race:SetText("")
+            row.f.deaths:SetText(g.kind == "d" and g.count or "")
+            row.f.kills:SetText(g.kind == "k" and g.count or "")
+            row.f.last:SetText(U.Ago(g.last, now) .. (U.Ago(g.last, now) == "now" and "" or " ago"))
+            row.f.zone:SetText(g.zone or "")
+            row.chk:Hide()
+            row.del:Hide()
+            row:Show()
+        else
+            row.entry = e
+            row.f.name:SetWidth(COLS[1].w)
+            row.chk:Show()
+            row.del:Show()
+        end
+        if g then
+            -- drawn above
+        elseif e then
+            local c = e.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[e.class]
+            classIcon(row.icon, e.class)
+            local groups = #Data:GroupsOf(e.name, kind == "kills" and "k" or "d")
+            row.f.name:SetText((inside and "        " or "") .. (e.verified and e.name or (e.name .. " |cffff9933(unverified)|r"))
+                .. (groups > 0 and ("  |cff8c8c94+" .. groups .. (groups == 1 and " group" or " groups") .. "|r") or ""))
+            if c then row.f.name:SetTextColor(c.r, c.g, c.b) else row.f.name:SetTextColor(1, 1, 1) end
+            row.f.level:SetText(e.level and tostring(e.level) or "?")
+            row.f.race:SetText(e.race or "")
+            row.f.deaths:SetText(e.deaths > 0 and e.deaths or "|cff555558-|r")
+            row.f.kills:SetText(e.kills > 0 and e.kills or "|cff555558-|r")
+            local last = kind == "kills" and e.lastKill or e.lastDeath
+            row.f.last:SetText(last and (U.Ago(last, now) .. (U.Ago(last, now) == "now" and "" or " ago")) or "")
+            row.f.zone:SetText((kind == "kills" and e.killZone or e.deathZone) or "")
+            if Data:IsMarked(e.name) then row.chk.mark:Show() else row.chk.mark:Hide() end
+            if e.gone then row.chk:Hide(); row.del:Hide() end
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+end
+
+function UI:Toggle()
+    if not frame then build() end
+    if frame:IsShown() then
+        frame:Hide()
+    else
+        frame:Show()
+        self:Refresh()
+    end
+end

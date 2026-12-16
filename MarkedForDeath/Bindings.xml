@@ -1,0 +1,3 @@
+<Bindings>
+	<Binding name="CLICK MarkedForDeathTargetButton:LeftButton" header="MARKEDFORDEATH" category="ADDONS" />
+</Bindings>

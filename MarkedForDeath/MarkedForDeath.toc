@@ -1,0 +1,23 @@
+## Interface: 16001
+## Title: Marked for Death
+## Notes: Remembers who you kill in PvP and who kills you, and alerts you (with a one-click target button) when one of your killers is nearby. /mfd
+## Author: jshcrowthe
+## Version: 0.1.0
+## Category: PvP
+## IconTexture: Interface\TargetingFrame\UI-RaidTargetingIcon_8
+## SavedVariables: MarkedForDeathDB
+## AddonCompartmentFunc: MarkedForDeath_OnAddonCompartmentClick
+
+Util.lua
+Data.lua
+Brag.lua
+Life.lua
+Alert.lua
+Track.lua
+Match.lua
+Verify.lua
+UI.lua
+History.lua
+Matchups.lua
+Compact.lua
+Core.lua

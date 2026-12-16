@@ -1,0 +1,95 @@
+# Marked for Death
+
+A WoW: Forever addon (interface 16001) that remembers who you kill in PvP and who
+kills you, and alerts you when one of your killers is nearby.
+
+- **Alert**: banner, sound, red flash and a target button when a marked player is seen
+  (nameplate, target, focus or mouseover). Turn enemy nameplates on.
+- **Target button**: click it, or bind a key under Key Bindings > AddOns > Marked for
+  Death. Shift-drag to move it. It is only visible while a marked player is in sight (during combat it sits there transparent, because it cannot be shown mid-fight). With several marked players nearby, each press targets the next one. Addon code
+  cannot change the button in combat, so its macros are built beforehand and stepped
+  through by a secure handler; they cover the players in sight plus as many others as fit.
+- **List** (`/mfd`): Killed me / My kills / Stats. Click a column to sort (click again to reverse, again to clear); shift-click adds further columns as tie breakers. The Alert checkbox decides per player
+  whether they set off the alert; `x` removes a player.
+- **Kill announcements**: a world PvP kill gets a banner and a chat line with a headline
+  (First Blood, Revenge, Score Settled, Hat Trick, Rampage ...), a line about the victim
+  and the score against them. `/mfd brag`
+  turns it off; `/mfd test kill` previews it.
+  Kills within 12 seconds of each other are a Double / Triple / Quad / Penta Kill, and
+  kill streaks without dying are a Killing Spree, Rampage and so on. Each has an announcer
+  voice line if its file is in `MarkedForDeath/Sounds` (`tools/make_sounds.sh` makes a set
+  with macOS speech and ffmpeg; see `Sounds/README.txt` for the file names).
+- **Scanning**: every enemy player with a nameplate is checked against the list about
+  three times a second, so the range is the nameplate range (and line of sight); your
+  target, focus, mouseover and your group's targets are checked too. With nobody in sight, the target key becomes a long range scan
+  (the RareScanner trick): each press tries `/targetexact` on the next few players of your
+  list, which reaches further than nameplates and needs no line of sight. `/mfd macro`
+  makes an action bar macro for it. `/mfd scan` says
+  what the addon can see right now, and the compact tracker shows the count.
+- **Target badge**: while your target is someone on the list, a small tag shows MARKED
+  (or "On your list") with the score. Click it for your history with them; shift-drag
+  to move it (`/mfd test` shows it for a few seconds so it can be placed).
+- **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
+  "Group of N" row for players who killed you together (or whom you killed in one
+  fight: the same combat, or within 30 seconds of the kill before) next to a row for each player who did
+  it alone. Click a group to open it and see its players, each with their own numbers
+  and Alert box; right-click it for the group's history. A player's tooltip lists the
+  groups they were part of.
+- **Groups in History and Matchups**: in the History list a death by several players,
+  or a fight with several kills, is one "Group of N" row; click to open it, right-click
+  to see only that group. Looking at one player, their group kills and deaths are shown
+  as the whole group with that player named first. Matchups counts the size-of-fight record in fights: a fight
+  with several kills is one win, a group death one loss, and the number of players who killed you together
+  counts as the least number of enemies in that fight.
+- **Battle buddies**: every kill notes the party or raid members who were close by. The
+  Stats tab ranks the top five by world PvP kills made together, kill announcements say
+  "with Ann, Bob", and a History entry's tooltip lists them. Friendly players outside
+  your group cannot be seen by addons, so they are not counted.
+- **Fight size**: every kill and death notes the fight as "1v3": your side (you and the
+  group members close by) against the enemy players who had you targeted, were your
+  target in combat, or were killed by you in the last 15 seconds. It shows in History,
+  in kill and death messages, and as outnumbered / even / with the numbers in Matchups.
+- **Matchups** tab: kills and deaths against each class (best first), each race, and
+  players above, at or below your level, with your best and worst class called out.
+  World PvP by default; buttons switch to battlegrounds or everything.
+- **Compact tracker** (`/mfd compact`, or the Compact button in the window): a small
+  movable box with kills and deaths this session and today, your kill streak and the
+  latest kill or death. Click opens the list, right-click hides it. A session carries
+  on through a `/reload` or a relog within five minutes.
+- **All-time kills**: the game's own statistics (Total Honorable Kills, Total Killing
+  Blows) are read per character and shown on the Stats tab, so kills from before the
+  addon was installed count; "lifetime kill #N" in announcements continues from them.
+- **Battlegrounds** are quieter: only your own killing blows count for streaks and multi
+  kills, and only those moments show, as a small toast. Honor kills without the blow are
+  logged as assists. A marked player is announced once per match with a toast. A death
+  is pinned on a player only when the death recap names them or exactly one enemy had
+  you targeted. A recap (killing blows, assists, deaths, best streak, most killed,
+  killed you most) is shown when the match ends or you leave.
+- **History** tab (`/mfd history [name]`): every kill and death is kept. A chart shows
+  kills and deaths over time (7 days to all time), with type and search filters; click
+  a chart column to list just that span, click a player anywhere to see only them.
+  The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
+- **Adding names**: one name box at the bottom of the list (or
+  `/mfd add <name>`; nothing typed adds your target). Clicking the box lists the enemy
+  players seen this session, newest first, and typing narrows it: click one to add it,
+  correctly spelt and already verified. Enemy players cannot be looked up with `/who`,
+  so a name typed by hand stays "unverified" until that player is seen.
+- **Player details**: level, race, class, sex, guild, faction and max health are captured
+  whenever a player is seen and shown in the list and its row tooltips.
+- `/mfd add <name>`, `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
+  `/mfd sound|flash|chat`, `/mfd debug`.
+
+## How kills and deaths are detected
+
+Forever gives addons no combat log.
+
+- My kills: the honor kill message, "You have slain X!" (for players seen nearby), and
+  `PARTY_KILL` when I am the attacker and the victim is a player.
+- My deaths: the death recap when the client provides one; otherwise the enemy players
+  who had me targeted in the 8 seconds before I died; otherwise the enemy player I had
+  targeted while in combat. This is a best guess, and several players can share a death.
+
+## Development
+
+`luajit tests/run.lua` from the repo root runs the headless checks. The game folder
+`Interface/AddOns/MarkedForDeath` is a symlink to `MarkedForDeath/` here.
