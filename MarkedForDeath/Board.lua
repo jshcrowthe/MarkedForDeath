@@ -32,6 +32,9 @@ local COLS = {
 }
 local ROWS, ROW_H, TOP = 13, 22, 62
 local POST_ROWS = 5 -- players in a post to chat
+local POST_GAP = 0.4 -- seconds between the lines of a post, so they arrive in order
+local CLICK_ONLY = { SAY = true, YELL = true, CHANNEL = true }
+local posting = false
 local EXTRA = { dk = "%d crimes", bs = "best streak %d", o = "%d won outnumbered", u = "%d players killed", kb = "%d killing blows" }
 local SORT_NAMES = { k = "kills", d = "deaths", kd = "kills per death", kb = "killing blows", bs = "best streak", o = "fights won outnumbered", u = "players killed", dk = "crimes", name = "name", level = "level" }
 -- where a post may go: the kind of chat the chat box is set to
@@ -250,7 +253,23 @@ function Board:Post()
         ns.Print("Pick where to talk in your chat box first (say, party, guild, a whisper ...), then post.")
         return
     end
-    for _, line in ipairs(Board.Lines()) do U.Call(_G.SendChatMessage, line, kind, nil, target) end
+    if posting then return end -- the last post is still going out
+    -- Lines sent in the same instant can arrive in any order, so each goes out
+    -- a moment after the one before. Say, yell and channels are the exception:
+    -- the game only lets those be sent by the click itself.
+    local lines = Board.Lines()
+    local gap = CLICK_ONLY[kind] and 0 or POST_GAP
+    for i, line in ipairs(lines) do
+        if gap == 0 or i == 1 then
+            U.Call(_G.SendChatMessage, line, kind, nil, target)
+        else
+            posting = true
+            C_Timer.After((i - 1) * gap, function()
+                U.Call(_G.SendChatMessage, line, kind, nil, target)
+                if i == #lines then posting = false end
+            end)
+        end
+    end
     ns.Print("Leaderboard posted to " .. where .. ".")
 end
 
