@@ -369,7 +369,7 @@ function Track:Kill(name, via)
     ns.UI:Refresh()
 end
 
-local honorPats, slainPat
+local honorPats, slainPat, awardPat
 
 local function buildPatterns()
     honorPats = {}
@@ -378,6 +378,7 @@ local function buildPatterns()
         if p then honorPats[#honorPats + 1] = { p, order } end
     end
     honorPats[#honorPats + 1] = { "^(.-) dies, honorable kill", { 1 } }
+    awardPat = (U.FormatToPattern(U.Str(_G.COMBATLOG_HONORAWARD)))
     local p, order = U.FormatToPattern(U.Str(_G.SELFKILLOTHER))
     slainPat = p and { p, order } or { "^You have slain (.-)!$", { 1 } }
 end
@@ -394,6 +395,9 @@ function Track:OnHonor(text)
             return
         end
     end
+    -- honor with no name in it is not a kill: an objective, a quest, a bonus
+    if awardPat and text:find(awardPat) then return end
+    if text:find("^You have been awarded [%d,%.]+ [Hh]onor") then return end
     ns.Debug("honor message not understood:", text)
 end
 
