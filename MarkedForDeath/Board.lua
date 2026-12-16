@@ -289,8 +289,7 @@ function Board:Refresh()
         if on then h.label:SetTextColor(1, 1, 1) else h.label:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]) end
     end
     local others = total - 1
-    pane.status:SetText((Social:Sharing() and "Sharing your numbers" or "|cffff9933Not sharing your numbers (/mfd share)|r")
-        .. "   " .. others .. (others == 1 and " other player" or " other players"))
+    pane.status:SetText(others .. (others == 1 and " other player" or " other players"))
     if #list == 0 then
         pane.note:SetText("Nobody matches that search.")
         pane.note:Show()

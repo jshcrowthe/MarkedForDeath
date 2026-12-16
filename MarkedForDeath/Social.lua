@@ -10,6 +10,14 @@
 --       rk the kills to set against d for kills per death (see Data:Score),
 --       dk dishonorable kills (of players too low to give honor)
 --     q=1 asks for the receiver's numbers in return (sent at login)
+--   R1;n=Name;c=..;l=..;w=..;b=..;t=1797438939
+--     a relay, guild channel only: the numbers I hold for another guild
+--     member, and when they were theirs (t). So the guild's board fills in for
+--     someone who was never on at the same time as that member: when a guild
+--     member says hello, those who are on pass along what they hold. Each
+--     waits a few seconds, a different time for everyone, and leaves out any
+--     member somebody else has passed along meanwhile, so a hello is answered
+--     with about one copy of the list, not one per player.
 -- Sent on the guild channel, as a whisper to each online friend, and to
 -- Battle.net friends who are in the game. Received numbers are only kept from
 -- the guild channel or from someone on a friends list.
@@ -26,8 +34,13 @@ local FIELDS = { "k", "d", "kb", "bs", "o", "u", "rk", "dk" }
 local MAX_FRIENDS = 50     -- whispers per broadcast
 local REPLY_GUILD, REPLY_ONE = 30, 10 -- seconds between answers to the guild / to one player
 local MAX = 9999999
+local RELAY_WAIT = { 2, 10 } -- seconds to wait before passing the guild's numbers along (a random time between)
+local RELAY_EVERY = 60       -- at most one such pass per this many seconds
+local RELAY_MAX = 60         -- members per pass, the most recently heard from first
+local RELAY_AGE = 30 * 86400 -- numbers older than this are not passed along any more
 
 local outbox, lastSent, answered = {}, nil, {}
+local relayAt, relayed, pending = nil, nil, nil -- when to pass along, when I last did, key -> true still to send
 
 -------------------------------------------------------------------------------
 -- Who I am, who my friends are
@@ -136,7 +149,8 @@ end
 
 -- the player a message describes, or nil when it is not one of ours / is malformed
 function Social.Decode(text)
-    if type(text) ~= "string" or text:sub(1, 3) ~= "S1;" then return nil end
+    local head = type(text) == "string" and text:sub(1, 3)
+    if head ~= "S1;" and head ~= "R1;" then return nil end
     local f = {}
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
     local w, b = unpackScore(f.w), unpackScore(f.b)
@@ -145,6 +159,7 @@ function Social.Decode(text)
     local level = tonumber(f.l)
     return {
         name = name, w = w, b = b, ask = f.q == "1", mine = f.i == MARK,
+        relay = head == "R1;", t = tonumber(f.t),
         class = f.c and f.c:match("^%u+$") and #f.c <= 20 and f.c or nil,
         level = level and level >= 1 and level <= 999 and math.floor(level) or nil,
     }
@@ -157,6 +172,7 @@ local function queue(how, to, text) outbox[#outbox + 1] = { how = how, to = to, 
 
 -- one message per call (a ticker calls this): the game drops bursts
 function Social:Pump()
+    if relayAt and GetTime() >= relayAt then self:Relay() end
     local m = table.remove(outbox, 1)
     if not m then return end
     if m.how == "BN" then
@@ -167,11 +183,8 @@ function Social:Pump()
     end
 end
 
-function Social:Sharing() return Data:Settings().share and true or false end
-
 -- My numbers to the guild and to every friend who is on. ask: theirs in return.
 function Social:Broadcast(ask)
-    if not self:Sharing() then return end
     local text = Social.Encode(self:Mine(), ask)
     lastSent = Social.Encode(self:Mine())
     if U.True(U.Call(_G.IsInGuild)) then queue("GUILD", nil, text) end
@@ -185,7 +198,7 @@ end
 
 -- every half minute: tell the others when my numbers have changed
 function Social:Tick()
-    if not self:Sharing() or U.True(U.Call(_G.InCombatLockdown)) then return end
+    if U.True(U.Call(_G.InCombatLockdown)) then return end
     ns.Life:Read() -- the game's own counts are part of my numbers
     if Social.Encode(self:Mine()) ~= lastSent then self:Broadcast() end
 end
@@ -201,12 +214,12 @@ end
 -------------------------------------------------------------------------------
 -- Receiving
 -------------------------------------------------------------------------------
-local function keep(p, via)
+local function keep(p, via, when)
     local key = U.Key(p.name)
     local board = Data.db.board
     local e = board[key] or {}
     e.name, e.class, e.level = p.name, p.class or e.class, p.level or e.level
-    e.w, e.b, e.t = p.w, p.b, time()
+    e.w, e.b, e.t = p.w, p.b, when or time()
     if via == "GUILD" then e.g = myGuild() or e.g end
     if via == "WHISPER" then e.f = e.f or true end
     if via == "BN" then e.f = "bn" end
@@ -233,15 +246,69 @@ function Social:OnMessage(prefix, text, channel, sender)
         return
     end
     if isMe(key) then return end
+    if p.relay then
+        if channel == "GUILD" then self:OnRelay(p) end
+        return
+    end
     p.name = sender -- the game says who sent it; the message does not get to
     if channel == "GUILD" then
         keep(p, "GUILD")
-        if p.ask and self:Sharing() then answer("GUILD", nil, "GUILD") end
+        if pending then pending[key] = nil end -- they are here themselves
+        if p.ask then
+            answer("GUILD", nil, "GUILD")
+            self:PlanRelay(key)
+        end
     elseif channel == "WHISPER" then
         local _, all = friends()
         if not all[key] then return end -- not on my friends list: not kept
         keep(p, "WHISPER")
-        if p.ask and self:Sharing() then answer("WHISPER", sender, key) end
+        if p.ask then answer("WHISPER", sender, key) end
+    end
+end
+
+-- A guild member's numbers, passed along by another member. Kept when newer
+-- than what I hold; never about me. What the member sends themselves always
+-- wins (that is stamped with now).
+function Social:OnRelay(p)
+    local key = U.Key(p.name)
+    local now = time()
+    if not key or isMe(key) or not p.t or p.t > now + 300 or p.t < now - RELAY_AGE then return end
+    local e = Data.db.board[key]
+    if pending and e and (e.t or 0) <= p.t then pending[key] = nil end -- somebody has passed these along already
+    if e and (e.t or 0) >= p.t then return end
+    keep(p, "GUILD", p.t)
+end
+
+-- A guild member said hello: in a few seconds, pass along what I hold of the
+-- guild (not of them: they know their own).
+function Social:PlanRelay(asker)
+    local now = GetTime()
+    if relayAt or (relayed and now - relayed < RELAY_EVERY) then return end
+    local guild, list = myGuild(), {}
+    for key, e in pairs(Data.db.board) do
+        if key ~= asker and e.g ~= nil and e.g == guild and (e.t or 0) >= time() - RELAY_AGE then list[#list + 1] = key end
+    end
+    if #list == 0 then return end
+    table.sort(list, function(a, b) return (Data.db.board[a].t or 0) > (Data.db.board[b].t or 0) end)
+    pending = {}
+    for i = 1, math.min(RELAY_MAX, #list) do pending[list[i]] = true end
+    relayAt = now + RELAY_WAIT[1] + math.random() * (RELAY_WAIT[2] - RELAY_WAIT[1])
+end
+
+-- the wait is over: send whatever nobody else has sent meanwhile
+function Social:Relay()
+    local todo = pending
+    relayAt, pending, relayed = nil, nil, GetTime()
+    if not todo then return end
+    local keys = {}
+    for key in pairs(todo) do keys[#keys + 1] = key end
+    table.sort(keys)
+    for _, key in ipairs(keys) do
+        local e = Data.db.board[key]
+        if e and type(e.w) == "table" and type(e.b) == "table" then
+            local text = Social.Encode({ name = e.name, class = e.class, level = e.level, w = e.w, b = e.b })
+            queue("GUILD", nil, "R1" .. text:sub(3) .. ";t=" .. (e.t or 0) .. ";i=" .. MARK)
+        end
     end
 end
 
@@ -256,7 +323,7 @@ function Social:OnBNMessage(prefix, text, _, id)
             p.name = f.name
             if p.mine or isMe(U.Key(p.name)) then return end
             keep(p, "BN")
-            if p.ask and self:Sharing() then answer("BN", id, "bn" .. id) end
+            if p.ask then answer("BN", id, "bn" .. id) end
             return
         end
     end
