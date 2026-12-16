@@ -4,8 +4,10 @@ name: Release
 # packaged, uploaded to CurseForge, then tagged and published as a GitHub
 # release with the same zip attached.
 #
-# The version is the newest v* tag with its last number raised by one. For a
-# bigger step, set "## Version:" in the .toc to something newer than every tag.
+# The version follows Semantic Versioning, read from the commit messages since
+# the last tag (see tools/next_version.sh): "feat: ..." raises the minor number,
+# "feat!: ..." or a "BREAKING CHANGE:" line the major one, anything else the
+# patch number. A newer "## Version:" in the .toc wins.
 # Put [skip ci] in a commit message to push addon changes without releasing.
 #
 # Needs one repository secret: CF_API_TOKEN, from
@@ -59,10 +61,7 @@ jobs:
 
       - name: Changelog
         run: |
-          prev=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
-          if [ -n "$prev" ]; then range="$prev..HEAD"; else range=HEAD; fi
-          git log --no-merges --pretty='- %s' "$range" > changelog.md
-          [ -s changelog.md ] || echo "- Maintenance" > changelog.md
+          tools/changelog.sh > changelog.md
           cat changelog.md
 
       - uses: actions/upload-artifact@v4

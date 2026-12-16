@@ -101,10 +101,20 @@ released by GitHub Actions: it runs the tests, picks the version, zips the addon
 [CurseForge](https://www.curseforge.com/wow/addons) (project 1878531), then tags the commit `v<version>`
 and publishes a GitHub release with the same zip attached.
 
-- **Version:** the newest tag with its last number raised by one (`v0.1.4` then `0.1.5`), stamped into the
-  packaged `.toc`. For a bigger step, set `## Version:` in the `.toc` to something newer than every tag
-  (`0.2.0`) and push.
-- **Changelog:** the commit subjects since the previous tag.
+- **Version:** [Semantic Versioning](https://semver.org), worked out from the commit messages since the
+  last tag, which follow [Conventional Commits](https://www.conventionalcommits.org):
+
+  | Commit message | Meaning | Bump |
+  | --- | --- | --- |
+  | `fix: ...`, `perf: ...`, `refactor: ...`, or no prefix | a fix, nothing new for the player | patch: 0.1.0 to 0.1.1 |
+  | `feat: ...` | something new, old behaviour and saved data still work | minor: 0.1.1 to 0.2.0 |
+  | `feat!: ...` (any type with `!`), or a `BREAKING CHANGE:` line in the body | a command, setting or saved data stops working as before | major: 1.4.2 to 2.0.0 |
+
+  The biggest bump among the commits wins. Before 1.0.0 a breaking change raises the minor number instead;
+  going to 1.0.0 is a decision: write it in `## Version:` in the `.toc`, which wins whenever it is newer than
+  the computed version. The version is stamped into the packaged `.toc`.
+- **Changelog:** the same commits, sorted into Breaking changes, New, Fixed and Changed. `docs:`, `test:`,
+  `ci:`, `chore:`, `build:` and `style:` commits are left out.
 - **Game version:** from `## Interface:` in the `.toc`.
 - **No release:** pushes that only touch the README, tests or tools release nothing. Put `[skip ci]` in a
   commit message to push an addon change without releasing it.
