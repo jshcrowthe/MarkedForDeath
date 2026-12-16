@@ -58,7 +58,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Verify", "UI", "History", "Matchups", "Board", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Verify", "UI", "History", "Matchups", "Board", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -240,6 +240,15 @@ issecretvalue = function(v) return v == "SECRET" end
 units.nameplate3 = { name = "SECRET", enemy = true }
 check("secret name ignored", Track:Scan("nameplate3"), nil)
 Track:OnHonor("SECRET")
+do -- honor that is not for a kill is nobody's business
+    local keepDebug, noted = ns.Debug, 0
+    ns.Debug = function() noted = noted + 1 end
+    Track:OnHonor("You have been awarded 6 Honor.")
+    check("honor without a name is not a kill and not a puzzle", noted, 0)
+    Track:OnHonor("Something else entirely")
+    check("a message really not understood is still noted", noted, 1)
+    ns.Debug = keepDebug
+end
 issecretvalue = nil
 
 -- lifetime stats: per death, not per killer; survive removing players
@@ -366,8 +375,9 @@ local function brag(e, streak, multi, isFirst) return B.Compose(e, { streak = st
 local h, line, score, big, voice = brag({ name = "Vic Tim", kills = 1, deaths = 0 }, 1, 1, true)
 check("first kill", h .. "|" .. line .. "|" .. score, "FIRST BLOOD|Vic Tim has been introduced to the graveyard.|You 1 - 0 Vic Tim   lifetime kill #10")
 check("first kill is not a fanfare", big, false)
-check("first kill of the session has a voice line", voice, "first_blood")
-check("a later first kill on someone has none", select(5, brag({ name = "V", kills = 1, deaths = 0 }, 1, 1)), nil)
+check("the first kill of a player has a voice line", voice, "first_blood")
+check("whenever in the session it comes", select(5, brag({ name = "V", kills = 1, deaths = 0 }, 1, 1)), "first_blood")
+check("a later kill of them has none", select(5, brag({ name = "V", kills = 4, deaths = 0 }, 1, 1, true)), nil)
 h, line, _, big, voice = brag({ name = "Vic Tim", kills = 1, deaths = 3 }, 1)
 check("revenge", h .. "|" .. line .. "|" .. tostring(big) .. "|" .. voice, "REVENGE|Vic Tim had that coming.|true|revenge")
 check("score settled", (brag({ name = "V", kills = 3, deaths = 3 }, 1)), "SCORE SETTLED")
@@ -406,7 +416,7 @@ Track:Kill("Multi One", "honor")
 now = now + 5
 Track:Kill("Multi Two", "honor")
 check("two kills in 5 seconds", banner.title.text, "DOUBLE KILL")
-check("its voice file is tried as ogg, then mp3", played[#played], "Interface\\AddOns\\MarkedForDeath\\Sounds\\double_kill.mp3")
+check("its voice file is tried as ogg, then mp3, in the chosen announcer's folder", played[#played], "Interface\\AddOns\\MarkedForDeath\\Sounds\\jkerman\\double_kill.mp3")
 local c0 = chimes
 now = now + 5
 Track:Kill("Multi Three", "honor")
@@ -415,6 +425,26 @@ check("no file for it: the game's fanfare instead", chimes, c0 + 1)
 now = now + 60
 Track:Kill("Much Later", "honor")
 check("too slow: not a multi kill", banner.title.text ~= "QUAD KILL", true)
+-- /mfd test: each kind of announcement can be called up
+for cmd, want in pairs({ ["test kill 4"] = "QUAD KILL", ["test kill 6"] = "MASSACRE", ["test streak 7"] = "UNSTOPPABLE", ["test streak"] = "KILLING SPREE", ["test first"] = "FIRST BLOOD" }) do
+    SlashCmdList.MARKEDFORDEATH(cmd)
+    check("/mfd " .. cmd, banner.title.text, want)
+end
+-- a line with several takes: one of those that are there, never one that is not
+local takes = {}
+PlaySoundFile = function(path)
+    local take = path:match("triple_kill(_?%d?)%.mp3$")
+    if take == "" or take == "_3" then takes[take] = (takes[take] or 0) + 1; return true end
+    return false
+end
+c0 = chimes
+for _ = 1, 60 do Alert:Kill({ name = "Takes", class = "MAGE", kills = 9, deaths = 0 }, { streak = 1, multi = 3 }) end
+check("several takes of a line: each of them gets played", (takes[""] or 0) > 5 and (takes["_3"] or 0) > 5, true)
+check("and it is never the fallback", chimes, c0)
+PlaySoundFile = function() return false end
+c0 = chimes
+ns.Alert:BgKill({ name = "New Name", class = "MAGE", kills = 1, deaths = 0 }, { streak = 1, multi = 1 })
+check("battlegrounds: a first kill of someone is not a moment", chimes, c0)
 PlaySoundFile = nil
 IsInInstance = nil
 
@@ -434,6 +464,12 @@ check("not loaded yet stays unknown", kb, nil)
 check("kill number continues from the game's count", L:KillNumber(), 1250)
 Data.db.stats.kills = Data.db.stats.kills + 1 -- a kill, before the game's statistic catches up
 check("the next kill is one more", L:KillNumber(), 1251)
+L:Read() -- the game's count is read again and has not moved: a gray kill never moves it
+check("a kill the game does not count still has its own number", L:KillNumber(), 1251)
+Data.db.stats.kills = Data.db.stats.kills + 1
+L:Read()
+check("and the one after it the next", L:KillNumber(), 1252)
+Data.db.stats.kills = Data.db.stats.kills - 1
 Data.db.stats.kills = Data.db.stats.kills - 1
 gameStats[1490], gameStats[1488] = "300", "10" -- mobs (1487) are never counted
 units.player = { name = "Alt Char", guid = "Player-1-ALT" }
@@ -638,6 +674,24 @@ check("level brackets, highest first", mu.levels[1].label .. "|" .. mu.levels[2]
 check("unknown level has its own row", mu.levels[#mu.levels].label, "Level unknown")
 check("races, most met first", mu.races[1].key .. " " .. mu.races[1].k .. "-" .. mu.races[1].d, "Orc 1-2")
 check("battlegrounds apart", Data:Matchups("b").classes[1].key, "PRIEST")
+do -- a death to several players at once is shared between them, not counted once each
+    local h = Data.db.history
+    h[#h + 1] = { t = 20, k = "d", n = "Lock One", c = "WARLOCK", rc = "Gnome", l = 45, ml = 45, w = "w" }
+    h[#h + 1] = { t = 20, k = "d", n = "Lock Two", c = "WARLOCK", rc = "Human", l = 47, ml = 45, w = "w" }
+    h[#h + 1] = { t = 30, k = "d", n = "Lock One", c = "WARLOCK", rc = "Gnome", l = 45, ml = 45, w = "w" }
+    h[#h + 1] = { t = 30, k = "d", n = "F", c = "HUNTER", rc = "Dwarf", l = 45, ml = 45, w = "w" }
+    h[#h + 1] = { t = 30, k = "d", n = "G", c = "HUNTER", rc = "Dwarf", l = 45, ml = 45, w = "w" }
+    local by = {}
+    local m2 = Data:Matchups("w")
+    for _, c in ipairs(m2.classes) do by[c.key] = c end
+    check("two warlocks, one death: one warlock death", ns.Matchups.Num(by.WARLOCK.d - 1 / 3), "1")
+    check("a death to three: a third each", ns.Matchups.Num(by.WARLOCK.d) .. " " .. ns.Matchups.Num(by.HUNTER.d), "1.3 0.7")
+    local sum = 0
+    for _, c in ipairs(m2.classes) do sum = sum + c.d end
+    check("the deaths by class add up to the times I died", ns.Matchups.Num(sum), "5")
+    check("whole numbers stay whole, halves show", ns.Matchups.Num(9) .. " " .. ns.Matchups.Num(1.5) .. " " .. ns.Matchups.Num(0), "9 1.5 0")
+    for _ = 1, 5 do h[#h] = nil end
+end
 check("everything", Data:Matchups("all").total, 8)
 check("nothing yet", Data:Matchups("i").total, 0)
 -- old entries get my level and "world" once
@@ -950,7 +1004,7 @@ SlashCmdList.MARKEDFORDEATH("")
 check("window opens", frames.MarkedForDeathFrame.shown, true)
 ns.UI:ShowHistory("")
 ns.Matchups:Refresh()
-for _, c in ipairs({ "history", "history gank", "stats", "test", "test kill", "test kill 3", "brag", "brag", "add Foo Bar", "remove Foo Bar", "sound", "sound", "help" }) do SlashCmdList.MARKEDFORDEATH(c) end
+for _, c in ipairs({ "history", "history gank", "stats", "test", "test kill", "test kill 3", "test streak 7", "test first", "brag", "brag", "add Foo Bar", "remove Foo Bar", "sound", "sound", "help" }) do SlashCmdList.MARKEDFORDEATH(c) end
 -- column sorting: one way, the other way, unsorted; shift adds tie breakers
 local UIm = ns.UI
 local function show(srt) local t = {} for _, x in ipairs(srt) do t[#t + 1] = x.key .. (x.desc and "-" or "+") end return table.concat(t, " ") end
@@ -1188,6 +1242,51 @@ Social:OnMessage("MFD", relayMsg("From Tomorrow", 9, t0 + 86400), "GUILD", "Guil
 check("a relay dated in the future is refused", Data.db.board["from tomorrow"], nil)
 Social:OnMessage("MFD", relayMsg("Whisper Relay", 9, t0), "WHISPER", "Pal One-TestRealm")
 check("relays only count on the guild channel", Data.db.board["whisper relay"], nil)
+-- just after login the game does not know my guild's name yet: what arrives then is still my guild's
+me.guild = nil
+Social:OnMessage("MFD", relayMsg("Early Bird", 12, t0 - 500), "GUILD", "Guild Mate-TestRealm")
+Social:OnMessage("MFD", stat("Early Two", 3, 1), "GUILD", "Early Two-TestRealm")
+me.guild = "Good Guys"
+local function onBoard(name) for _, r in ipairs(Social:Board("g", "w")) do if r.name == name then return true end end return false end
+check("a relay that came before the guild's name was known is on the guild board", onBoard("Early Bird"), true)
+check("so are a member's own numbers", onBoard("Early Two"), true)
+check("and both are filed under the guild", Data.db.board["early bird"].g .. " " .. Data.db.board["early two"].g, "Good Guys Good Guys")
+-- one saved without a guild by an earlier version is mended by the next relay, new numbers or not
+Data.db.board["early bird"].g = nil
+Social:OnMessage("MFD", relayMsg("Early Bird", 12, t0 - 500), "GUILD", "Guild Mate-TestRealm")
+check("a relay of the same numbers still files a guildless row under the guild", Data.db.board["early bird"].g, "Good Guys")
+Data.db.board["early bird"], Data.db.board["early two"] = nil, nil
+-- I log in: after those who are on have had their turn, I pass along what they did not
+now = now + 120
+pump()
+now = now + 120
+sent = {}
+Social:Hello()
+pump()
+check("my hello: my numbers first, nothing passed along yet", (function() for _, m in ipairs(sent) do if m.text:find("^R1;") then return false end end return #sent > 0 end)(), true)
+now = now + 5
+Social:OnMessage("MFD", relayMsg("Guild Two", 3, Data.db.board["guild two"].t), "GUILD", "Guild Mate-TestRealm") -- one of them covers Guild Two, as new as mine
+now = now + 15
+sent = {}
+pump()
+local mine = {}
+for _, m in ipairs(sent) do mine[#mine + 1] = m.text:match("^R1;n=([^;]+)") end
+table.sort(mine)
+check("then what I hold that nobody passed along", table.concat(mine, ", "), "Guild Mate, Off Line")
+-- with no guild name yet at login, it waits until there is one
+now = now + 120
+me.guild = nil
+sent = {}
+Social:Hello()
+now = now + 30
+pump()
+check("no guild name yet: nothing passed along", (function() for _, m in ipairs(sent) do if m.text:find("^R1;") then return false end end return true end)(), true)
+me.guild = "Good Guys"
+pump()
+now = now + 30
+sent = {}
+pump()
+check("once it has a name, it goes out", sent[1] and sent[1].text:find("^R1;") ~= nil, true)
 -- a hello from a guild member: after a wait, I pass along what I hold
 now = now + 120
 pump() -- (a pass planned by the hellos above goes out here)
@@ -1289,7 +1388,16 @@ check("post heading", post[1], "Marked for Death - World PvP leaderboard (friend
 check("post: the leader first", post[2]:match("^#1 Guild Mate %- 900 kills, 1 death, K/D 900.00$") ~= nil, true)
 check("post: at most five players", #post <= 6, true)
 check("post: every line fits a chat message", (function() for _, l in ipairs(post) do if #l > 255 then return false end end return true end)(), true)
+local delays = {}
+local keepAfter = C_Timer.After
+C_Timer.After = function(d, f) delays[#delays + 1] = d; keepAfter(d, f) end
 ns.Board:Post()
+check("post: only the heading goes out at once", #chat, 1)
+ns.Board:Post()
+check("post: a second click while it is going out sends nothing", #chat, 1)
+check("post: each later line a moment after the last", (function() for i = 2, #delays do if delays[i] <= delays[i - 1] then return false end end return #delays == #post - 1 and delays[1] > 0 end)(), true)
+runTimers()
+check("post: the lines arrive in order", (function() for i, l in ipairs(post) do if chat[i].text ~= l then return false end end return true end)(), true)
 check("posted where the chat box talks", #chat == #post and chat[1].kind, "GUILD")
 check("said so", said("Leaderboard posted to guild chat."), true)
 ns.Board.Sort("bs")
@@ -1298,7 +1406,14 @@ ns.Board.Sort("k")
 chatBox.GetAttribute = function(_, k) return ({ chatType = "WHISPER", tellTarget = "Pal One" })[k] end
 chat = {}
 ns.Board:Post()
+runTimers()
 check("a whisper goes to who the chat box is whispering", chat[1].kind .. " " .. chat[1].target, "WHISPER Pal One")
+chatBox.GetAttribute = function(_, k) return ({ chatType = "SAY" })[k] end
+chat = {}
+ns.Board:Post()
+check("say: every line with the click itself", #chat, #post)
+runTimers()
+C_Timer.After = keepAfter
 chatBox.GetAttribute = function(_, k) return ({ chatType = "BN_WHISPER" })[k] end
 chat, printed = {}, {}
 ns.Board:Post()
@@ -1314,6 +1429,108 @@ check("cells: level unknown", cells.level, "?")
 check("cells: no deaths", ns.Board.Cells({ name = "X", w = { k = 6, d = 0, kb = 1, bs = 2, o = 0, u = 3 } }, 1, "w").kd, "flawless")
 Data.db.history[#Data.db.history] = nil
 Data.db.history[#Data.db.history] = nil
+
+-- settings: the pane's boxes, and which sound each one silences
+SlashCmdList.MARKEDFORDEATH("settings")
+check("settings opens the window", frames.MarkedForDeathFrame.shown, true)
+local St, set = ns.Settings, Data:Settings()
+local heard, spoke = 0, 0
+PlaySound = function() heard = heard + 1 end
+PlaySoundFile = function() spoke = spoke + 1; return true end
+local function sounds(fn) heard, spoke = 0, 0; fn(); return heard + spoke end
+local victim = { name = "Quiet One", class = "MAGE", kills = 1, deaths = 0 }
+St.Set("sound", true); St.Set("killSound", true)
+check("alert sound on", sounds(function() Alert:Fire("Quiet One", "MAGE", "") end), 1)
+check("kill sound on", sounds(function() Alert:Kill(victim, { streak = 1, multi = 2 }) end), 1)
+St.Set("killSound", false)
+check("kill sound off: a kill is silent", sounds(function() Alert:Kill(victim, { streak = 1, multi = 2 }) end), 0)
+check("kill sound off: a battleground kill is silent", sounds(function() Alert:BgKill(victim, { streak = 1, multi = 2 }) end), 0)
+check("kill sound off: the alert still sounds", sounds(function() Alert:Fire("Quiet One", "MAGE", "") end), 1)
+St.Set("sound", false)
+check("alert sound off: the alert is silent", sounds(function() Alert:Fire("Quiet One", "MAGE", "") end), 0)
+St.Set("killSound", true)
+check("alert sound off: a kill still sounds", sounds(function() Alert:Kill(victim, { streak = 1, multi = 2 }) end), 1)
+SlashCmdList.MARKEDFORDEATH("sound") -- /mfd sound: everything, both ways
+check("/mfd sound turns both on", tostring(set.sound) .. tostring(set.killSound), "truetrue")
+SlashCmdList.MARKEDFORDEATH("sound")
+check("/mfd sound turns both off", tostring(set.sound) .. tostring(set.killSound), "falsefalse")
+check("then nothing makes a sound", sounds(function() Alert:Fire("Quiet One", "MAGE", ""); Alert:Kill(victim, { streak = 1, multi = 2 }) end), 0)
+St.Set("compact", true)
+check("the tracker box shows the tracker", frames.MarkedForDeathCompact.shown and set.compact, true)
+St.Set("compact", false)
+check("and hides it", frames.MarkedForDeathCompact.shown or set.compact, false)
+-- the announcer: a button each, the files come from the chosen one's folder
+St.Set("killSound", true)
+local paths = {}
+PlaySoundFile = function(path) paths[#paths + 1] = path; return true end
+local function spoken(fn) -- the file asked for first, whichever take of the line it was
+    paths = {}; fn()
+    return ((paths[1] or "none"):gsub("^Interface\\AddOns\\MarkedForDeath\\", ""):gsub("_%d%.ogg$", ".ogg"))
+end
+check("the first announcer is the default", St.Voice(), "jkerman")
+St.SetVoice("warlord")
+check("another announcer: its folder", spoken(function() Alert:Kill(victim, { streak = 1, multi = 2 }) end), "Sounds\\warlord\\double_kill.ogg")
+check("and its button is the lit one", St.Voice(), "warlord")
+St.SetVoice("no such voice")
+check("an announcer that does not exist is not chosen", St.Voice(), "warlord")
+-- a voice installed as an addon of its own: offered only when it is filled in properly
+do
+check("with none installed there are just the three", #Alert.Packs(), 3)
+MarkedForDeath_Voices = {
+    { name = "Mine", folder = "Interface/AddOns/MarkedForDeath_Mine", files = { "double_kill.mp3", "double_kill_2.mp3", "rampage.ogg", "notes.txt", "headshot.mp3" } },
+    { name = "", folder = "Interface\\AddOns\\X\\", files = { "double_kill.mp3" } },            -- no name
+    { name = "Elsewhere", folder = "C:\\Sounds\\", files = { "double_kill.mp3" } },              -- not in an addon
+    { name = "Empty", folder = "Interface\\AddOns\\X\\", files = { "headshot.mp3" } },           -- nothing the addon plays
+    { name = "No Files", folder = "Interface\\AddOns\\X\\" },                                    -- no list
+    { name = "Arena", folder = "Interface\\AddOns\\X\\", files = { "double_kill.mp3" } },        -- a name already taken
+    "nonsense",
+    { name = "Second", folder = "Interface\\AddOns\\Y\\", files = { "revenge.mp3" } },
+    { name = "Third", folder = "Interface\\AddOns\\Z\\", files = { "revenge.mp3" } },
+}
+local names = {}
+for _, p in ipairs(Alert.Packs()) do names[#names + 1] = p[2] end
+check("the proper ones are offered after the three, the broken ones are not", table.concat(names, ", "), "Arena, Sauerbraten, Warlord, Mine, Second, Third")
+for i = 1, 9 do MarkedForDeath_Voices[#MarkedForDeath_Voices + 1] = { name = "More " .. i, folder = "Interface\\AddOns\\M\\", files = { "revenge.mp3" } } end
+check("several can be installed; no more are offered than fit the settings", #Alert.Packs(), 10)
+St.SetVoice("custom:Mine")
+check("an installed voice can be chosen", St.Voice(), "custom:Mine")
+local take = spoken(function() Alert:Kill(victim, { streak = 1, multi = 2 }) end)
+check("its files come from its own addon, by the names it gave", take == "Interface\\AddOns\\MarkedForDeath_Mine\\double_kill.mp3" or take == "Interface\\AddOns\\MarkedForDeath_Mine\\double_kill_2.mp3", true)
+check("a line it has no file for is not asked for", spoken(function() Alert:Kill(victim, { streak = 1, multi = 3 }) end), "none")
+MarkedForDeath_Voices = nil
+check("the voice is taken out again: the default speaks", St.Voice(), "jkerman")
+end
+set.voicePack = "gone in a later version"
+check("a saved announcer that is no longer there: the default speaks", spoken(function() Alert:Kill(victim, { streak = 1, multi = 2 }) end), "Sounds\\jkerman\\double_kill.ogg")
+set.voicePack = nil
+Data:Init()
+check("the default announcer is saved for a new player", set.voicePack, "jkerman")
+St.Set("killSound", false)
+PlaySoundFile = function() spoke = spoke + 1; return true end
+-- every line an announcer is given a file for is one the addon asks for
+local wanted = {}
+for _, key in ipairs(ns.Brag.VOICES) do wanted[key] = true end
+for _, p in ipairs(Alert.PACKS) do
+    do
+        local dir = io.popen('ls "MarkedForDeath/Sounds/' .. p[1] .. '" 2>/dev/null')
+        local files, odd = 0, {}
+        for f in dir:lines() do
+            files = files + 1
+            local key = f:match("^(.-)_?%d?%.mp3$") or f:match("^(.-)_?%d?%.ogg$")
+            if not wanted[key] then odd[#odd + 1] = f end
+        end
+        dir:close()
+        check("the " .. p[1] .. " announcer has files, all of them lines the addon plays", files > 0 and table.concat(odd, ","), "")
+    end
+end
+-- someone who had sound off before kill sounds were their own setting keeps both off
+set.killSound = nil
+Data:Init()
+check("old sound off carries over to kill sounds", Data:Settings().killSound, false)
+Data:Settings().sound, Data:Settings().killSound = nil, nil
+Data:Init()
+check("both on by default", tostring(Data:Settings().sound) .. tostring(Data:Settings().killSound), "truetrue")
+PlaySound, PlaySoundFile = function() end, nil
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
