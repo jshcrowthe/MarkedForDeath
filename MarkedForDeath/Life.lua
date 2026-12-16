@@ -162,7 +162,9 @@ function Life:Read()
     -- kill announcement adds this to its own count instead of asking the game
     -- again, because the game's statistic is updated a moment after the kill.
     local hk = self:Totals()
-    if hk then st.before = math.max(0, hk - st.kills) end
+    -- It only ever grows: a kill the game has not counted yet, or never will
+    -- (a player too low to give honor), must not push the next number back.
+    if hk then st.before = math.max(st.before or 0, hk - st.kills) end
     ns.Debug("all-time kills read:", got.hk, got.kb)
 end
 
