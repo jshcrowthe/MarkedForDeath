@@ -34,3 +34,9 @@ The rules live in `tools/next_version.sh` and `tools/changelog.sh`.
 ## Before committing
 
 Run `luajit tests/run.lua` from the repo root. The release is blocked if it fails.
+
+## When the look of the addon changes
+
+Run `tools/render.sh docs/images` and commit the refreshed pictures (a `docs:` commit of their own). They
+are drawn without the game from demo data in `tools/render/demo.lua`; a new tab or view gets a `view(...)`
+line there. To see a change yourself, run `tools/render.sh` and read the PNGs in `dist/renders`.
