@@ -117,8 +117,11 @@ end
 -- Names that do not fit the macro length limit are dropped from the end.
 -- Returns the text, or nil when not even one name fits.
 local HEAD, TAIL = "/cleartarget", "/targetlasttarget [noexists]"
+-- Kill on Sight: none of the names there, then the nearest enemy player
+local NEAREST = "/targetenemyplayer [noexists]"
 -- also returns how many of the names went in
-local function chain(names, limit, kept)
+local function chain(names, limit, kept, nearest)
+    local TAIL = nearest and (NEAREST .. "\n" .. TAIL) or TAIL
     local lines, len = { HEAD }, #HEAD + 1 + #TAIL
     for i, name in ipairs(names) do
         local line = (i == 1 and "/targetexact " or "/targetexact [noexists] ") .. name
@@ -143,27 +146,31 @@ end
 --         travel finds a marked player the nameplate scan cannot see yet.
 --         Always on when nobody is near; in combat it is also how a marked
 --         player who turns up mid fight gets reached.
+--   nearest  true (Kill on Sight) ends every press with the nearest enemy
+--         player, whoever that is: a press always finds someone if anyone is
+--         there, also an enemy who turned up mid fight.
 -- Returns the list of macro texts and the set of names (keys) they cover.
-function U.BuildCycle(near, rest, sweep, limit)
+function U.BuildCycle(near, rest, sweep, limit, nearest)
     limit = limit or 255
     local steps, kept = {}, {}
     for i = 1, #near do
         local names = {}
         for k = 0, #near - 1 do names[#names + 1] = near[(i - 1 + k) % #near + 1] end
         for _, n in ipairs(rest) do names[#names + 1] = n end
-        steps[#steps + 1] = chain(names, limit, kept)
+        steps[#steps + 1] = chain(names, limit, kept, nearest)
     end
     if sweep or #near == 0 then
         local at = 1
         while at <= #rest do
             local names = {}
             for k = at, #rest do names[#names + 1] = rest[k] end
-            local text, n = chain(names, limit, kept)
+            local text, n = chain(names, limit, kept, nearest)
             if not text then break end -- a name too long for any macro
             steps[#steps + 1] = text
             at = at + n
         end
     end
+    if nearest and #steps == 0 then steps[1] = table.concat({ HEAD, "/targetenemyplayer", TAIL }, "\n") end
     return steps, kept
 end
 

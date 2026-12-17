@@ -5,6 +5,7 @@ local U, Data, Track, Alert, UI, Verify = ns.U, ns.Data, ns.Track, ns.Alert, ns.
 
 _G.BINDING_HEADER_MARKEDFORDEATH = "Marked for Death"
 _G["BINDING_NAME_CLICK MarkedForDeathTargetButton:LeftButton"] = "Target marked player / scan for one"
+_G.BINDING_NAME_MARKEDFORDEATH_KOS = "Kill on Sight on / off"
 
 local frame = CreateFrame("Frame")
 local handlers = {}
@@ -89,12 +90,13 @@ frame:RegisterEvent("PLAYER_LOGIN")
 -------------------------------------------------------------------------------
 -- /mfd
 -------------------------------------------------------------------------------
-local TOGGLES = { sound = "Sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
+local TOGGLES = { kos = "Kill on Sight", sound = "Sound", flash = "Screen flash", chat = "Chat alerts", brag = "Kill announcements", debug = "Debug output" }
 
 local function help()
     ns.Print("commands:")
     print("  /mfd - open the list")
     print("  /mfd add <name> - alert for a player (no name: your target)")
+    print("  /mfd kos - Kill on Sight on or off: in world PvP every enemy player you can attack counts as marked")
     print("  /mfd scan - what the addon can see around you right now")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
@@ -171,6 +173,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         if cmd == "debug" then ns.debug = s.debug end
         if cmd == "sound" then s.killSound = s.sound end -- every sound the addon makes
         ns.Settings:Refresh()
+        ns.Compact:Refresh()
         ns.Print(TOGGLES[cmd] .. (s[cmd] and " on." or " off."))
     else
         help()
@@ -178,3 +181,4 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
 end
 
 function MarkedForDeath_OnAddonCompartmentClick() UI:Toggle() end
+function MarkedForDeath_ToggleKoS() SlashCmdList.MARKEDFORDEATH("kos") end -- the key binding

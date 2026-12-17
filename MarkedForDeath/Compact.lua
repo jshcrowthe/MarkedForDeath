@@ -1,7 +1,8 @@
 -- Marked for Death - Compact.lua
 -- A small tracker to keep on screen: kills and deaths this session and today,
 -- the kill streak, and the latest kill or death. /mfd compact shows or hides it.
--- Click opens the full window, drag moves it, right-click hides it.
+-- Click opens the full window, drag moves it, right-click hides it. A switch
+-- at the bottom turns Kill on Sight on and off.
 local _, ns = ...
 local U, Data, W = ns.U, ns.Data, ns.W
 
@@ -37,7 +38,7 @@ end
 
 local function build()
     frame = CreateFrame("Button", "MarkedForDeathCompact", UIParent)
-    frame:SetSize(220, 62)
+    frame:SetSize(220, 82)
     local pos = Data:Settings().compactPos
     if type(pos) == "table" and pos[1] then
         frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
@@ -58,6 +59,28 @@ local function build()
         fs:SetPoint("TOPLEFT", 12, -8 - (i - 1) * 16)
         frame.lines[i] = fs
     end
+
+    -- the Kill on Sight switch: a track with a knob that slides right when on
+    local kos = CreateFrame("Button", "MarkedForDeathCompactKoS", frame)
+    kos:SetSize(150, 16)
+    kos:SetPoint("TOPLEFT", 12, -60)
+    kos.track = W.fill(kos, "BACKGROUND", { 1, 1, 1 }, 0.15)
+    kos.track:SetSize(24, 10)
+    kos.track:SetPoint("LEFT", 0, 0)
+    kos.knob = W.fill(kos, "ARTWORK", W.DIM)
+    kos.knob:SetSize(10, 10)
+    kos.label = W.label(kos, "GameFontHighlightSmall")
+    kos.label:SetPoint("LEFT", 32, 0)
+    kos:SetScript("OnClick", function() ns.Settings.Set("kos", not Data:Settings().kos) end)
+    kos:SetScript("OnEnter", function(self)
+        U.TipFor(self)
+        GameTooltip:AddLine("Kill on Sight")
+        GameTooltip:AddLine("In world PvP, every enemy player you can attack counts as marked: the alert, and the target key targets them.", 0.8, 0.8, 0.8, true)
+        GameTooltip:AddLine("Click to turn it " .. (Data:Settings().kos and "off." or "on."), 0.6, 0.6, 0.6)
+        GameTooltip:Show()
+    end)
+    kos:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    frame.kos = kos
 
     frame:SetMovable(true)
     frame:RegisterForDrag("LeftButton")
@@ -92,6 +115,12 @@ function Compact:Refresh()
         widest = math.max(widest, U.Num(frame.lines[i]:GetStringWidth()) or 190)
     end
     frame:SetWidth(math.max(180, widest + 24)) -- as wide as its text
+    local on, kos = Data:Settings().kos, frame.kos
+    kos.knob:ClearAllPoints()
+    kos.knob:SetPoint(on and "RIGHT" or "LEFT", kos.track, on and "RIGHT" or "LEFT", 0, 0)
+    local c = on and W.ACCENT or W.DIM
+    kos.knob:SetColorTexture(c[1], c[2], c[3], 1)
+    kos.label:SetText(on and "|cffff4040Kill on Sight: ON|r" or "|cff8c8c94Kill on Sight: off|r")
 end
 
 function Compact:Show(on)

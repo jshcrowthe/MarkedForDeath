@@ -121,15 +121,24 @@ function Track:Scan(unit, now)
     end
 
     local e = Data:Get(key)
+    local alive = not U.True(U.Call(_G.UnitIsDeadOrGhost, unit))
     if e then
         local unverified = not e.verified
         Data:Seen(key, rec, Track.Zone())
         if unverified and e.verified then ns.Verify:OnFirstSight(e) end
-        if Data:IsMarked(key) and not U.True(U.Call(_G.UnitIsDeadOrGhost, unit)) then
-            ns.Alert:Sighted(key, rec, now)
-        end
+    end
+    if alive and e and Data:IsMarked(key) then
+        ns.Alert:Sighted(key, rec, now)
+    elseif alive and self.KoS() and U.True(U.Call(_G.UnitCanAttack, "player", unit)) then
+        ns.Alert:Sighted(key, rec, now, true) -- not on the list (or muted there): marked all the same
     end
     return key
+end
+
+-- Kill on Sight (a setting, /mfd kos): in world PvP every enemy player I can
+-- attack is treated as marked while in sight. Nothing is added to the list.
+function Track.KoS()
+    return Data:Settings().kos and not ns.Match.InBattleground() and true or false
 end
 
 -- Every unit token an enemy player can turn up under. Nameplates are the real
@@ -175,10 +184,7 @@ function Track:Tick()
     end
     local n = 0
     for _ in pairs(inSight) do n = n + 1 end
-    if n ~= self.inSight then
-        self.inSight = n
-        ns.Compact:Refresh()
-    end
+    self.inSight = n -- (/mfd scan and the tests read it)
     if U.True(U.Call(_G.UnitAffectingCombat, "player")) then
         self.combatAt = now
         if not self.inCombat then self:CombatStart() end

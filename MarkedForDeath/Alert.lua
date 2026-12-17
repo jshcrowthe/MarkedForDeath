@@ -28,6 +28,8 @@ local banner, flash, btn, toast
 local matchSeen = {}      -- marked players already announced in this battleground
 local showToast, playVoice -- defined further down
 local testUntil = 0
+local kosLoud = 0         -- GetTime() of the last Kill on Sight sound and flash
+local KOS_QUIET = 3       -- seconds: a group riding in is one sound, not five
 
 local function inCombat() return U.True(U.Call(_G.InCombatLockdown)) end
 
@@ -275,7 +277,8 @@ function Alert:Refresh(combatStart)
 
     if not combat then
         -- the list is only sorted again when it or the players in sight changed
-        local sig = { Data.rev }
+        local kos = ns.Track.KoS()
+        local sig = { Data.rev, kos and "kos" or "" }
         for _, st in ipairs(list) do sig[#sig + 1] = st.name end
         sig = table.concat(sig, "\n")
         if force then sig = sig .. "\ncombat" end
@@ -289,7 +292,7 @@ function Alert:Refresh(combatStart)
             for _, n in ipairs(Data:SweepNames()) do
                 if not isNear[U.Key(n)] then rest[#rest + 1] = n end
             end
-            local steps, kept = U.BuildCycle(nearNames, rest, force)
+            local steps, kept = U.BuildCycle(nearNames, rest, force, nil, kos)
             for i, macro in ipairs(steps) do btn:SetAttribute("macro-" .. i, macro) end
             btn:SetAttribute("steps", #steps)
             btn:SetAttribute("step", 0) -- the next press starts with the latest arrival
@@ -351,20 +354,39 @@ local function describe(e)
     return table.concat(parts, "  -  ")
 end
 
-function Alert:Fire(name, class, sub)
+-- kos: seen under Kill on Sight, not as someone on the list. quiet: no sound or flash.
+function Alert:Fire(name, class, sub, kos, quiet)
     local s = Data:Settings()
-    showBanner({ "MARKED FOR DEATH", 1, 0.15, 0.15 }, name, class, sub, true)
-    if s.sound then U.Call(_G.PlaySound, 8959, "Master") end -- raid warning
+    showBanner({ kos and "KILL ON SIGHT" or "MARKED FOR DEATH", 1, 0.15, 0.15 }, name, class, sub, not quiet)
+    if s.sound and not quiet then U.Call(_G.PlaySound, 8959, "Master") end -- raid warning
     if s.chat then ns.Print("|cffff4040" .. name .. "|r is nearby! " .. sub) end
 end
 
+-- what is known of a player seen under Kill on Sight: my history with them,
+-- or for a stranger what the game shows
+local function stranger(key, rec)
+    if Data:Get(key) then return describe(Data:Get(key)) end
+    local parts = {}
+    if rec.level and rec.level > 0 then parts[#parts + 1] = "Level " .. rec.level end
+    if rec.race then parts[#parts + 1] = rec.race end
+    if rec.className then parts[#parts + 1] = rec.className end
+    local text = table.concat(parts, " ")
+    if rec.guild then text = text .. (text ~= "" and "  -  " or "") .. "<" .. rec.guild .. ">" end
+    return text ~= "" and text or "Enemy player"
+end
+
 -- Track saw a marked, living player. rec = { name =, class = }
-function Alert:Sighted(key, rec, now)
+-- kos: marked by Kill on Sight only (always world PvP)
+function Alert:Sighted(key, rec, now, kos)
     local st = near[key]
     local fresh = not st or (now - st.t) > Data:Settings().realert
     near[key] = { t = now, since = (not fresh and st.since) or now, name = rec.name, class = rec.class }
     if fresh then
-        if ns.Match.InBattleground() then
+        if kos then
+            local quiet = now - kosLoud < KOS_QUIET
+            if not quiet then kosLoud = now end
+            self:Fire(rec.name, rec.class, stranger(key, rec), true, quiet)
+        elseif ns.Match.InBattleground() then
             -- they are in and out of sight all match: say it once, quietly
             if not matchSeen[key] then
                 matchSeen[key] = true

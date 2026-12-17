@@ -26,6 +26,7 @@ local DEFAULTS = {
     flash = true,   -- red screen flash
     chat = true,    -- chat line on alerts
     brag = true,    -- banner and fanfare for a world PvP kill
+    kos = false,    -- Kill on Sight: in world PvP every enemy player I can attack counts as marked
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
 }
 local LOG_MAX = 25
