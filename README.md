@@ -83,7 +83,16 @@ Drawn from demo data (the players and numbers are made up).
   (the RareScanner trick): each press tries `/targetexact` on the next few players of your
   list, which reaches further than nameplates and needs no line of sight. `/mfd macro`
   makes an action bar macro for it. `/mfd scan` says
-  what the addon can see right now, and the compact tracker shows the count.
+  what the addon can see right now.
+- **Kill on Sight** (`/mfd kos`, the box in the settings, the switch at the bottom of the compact tracker, or a key under Key Bindings >
+  AddOns > Marked for Death; off by default): in world PvP, every living enemy player you
+  can attack counts as marked while in sight. Each one gets the alert, under the title
+  KILL ON SIGHT, and the target button, so one press of the target key targets them and
+  further presses go through the others. Nobody is added to your list. The target key
+  also ends on the nearest enemy player, so it finds someone who turned up mid-fight.
+  The game does not let an addon target for you: it always takes that one key press or
+  click. Several enemies arriving together make one sound, not one each. It does nothing
+  in battlegrounds.
 - **Target badge**: while your target is someone on the list, a small tag shows MARKED
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
