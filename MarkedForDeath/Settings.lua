@@ -22,16 +22,23 @@ local SECTIONS = {
     } },
     { "Kills", {
         { "brag", "Kill announcements", "The banner for a world PvP kill and the small one for a battleground streak." },
+        { "guildPosts", "Post to guild chat", "A penta kill or more: one line, once the kills stop chaining." },
+        { "partyPosts", "Post to group chat", choices = {
+            { "auto", "Auto", "Each of your kills, while someone else in the party or raid runs the addon." },
+            { "on", "Always", "Each of your kills, in any party or raid." },
+            { "off", "Never", "Nothing in party or raid chat." },
+        } },
     } },
     { "Tracker", {
         { "compact", "Compact tracker", "The small on-screen tracker: kills and deaths this session and today." },
     } },
 }
-local ROW_H = 26
+local ROW_H = 22
 local VOICES_PER_ROW = 5
 local pane
 local boxes = {}
 local voices = {} -- pack -> its button
+local choices = {} -- setting -> { value -> its button }
 
 function Settings.Get(key) return Data:Settings()[key] and true or false end
 
@@ -118,6 +125,38 @@ local function voiceRow(parent, item, y)
     return lines
 end
 
+-- a setting with a few values: a button each, the chosen one lit and underlined
+local function choiceRow(parent, item, y)
+    local key = item[1]
+    local row = CreateFrame("Frame", nil, parent)
+    row:SetSize(W.WIDTH - 24, ROW_H)
+    row:SetPoint("TOPLEFT", 0, y)
+    local l = W.label(row, "GameFontHighlight")
+    l:SetPoint("LEFT", 36, 0)
+    l:SetText(item[2])
+    choices[key] = {}
+    for i, c in ipairs(item.choices) do
+        local b = W.button(row, c[2], 70, 20)
+        b:SetPoint("LEFT", 220 + (i - 1) * 74, 0)
+        b.under = W.fill(b, "ARTWORK", W.ACCENT)
+        b.under:SetPoint("BOTTOMLEFT")
+        b.under:SetPoint("BOTTOMRIGHT")
+        b.under:SetHeight(2)
+        W.tip(b, item[2] .. ": " .. c[2], c[3])
+        b:SetScript("OnClick", function()
+            Data:Settings()[key] = c[1]
+            Settings:Refresh()
+        end)
+        choices[key][c[1]] = b
+    end
+    local d = W.label(row, "GameFontDisableSmall")
+    d:SetPoint("LEFT", 220 + #item.choices * 74 + 6, 0)
+    d:SetPoint("RIGHT", -8, 0)
+    row.what = d
+    row.item = item
+    choices[key].row = row
+end
+
 function Settings:Build(parent)
     pane = CreateFrame("Frame", nil, parent)
     pane:SetPoint("TOPLEFT", 12, -80)
@@ -135,6 +174,9 @@ function Settings:Build(parent)
         for _, item in ipairs(s[2]) do
             if item.voices then
                 y = y - voiceRow(pane, item, y) * ROW_H -- a second row when voices are installed
+            elseif item.choices then
+                choiceRow(pane, item, y)
+                y = y - ROW_H
             else
                 checkbox(pane, item, y)
                 y = y - ROW_H
@@ -161,6 +203,15 @@ function Settings:Refresh()
     if not pane then return end
     for key, row in pairs(boxes) do
         if Settings.Get(key) then row.mark:Show() else row.mark:Hide() end
+    end
+    for key, bs in pairs(choices) do
+        local value = Data:Settings()[key]
+        for _, c in ipairs(bs.row.item.choices) do
+            local b, on = bs[c[1]], c[1] == value
+            if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]) end
+            if on then b.under:Show() else b.under:Hide() end
+            if on then bs.row.what:SetText(c[3]) end
+        end
     end
     local chosen = Settings.Voice()
     for pack, b in pairs(voices) do

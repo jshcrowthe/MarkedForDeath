@@ -3,7 +3,10 @@
 --
 -- WoW: Forever gives addons no combat log, so:
 --   My kills    the honor message ("X dies, honorable kill"), the "You have
---               slain X!" message, and PARTY_KILL when it names a player.
+--               slain X!" message, and PARTY_KILL when it names a player
+--               (mine, or a groupmate's on a player I was just near), and a
+--               groupmate's addon saying they killed someone I was near
+--               (Announce). Those last two catch the kills that give no honor.
 --   My deaths   the death recap when the client has one and it names a player
 --               seen nearby; otherwise the enemy players who had me targeted in
 --               the last seconds before I died; failing that, the enemy player
@@ -20,6 +23,7 @@ local SEEN_TTL = 120      -- seconds an enemy player is remembered after last se
 local TARGET_WINDOW = 8   -- "had me targeted this recently" counts as killing me
 local KILL_DEDUPE = 5     -- one kill is reported by several messages
 local MULTI_WINDOW = 12   -- seconds between kills that still make a double / triple kill
+Track.MULTI_WINDOW = MULTI_WINDOW
 local FIGHT_WINDOW = 15   -- an enemy who was in the fight this recently still counts as part of it
 
 local seen = {}           -- key -> { name, class, level, race, ... t, targetedMe }
@@ -366,13 +370,30 @@ function Track:Kill(name, via)
         local first = not self.killed
         self.killed = true
         -- out in the world it is announced; in a dungeon just noted
-        if Data:Settings().brag and not U.True(U.Call(_G.IsInInstance)) then
+        local instance = U.True(U.Call(_G.IsInInstance))
+        if not instance then ns.Announce:Kill(e, key, via, self.streak, self.multi) end
+        if Data:Settings().brag and not instance then
             ns.Alert:Kill(e, { streak = self.streak, multi = self.multi, first = first, allies = Data.allies, foes = Data.foes, buddies = Data.buddies })
         else
             ns.Print(("You killed |cff40ff40%s|r (%d total, they have killed you %d)."):format(e.name, e.kills, e.deaths))
         end
     end
     ns.UI:Refresh()
+end
+
+-- how the latest kill of this player (key) was seen, while it is fresh
+function Track.LastVia(key)
+    local last = key and lastKill[key]
+    return last and GetTime() - last.t < 30 and last.via or nil
+end
+
+-- A groupmate killed this enemy player (their addon said so, or PARTY_KILL):
+-- my kill too if I was near them just now. Battlegrounds have their own rules.
+function Track:SharedKill(name)
+    local key = U.Key(name)
+    local rec = key and seen[key]
+    if not rec or GetTime() - rec.t > FIGHT_WINDOW or ns.Match.InBattleground() then return end
+    self:Kill(rec.name, "group")
 end
 
 local honorPats, slainPat, awardPat
@@ -418,11 +439,25 @@ function Track:OnHostileDeath(text)
     if key and (seen[key] or Data:Get(key)) then self:Kill(name, "blow") end
 end
 
+local function groupmate(guid)
+    local raid = U.True(U.Call(_G.IsInRaid))
+    for i = 1, raid and 40 or 4 do
+        local unit = (raid and "raid" or "party") .. i
+        if U.Str(U.Call(_G.UnitGUID, unit)) == guid then return true end
+    end
+    return false
+end
+
 -- PARTY_KILL attackerGUID, targetGUID
 function Track:OnPartyKill(attacker, target)
     attacker, target = U.Str(attacker), U.Str(target)
     if not attacker or not target or not target:find("^Player%-") then return end
-    if attacker ~= U.Str(U.Call(_G.UnitGUID, "player")) then return end
+    if attacker ~= U.Str(U.Call(_G.UnitGUID, "player")) then
+        -- a groupmate's killing blow: mine too if I was in on it
+        local key = guids[target]
+        if key and seen[key] and groupmate(attacker) then self:SharedKill(seen[key].name) end
+        return
+    end
     local key = guids[target]
     local name = key and seen[key] and seen[key].name
     if not name then

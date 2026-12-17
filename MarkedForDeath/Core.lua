@@ -33,7 +33,7 @@ function handlers.PLAYER_LOGIN()
         "CHAT_MSG_COMBAT_HONOR_GAIN", "CHAT_MSG_COMBAT_HOSTILE_DEATH", "PARTY_KILL", "CHAT_MSG_SYSTEM",
         "PLAYER_DEAD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PVP_MATCH_COMPLETE",
         "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED",
-        "CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON",
+        "CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE",
     }) do register(ev) end
     C_Timer.NewTicker(0.3, function() Track:Tick() end)
     -- the leaderboard: say hello once the friends list and guild have loaded,
@@ -42,6 +42,8 @@ function handlers.PLAYER_LOGIN()
     C_Timer.After(8, function() ns.Social:Hello() end)
     C_Timer.NewTicker(30, function() ns.Social:Tick() end)
     C_Timer.NewTicker(0.25, function() ns.Social:Pump() end)
+    C_Timer.NewTicker(0.5, function() ns.Announce:Pump() end)
+    ns.Announce:RosterChanged() -- after a /reload in a group
     -- the game's statistics are not there yet at login
     ns.Life:Read()
     C_Timer.After(10, function() ns.Life:Read() end)
@@ -70,7 +72,13 @@ function handlers.CHAT_MSG_COMBAT_HONOR_GAIN(text) Track:OnHonor(text) end
 function handlers.CHAT_MSG_COMBAT_HOSTILE_DEATH(text) Track:OnHostileDeath(text) end
 function handlers.PARTY_KILL(attacker, target) Track:OnPartyKill(attacker, target) end
 function handlers.CHAT_MSG_SYSTEM(text) Track:OnSystemMessage(text) end
-function handlers.CHAT_MSG_ADDON(...) ns.Social:OnMessage(...) end
+function handlers.CHAT_MSG_ADDON(...)
+    ns.Social:OnMessage(...)
+    ns.Announce:OnMessage(...)
+end
+function handlers.GROUP_ROSTER_UPDATE() ns.Announce:RosterChanged() end
+handlers.PARTY_MEMBERS_CHANGED = handlers.GROUP_ROSTER_UPDATE -- older clients' names for it
+handlers.RAID_ROSTER_UPDATE = handlers.GROUP_ROSTER_UPDATE
 function handlers.BN_CHAT_MSG_ADDON(...) ns.Social:OnBNMessage(...) end
 function handlers.PLAYER_LOGOUT() Data:Logout() end
 function handlers.PLAYER_DEAD() Track:OnPlayerDead() end
@@ -106,6 +114,7 @@ local function help()
     print("  /mfd history [name] - every kill and death, over time")
     print("  /mfd remove <name> - remove a player and their history")
     print("  /mfd test - show the alert and the target button")
+    print("  /mfd test posts - what the addon would post in guild and party chat (sent to nobody)")
     print("  /mfd test kill [2-6] | streak [3, 5, 7, 10] | first - a kill announcement: a multi kill, a kill streak, a first kill")
     print("  /mfd settings - sound, screen flash, chat lines, kill announcements")
     print("  /mfd sound - turn every sound the addon makes on or off")
@@ -144,6 +153,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "scan" then
         ns.Print("what I can see right now:")
         for _, l in ipairs(Track:Report()) do print("  " .. l) end
+        for _, l in ipairs(ns.Announce.Report()) do print("  " .. l) end
     elseif cmd == "gamestats" then
         ns.Print("the game's own statistics (Achievements, Statistics tab):")
         for _, l in ipairs(ns.Life:Report()) do print("  " .. l) end
@@ -166,6 +176,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         if what == "kill" then Alert:TestKill(tonumber(n))
         elseif what == "streak" then Alert:TestKill(1, tonumber(n) or 3)
         elseif what == "first" then Alert:TestKill(1, 1, true)
+        elseif what == "posts" or what == "post" then ns.Announce:Test()
         else Alert:Test() end
     elseif TOGGLES[cmd] then
         local s = Data:Settings()

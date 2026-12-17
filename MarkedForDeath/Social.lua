@@ -67,6 +67,7 @@ local function isMe(key)
     return key ~= nil and (key == U.Key(myName()) or key == U.Key(unitName()))
 end
 local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
+Social.MyName, Social.IsMe = myName, isMe
 
 -- For the first seconds after login the game does not know my guild's name,
 -- and that is just when the answers to my hello arrive. They are filed under

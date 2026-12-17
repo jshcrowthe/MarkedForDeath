@@ -16,6 +16,7 @@ Alert.lua
 Track.lua
 Match.lua
 Social.lua
+Announce.lua
 Verify.lua
 UI.lua
 History.lua
