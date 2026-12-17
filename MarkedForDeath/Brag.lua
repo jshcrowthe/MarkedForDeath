@@ -120,5 +120,5 @@ function Brag.Compose(e, ctx)
     if streak > 1 then parts[#parts + 1] = streak .. " kills in a row" end
     if ctx.total then parts[#parts + 1] = "lifetime kill #" .. ctx.total end
     local voice = VOICE[headline]
-    return headline, line, table.concat(parts, "   "), big or false, voice
+    return headline, line, table.concat(parts, "  \194\183  "), big or false, voice -- a middle dot between
 end
