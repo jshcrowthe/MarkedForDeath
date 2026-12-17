@@ -69,7 +69,9 @@ Drawn from demo data (the players and numbers are made up).
   whether they set off the alert; `x` removes a player.
 - **Kill announcements**: a world PvP kill gets a banner and a chat line with a headline
   (First Blood, Revenge, Score Settled, Hat Trick, Rampage ...), a line about the victim
-  and the score against them. `/mfd brag`
+  and the score against them. The score ends with your kill number: your Kills plus your
+  Crimes on the world PvP leaderboard, saying which of the two this kill added to, as in
+  "lifetime kill #226 (honorable #225)" or "(crime #2)". `/mfd brag`
   turns it off; `/mfd test kill` previews it.
   Kills within 12 seconds of each other are a Double / Triple / Quad / Penta Kill, and
   kill streaks without dying are a Killing Spree, Rampage and so on. An announcer says
@@ -84,6 +86,20 @@ Drawn from demo data (the players and numbers are made up).
   list, which reaches further than nameplates and needs no line of sight. `/mfd macro`
   makes an action bar macro for it. `/mfd scan` says
   what the addon can see right now.
+- **Chat posts** (set in the settings):
+  - *Guild chat*: a world PvP multi kill of 5 or more, posted once, when the kills stop chaining
+    (12 seconds after the last one), with the number it ended at: "Xeph got a PENTA KILL",
+    "Xeph got a MASSACRE: 7 kills".
+  - *Party or raid chat*: a line for each of your world PvP kills (not in battlegrounds or
+    dungeons), to the raid when you are in one: "Xeph killed Evermere Goldrune: DOUBLE KILL, 3 in
+    a row". Only the player who landed the killing blow posts it, so two of you in one fight do
+    not both say it. Auto (the default) posts only while someone else in the group runs the addon
+    too; the settings can make it Always or Never.
+    `/mfd scan` lists who in your group runs the addon and where your kills are posted.
+  - `/mfd test posts` shows the lines in your own chat window without sending them.
+- **Groups**: addons in the same group tell each other about kills. A groupmate's kill of an
+  enemy player you were near counts as yours too, also when the game gives no honor for it
+  (a low-level player), and so does the game's own record of a groupmate's killing blow.
 - **Kill on Sight** (`/mfd kos`, the box in the settings, the switch at the bottom of the compact tracker, or a key under Key Bindings >
   AddOns > Marked for Death; off by default): in world PvP, every living enemy player you
   can attack counts as marked while in sight. Each one gets the alert, under the title
@@ -175,7 +191,7 @@ Drawn from demo data (the players and numbers are made up).
   whenever a player is seen and shown in the list and its row tooltips.
 - **Settings** (the Settings button at the top of the window, or `/mfd settings`): turn off the
   alert sound, the kill sounds (announcer voice, fanfare, chime), the screen flash, the chat
-  line, the kill announcements or the compact tracker, each on its own, and choose the
+  line, the kill announcements, the guild and party chat posts or the compact tracker, each on its own, and choose the
   announcer voice (clicking one plays a line of it). Two buttons there
   preview the alert and a kill. `/mfd sound` turns every sound on or off at once.
 - `/mfd add <name>`, `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
