@@ -158,13 +158,14 @@ function Life:Read()
     c.hk, c.pkb, c.kb, c.t = got.hk or c.hk, got.kb or c.pkb, nil, time()
     for _, f in ipairs({ "whk", "bghk", "arhk", "pd", "bgd", "ard" }) do c[f] = got[f] or c[f] end
     st.chars[key] = c
-    -- How far the game's count is ahead of the kills recorded by the addon. A
-    -- kill announcement adds this to its own count instead of asking the game
-    -- again, because the game's statistic is updated a moment after the kill.
-    local hk = self:Totals()
-    -- It only ever grows: a kill the game has not counted yet, or never will
-    -- (a player too low to give honor), must not push the next number back.
-    if hk then st.before = math.max(st.before or 0, hk - st.kills) end
+    -- How far the game's count of world honorable kills (the leaderboard's
+    -- Kills) is ahead of the honorable kills the addon recorded in the world.
+    -- A kill announcement adds this to the addon's count instead of asking the
+    -- game again, because the game's statistic is updated a moment after the
+    -- kill. It only ever grows, so a kill the game has not counted yet does not
+    -- push the next number back.
+    local whk = self:Scoped("w")
+    if whk then st.wBefore = math.max(st.wBefore or 0, whk - Data:Score("w").rh) end
     ns.Debug("all-time kills read:", got.hk, got.kb)
 end
 
@@ -289,8 +290,11 @@ function Life:Report()
     return out
 end
 
--- the number of the latest kill, all time: recorded kills plus those from before
+-- The number of the latest kill in world PvP: the leaderboard's Kills (world
+-- honorable kills, the game's all-time count) plus its Crimes (dishonorable
+-- kills, which only the addon counts). Also returns each of the two.
 function Life:KillNumber()
-    local st = Data.db.stats
-    return st.kills + (st.before or 0)
+    local s = Data:Score("w")
+    local honorable = math.max(s.rh + (Data.db.stats.wBefore or 0), (self:Scoped("w")) or 0)
+    return honorable + s.dk, honorable, s.dk
 end

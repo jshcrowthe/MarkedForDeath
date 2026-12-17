@@ -147,6 +147,7 @@ local function log(e, kind, zone, via, when, revenge)
         r = revenge or nil, ml = Data.myLevel, w = Data.where, a = Data.allies, f = Data.foes, cb = Data.fight,
         b = Data.BuddyNames() }
     Data.rev = Data.rev + 1
+    Data.lastEvent = h[#h]
     while #e.log > LOG_MAX do table.remove(e.log, 1) end
 end
 
@@ -628,6 +629,7 @@ function Data:Score(scope)
         if o.key == "out" then s.o = o.k end
     end
     s.rk = s.k
+    s.rh = s.k - s.dk -- the honorable kills the addon recorded (for the kill number)
     if all and all > s.k then s.k = all end
     if scope == "b" then s.kb = s.k end
     if not allDeaths and scope == "w" and anywhere then allDeaths = math.max(0, anywhere - insideDeaths) end

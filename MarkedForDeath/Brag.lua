@@ -69,7 +69,9 @@ table.sort(Brag.VOICES)
 
 -- e: the victim's entry AFTER the kill was recorded. ctx:
 --   streak  kills in a row without dying        multi  kills in quick succession
---   total   lifetime kills
+--   total   lifetime kills: honorable kills plus crimes
+--   crime   this kill was a crime (of a player too low to give honor)
+--   honorable, crimes   how many of each, for which one this kill added to
 --   pick    pick(n) -> 1..n (math.random by default)
 --   allies, foes  the size of the fight (my side with me, theirs)
 -- Returns headline, line, score, big (worth a fanfare), and the voice line's
@@ -118,7 +120,15 @@ function Brag.Compose(e, ctx)
         parts[#parts + 1] = "with " .. table.concat(names, ", ")
     end
     if streak > 1 then parts[#parts + 1] = streak .. " kills in a row" end
-    if ctx.total then parts[#parts + 1] = "lifetime kill #" .. ctx.total end
+    if ctx.total then
+        local which = ""
+        if ctx.crime and ctx.crimes then
+            which = " (crime #" .. ctx.crimes .. ")"
+        elseif not ctx.crime and ctx.honorable then
+            which = " (honorable #" .. ctx.honorable .. ")"
+        end
+        parts[#parts + 1] = "lifetime kill #" .. ctx.total .. which
+    end
     local voice = VOICE[headline]
     return headline, line, table.concat(parts, "  \194\183  "), big or false, voice -- a middle dot between
 end

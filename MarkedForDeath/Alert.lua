@@ -554,7 +554,8 @@ function Alert:NewMatch() matchSeen = {} end
 function Alert:Kill(e, ctx)
     local s = Data:Settings()
     ctx = ctx or {}
-    ctx.total = ns.Life:KillNumber()
+    ctx.total, ctx.honorable, ctx.crimes = ns.Life:KillNumber()
+    ctx.crime = Data.lastEvent and Data.lastEvent.k == "k" and Data.Dishonorable(Data.lastEvent) or false
     local headline, line, score, big, voice = ns.Brag.Compose(e, ctx)
     showBanner({ headline, 1, 0.82, 0.1 }, e.name, e.class, line .. "\n" .. score, false)
     -- the announcer if there is a line for this; else a fanfare for the big ones, a chime otherwise
