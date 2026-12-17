@@ -44,7 +44,7 @@ function UnitExists(unit) return u(unit) ~= nil end
 function UnitIsPlayer(unit) return u(unit) and u(unit).player ~= false end
 function UnitIsUnit(a, b) return u(a) ~= nil and u(a) == u(b) end
 function UnitCanAttack(_, unit) return u(unit) and u(unit).enemy or false end
-function UnitName(unit) return u(unit) and u(unit).name end
+function UnitName(unit) return u(unit) and (u(unit).first or u(unit).name) end
 function GetUnitName(unit) return u(unit) and u(unit).name end
 function UnitClass(unit) return u(unit) and u(unit).class and "Rogue", u(unit) and u(unit).class end
 function UnitRace(unit) return u(unit) and u(unit).race end
@@ -58,7 +58,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Verify", "UI", "History", "Matchups", "Board", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -373,7 +373,7 @@ local B = ns.Brag
 local function first() return 1 end
 local function brag(e, streak, multi, isFirst) return B.Compose(e, { streak = streak, multi = multi, total = 10, first = isFirst, pick = first }) end
 local h, line, score, big, voice = brag({ name = "Vic Tim", kills = 1, deaths = 0 }, 1, 1, true)
-check("first kill", h .. "|" .. line .. "|" .. score, "FIRST BLOOD|Vic Tim has been introduced to the graveyard.|You 1 - 0 Vic Tim   lifetime kill #10")
+check("first kill", h .. "|" .. line .. "|" .. score, "FIRST BLOOD|Vic Tim has been introduced to the graveyard.|You 1 - 0 Vic Tim  \194\183  lifetime kill #10")
 check("first kill is not a fanfare", big, false)
 check("the first kill of a player has a voice line", voice, "first_blood")
 check("whenever in the session it comes", select(5, brag({ name = "V", kills = 1, deaths = 0 }, 1, 1)), "first_blood")
@@ -391,7 +391,7 @@ check("a double kill beats revenge", h .. "|" .. voice .. "|" .. tostring(big), 
 check("triple", (brag({ name = "V", kills = 1, deaths = 0 }, 3, 3)), "TRIPLE KILL")
 check("six in a row quickly", (brag({ name = "V", kills = 1, deaths = 0 }, 6, 6)), "MASSACRE")
 h, line, score = brag({ name = "V", kills = 12, deaths = 0 }, 2)
-check("farmed lines and streak in the score", line .. "|" .. score, "V is basically a daily quest now.|You 12 - 0 V   2 kills in a row   lifetime kill #10")
+check("farmed lines and streak in the score", line .. "|" .. score, "V is basically a daily quest now.|You 12 - 0 V  \194\183  2 kills in a row  \194\183  lifetime kill #10")
 for k = 1, 30 do for _, d in ipairs({ 0, 1, 5 }) do B.Compose({ name = "V", kills = k, deaths = d }, { streak = k }) end end -- every pool, random pick
 local banner = frames.MarkedForDeathBanner
 printed = {}
@@ -461,16 +461,6 @@ L:Read()
 local hk, kb, nchars = L:Totals()
 check("honorable kills read", hk, 1250)
 check("not loaded yet stays unknown", kb, nil)
-check("kill number continues from the game's count", L:KillNumber(), 1250)
-Data.db.stats.kills = Data.db.stats.kills + 1 -- a kill, before the game's statistic catches up
-check("the next kill is one more", L:KillNumber(), 1251)
-L:Read() -- the game's count is read again and has not moved: a gray kill never moves it
-check("a kill the game does not count still has its own number", L:KillNumber(), 1251)
-Data.db.stats.kills = Data.db.stats.kills + 1
-L:Read()
-check("and the one after it the next", L:KillNumber(), 1252)
-Data.db.stats.kills = Data.db.stats.kills - 1
-Data.db.stats.kills = Data.db.stats.kills - 1
 gameStats[1490], gameStats[1488] = "300", "10" -- mobs (1487) are never counted
 units.player = { name = "Alt Char", guid = "Player-1-ALT" }
 gameStats[588] = 50
@@ -519,6 +509,47 @@ local allw = Data:Score("w")
 check("board kills are the game's all-time count", allw.k, 2000)
 check("the addon's own count is kept beside it", allw.rk < 2000 and allw.rk >= 0, true)
 check("battleground kills are the game's killing blows there, not honorable kills", Data:Score("b").k, 310)
+-- the kill number: the leaderboard's world Kills plus its Crimes, saying which one a kill added to
+do
+    local h, st = Data.db.history, Data.db.stats
+    local n0, wb0, ml = #h, st.wBefore, Data.myLevel
+    local function score() local w = Data:Score("w"); return w.k + w.dk end
+    L:Read()
+    local total, honorable, crimes = L:KillNumber()
+    check("the same as the leaderboard: its kills plus crimes", total, score())
+    check("honorable is the leaderboard's kills", honorable, Data:Score("w").k)
+    check("world kills only, not battlegrounds too", honorable, 2000)
+    h[#h + 1] = { t = time() + 6000, k = "k", n = "Fresh Kill", w = "w", v = "blow", l = 50, ml = 50 }
+    Data.rev = Data.rev + 1
+    local t2, h2, c2 = L:KillNumber()
+    check("a kill before the game's count catches up is one more", t2, total + 1)
+    check("and honorable", h2, honorable + 1)
+    gameStats[381] = "2,001"
+    L:Read()
+    check("once the game has counted it, the same number", (L:KillNumber()), t2)
+    check("and the leaderboard agrees", score(), t2)
+    h[#h + 1] = { t = time() + 6001, k = "k", n = "Low Bie", w = "w", v = "blow", l = 12, ml = 50 }
+    Data.rev = Data.rev + 1
+    L:Read()
+    local t3, h3, c3 = L:KillNumber()
+    check("a crime adds one to the total", t3, t2 + 1)
+    check("a crime is not an honorable kill", h3, h2)
+    check("and is counted as a crime", c3, c2 + 1)
+    check("still the leaderboard's kills plus crimes", t3, score())
+    local _, _, line = B.Compose({ name = "Low", kills = 1, deaths = 0 }, { total = t3, honorable = h3, crimes = c3, crime = true, pick = first })
+    check("the banner says it was a crime", line:match("lifetime kill #" .. t3 .. " %(crime #" .. c3 .. "%)$") ~= nil, true)
+    _, _, line = B.Compose({ name = "Peer", kills = 1, deaths = 0 }, { total = t3, honorable = h3, crimes = c3, crime = false, pick = first })
+    check("the banner says it was honorable", line:match("lifetime kill #" .. t3 .. " %(honorable #" .. h3 .. "%)$") ~= nil, true)
+    Data.myLevel = 50
+    Data:RecordKill("Grey Lowbie", { level = 12, class = "MAGE" }, "Duskwood", "blow")
+    check("a recorded gray kill is a crime", Data.Dishonorable(Data.lastEvent), true)
+    Data:DeleteEvent(Data.lastEvent); Data:Remove("Grey Lowbie")
+    Data.myLevel = ml
+    while #h > n0 do table.remove(h) end
+    Data.rev = Data.rev + 1
+    gameStats[381], st.wBefore = "2,000", wb0
+    L:Read()
+end
 -- deaths to players seed the board too: world = all of them less battlegrounds and arenas
 check("no death count yet: the addon's own deaths", select(2, L:Scoped("w")), nil)
 -- only the total of deaths to players is known (no count for battlegrounds)
@@ -565,7 +596,6 @@ names[381] = "World Killing Blows" -- another statistic under that id is not tak
 for _, c in pairs(Data.db.stats.chars) do c.whk, c.bghk, c.arhk, c.pd, c.bgd = nil, nil, nil, nil, nil end
 GetStatistic, GetAchievementInfo = nil, nil
 check("without the game's count, the addon's own", Data:Score("w").k, Data:Score("w").rk)
-Data.db.stats.before = nil
 
 -- battlegrounds: killing blows only, moments as toasts, quiet alerts, a recap
 local M = ns.Match
@@ -1600,6 +1630,211 @@ do
     check("the builder: without it nothing", #U.BuildCycle({}, {}), 0)
     units.nameplate1, units.nameplate2, units.nameplate3, units.nameplate4, units.target = keep[1], keep[2], keep[3], keep[4], keep[5]
     PlaySound = function() end
+end
+
+-- chat posts and group talk (Announce)
+do
+    local An = ns.Announce
+    local set = Data:Settings()
+    check("guild on, party auto by default", tostring(set.guildPosts) .. " " .. tostring(set.partyPosts), "true auto")
+    local lines = {}
+    SendChatMessage = function(text, kind) lines[#lines + 1] = kind .. ": " .. text end
+    local function pumpFor(sec) for _ = 1, sec * 2 do now = now + 0.5; An:Pump() end end
+    check("party: a first kill", An.PartyLine({ name = "Vic Tim", kills = 1, deaths = 0 }, 1, 1), "[Marked for Death] Me Myself killed Vic Tim: FIRST BLOOD")
+    check("party: a double kill in a streak", An.PartyLine({ name = "Vic Tim", kills = 4, deaths = 0 }, 3, 2), "[Marked for Death] Me Myself killed Vic Tim: DOUBLE KILL, 3 in a row")
+    check("party: a plain kill", An.PartyLine({ name = "Vic Tim", kills = 4, deaths = 0 }, 1, 1), "[Marked for Death] Me Myself killed Vic Tim")
+    check("guild: a penta kill", An.GuildLine(5), "[Marked for Death] Me Myself got a PENTA KILL")
+    check("guild: more", An.GuildLine(7), "[Marked for Death] Me Myself got a MASSACRE: 7 kills")
+    check("guild: nothing smaller", An.GuildLine(4), nil)
+
+    -- a party of two: Pal Buddy, who does not run the addon (yet)
+    local pal = { name = "Pal Buddy", guid = "Player-1-PAL1", enemy = false }
+    units.party1 = pal
+    function IsInGroup() return true end
+    for i = 1, 40 do units["nameplate" .. i] = nil end
+    for k = #sent, 1, -1 do sent[k] = nil end
+    An:RosterChanged()
+    pumpFor(1)
+    check("a hello to the party", sent[#sent] and (sent[#sent].how .. " " .. sent[#sent].text), "PARTY G1;q=1;i=" .. An.MARK)
+    -- the game sends my own messages back, under my "First Last" name
+    Data.db.myNames["Me Myself"] = "Me Myself Junior"
+    An:OnMessage("MFD", "G1;q=1;i=" .. An.MARK, "PARTY", "Me Myself Junior-Test Realm")
+    An:OnMessage("MFD", "G1;i=" .. An.MARK, "PARTY", "Me Myself Junior")
+    check("my own messages do not count as a groupmate with the addon", An.OthersHaveAddon(), false)
+    An:OnMessage("MFD", "G1;i=000000", "PARTY", "Me Myself Junior")
+    check("nor my name without the mark", An.OthersHaveAddon(), false)
+    Data.db.myNames["Me Myself"] = nil
+    check("Pal does not have the addon", An.OthersHaveAddon(), false)
+
+    Track.streak, Track.multi, Track.multiAt = 0, 0, nil
+    local function enemy(i, name) units["nameplate" .. i] = { name = name, class = "MAGE", enemy = true, guid = "Player-1-E" .. i }; Track:Tick() end
+    local function slay(list, honorOnly)
+        for i, n in ipairs(list) do
+            enemy(i, n)
+            if honorOnly then Track:OnHonor(n .. " dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+            else Track:OnHonor(n .. " dies, honorable kill Rank: Scout (Estimated Honor Points: 12)"); Track:OnHostileDeath("You have slain " .. n .. "!") end
+            now = now + 1
+        end
+    end
+    local function partyLines() local n = {} for _, l in ipairs(lines) do if l:find("^PARTY") then n[#n + 1] = l end end return n end
+    slay({ "Foe One", "Foe Two" })
+    check("each kill told to the group", sent[#sent].text, "G1;k=Foe Two;i=" .. An.MARK)
+    pumpFor(5)
+    check("auto, nobody else has the addon: nothing in party chat", #partyLines(), 0)
+
+    -- Pal gets the addon: now every kill of mine goes to party chat
+    An:OnMessage("MFD", "G1", "PARTY", "Pal Buddy")
+    check("Pal runs the addon", An.OthersHaveAddon(), true)
+    for k = #sent, 1, -1 do sent[k] = nil end
+    An:OnMessage("MFD", "G1;q=1", "PARTY", "Pal Buddy")
+    check("a hello is answered", sent[1] and sent[1].text, "G1;i=" .. An.MARK)
+    lines = {}
+    now = now + 60
+    Track.streak, Track.multi, Track.multiAt = 0, 0, nil
+    slay({ "Foe Three", "Foe Four", "Foe Five" })
+    pumpFor(6)
+    check("a line per kill, in order", table.concat(partyLines(), "\n"), table.concat({
+        "PARTY: [Marked for Death] Me Myself killed Foe Three: FIRST BLOOD",
+        "PARTY: [Marked for Death] Me Myself killed Foe Four: DOUBLE KILL, 2 in a row",
+        "PARTY: [Marked for Death] Me Myself killed Foe Five: TRIPLE KILL, 3 in a row" }, "\n"))
+    -- someone else's blow: not mine to post
+    lines = {}
+    now = now + 60
+    slay({ "Foe Six", "Foe Seven" }, true)
+    pumpFor(5)
+    check("honor kills (not my blows) are not posted", #partyLines(), 0)
+    -- Never
+    set.partyPosts = "off"
+    lines = {}
+    now = now + 60
+    slay({ "Foe Eight" })
+    pumpFor(5)
+    check("never: nothing", #partyLines(), 0)
+    -- Always, also with nobody else running the addon
+    set.partyPosts = "on"
+    An:RosterChanged() -- (a new group: who has the addon is asked again)
+    units.party1 = { name = "New Pal", guid = "Player-1-PAL2", enemy = false }
+    An:RosterChanged()
+    check("New Pal has not said so", An.OthersHaveAddon(), false)
+    lines = {}
+    now = now + 60
+    slay({ "Foe Nine" })
+    pumpFor(5)
+    check("always: posted", #partyLines(), 1)
+    -- names: the sender is "First Last"; the game may give the member as either
+    set.partyPosts = "auto"
+    units.party1 = { name = "Long Name", first = "Long", guid = "Player-1-L" }
+    An:RosterChanged()
+    An:OnMessage("MFD", "G1", "PARTY", "Long Name-Test Realm")
+    check("found by the full name", An.OthersHaveAddon(), true)
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("scan")
+    check("/mfd scan names who runs the addon", said("running the addon: Long Name."), true)
+    check("and where kills go", said("Your kills are posted to party chat."), true)
+    units.party1 = { name = "Short", guid = "Player-1-S" } -- only the first name, from every API
+    An:RosterChanged()
+    An:OnMessage("MFD", "G1", "PARTY", "Short Lastname")
+    check("found by the first name", An.OthersHaveAddon(), true)
+    units.party1 = { name = "Other One", guid = "Player-1-O" }
+    An:RosterChanged()
+    check("someone who left is forgotten", An.OthersHaveAddon(), false)
+    -- no group talk in a battleground
+    for k = #sent, 1, -1 do sent[k] = nil end
+    function IsInInstance() return true, "pvp" end
+    An:RosterChanged()
+    pumpFor(6)
+    check("no hello in a battleground", #sent, 0)
+    IsInInstance = nil
+    -- a raid where Raid Pal runs the addon: to raid chat
+    set.partyPosts = "auto"
+    units.party1 = nil
+    units.raid1, units.raid2 = me, { name = "Raid Pal", guid = "Player-1-RAID", enemy = false }
+    function IsInRaid() return true end
+    An:RosterChanged()
+    An:OnMessage("MFD", "G1", "RAID", "Raid Pal")
+    lines = {}
+    now = now + 60
+    Track.streak, Track.multi, Track.multiAt = 0, 0, nil
+    slay({ "Raid Foe" })
+    pumpFor(5)
+    check("a raid with the addon twice: to raid chat", lines[1], "RAID: [Marked for Death] Me Myself killed Raid Foe: FIRST BLOOD")
+    -- not in a battleground
+    function IsInInstance() return true, "pvp" end
+    lines = {}
+    now = now + 60
+    slay({ "Bg Foe" })
+    pumpFor(5)
+    check("not in a battleground", #lines, 0)
+    IsInInstance, IsInRaid, units.raid1, units.raid2 = nil, nil, nil, nil
+    units.party1 = pal
+    An:RosterChanged()
+    An:OnMessage("MFD", "G1", "PARTY", "Pal Buddy")
+
+    -- Pal's kill of someone I was fighting: mine too (no honor for a low level)
+    for k = #sent, 1, -1 do sent[k] = nil end
+    enemy(5, "Low Level")
+    An:OnMessage("MFD", "G1;k=Low Level", "PARTY", "Pal Buddy")
+    check("a groupmate's kill near me counts", Data:Get("Low Level") and Data:Get("Low Level").kills, 1)
+    check("counted, not as my blow", Track.LastVia("low level"), "group")
+    check("and not told back to the group", #sent, 0)
+    An:OnMessage("MFD", "G1;k=Far Off", "PARTY", "Pal Buddy")
+    check("someone I never saw does not count", Data:Get("Far Off"), nil)
+    An:OnMessage("MFD", "G1;k=Low Level", "GUILD", "Guild Mate")
+    check("only from the group channel", Data:Get("Low Level").kills, 1)
+    -- the game's own PARTY_KILL with Pal as the killer
+    now = now + 60
+    enemy(6, "Gray One")
+    Track:OnPartyKill("Player-1-PAL1", "Player-1-E6")
+    check("PARTY_KILL by a groupmate on a player I was near counts", Data:Get("Gray One") and Data:Get("Gray One").kills, 1)
+    now = now + 60
+    Track:OnPartyKill("Player-1-STRANGER", "Player-1-E6")
+    check("not by someone outside the group", Data:Get("Gray One").kills, 1)
+
+    -- guild: one line, the number the multi kill ended at
+    lines = {}
+    now = now + 60
+    Track.streak, Track.multi, Track.multiAt = 0, 0, nil
+    local function guildLines() local n = {} for _, l in ipairs(lines) do if l:find("^GUILD") then n[#n + 1] = l end end return n end
+    for i = 1, 7 do
+        enemy(1 + i % 3, "Run Kill" .. i)
+        Track:OnHostileDeath("You have slain Run Kill" .. i .. "!")
+        now = now + 2
+        An:Pump()
+    end
+    check("nothing to the guild while the kills chain", #guildLines(), 0)
+    pumpFor(15)
+    check("once they stop: the number it ended at", table.concat(guildLines(), "\n"), "GUILD: [Marked for Death] Me Myself got a MASSACRE: 7 kills")
+    -- four is not enough
+    lines = {}
+    now = now + 60
+    Track.multi, Track.multiAt = 0, nil
+    for i = 1, 4 do
+        enemy(1 + i % 3, "Four Kill" .. i)
+        Track:OnHostileDeath("You have slain Four Kill" .. i .. "!")
+        now = now + 2
+    end
+    pumpFor(15)
+    check("a quad kill is not posted to the guild", #guildLines(), 0)
+    set.guildPosts = false
+    lines = {}
+    now = now + 60
+    Track.multi, Track.multiAt = 0, nil
+    for i = 1, 5 do
+        enemy(1 + i % 3, "Off Kill" .. i)
+        Track:OnHostileDeath("You have slain Off Kill" .. i .. "!")
+        now = now + 2
+    end
+    pumpFor(15)
+    check("guild posts off: nothing", #guildLines(), 0)
+    set.guildPosts = true
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("test posts")
+    check("/mfd test posts shows the lines", said("guild: [Marked for Death]"), true)
+
+    for i = 1, 40 do units["nameplate" .. i] = nil end
+    units.party1, IsInGroup, SendChatMessage = nil, nil, nil
+    An:RosterChanged()
+    Track.streak, Track.multi, Track.multiAt = 0, 0, nil
 end
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
