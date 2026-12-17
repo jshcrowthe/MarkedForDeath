@@ -748,7 +748,7 @@ now = now + 40
 Track:Tick(); Track:Tick()
 check("seen through a party member's target", said("Far Away|r is nearby"), true)
 units.party2target, IsInGroup = nil, nil
-check("compact says what is in sight", select(4, ns.Compact.Lines(time())):find("no enemy players in sight", 1, true) ~= nil, true)
+check("compact: three lines, no scanner line", select("#", ns.Compact.Lines(time())), 3)
 
 -- the size of the fight: a 1v3, with and without a friend
 for k in pairs(units) do if k:find("^nameplate") then units[k] = nil end end
@@ -1531,6 +1531,76 @@ Data:Settings().sound, Data:Settings().killSound = nil, nil
 Data:Init()
 check("both on by default", tostring(Data:Settings().sound) .. tostring(Data:Settings().killSound), "truetrue")
 PlaySound, PlaySoundFile = function() end, nil
+
+-- Kill on Sight: in world PvP every enemy player I can attack counts as marked
+do
+    local set = Data:Settings()
+    local keep = { units.nameplate1, units.nameplate2, units.nameplate3, units.nameplate4, units.target }
+    for i = 1, 40 do units["nameplate" .. i] = nil end
+    units.target = nil
+    set.sound, set.chat = true, true
+    local rang = 0
+    PlaySound = function() rang = rang + 1 end
+    local function title() return frames.MarkedForDeathBanner.title.text end
+    now = now + 100
+    units.nameplate1 = { name = "Total Stranger", class = "MAGE", className = "Mage", level = 41, race = "Troll", guild = "Red Team", enemy = true }
+    printed = {}
+    Track:Tick()
+    check("kos off: a stranger does not alert", said("is nearby"), false)
+    SlashCmdList.MARKEDFORDEATH("kos")
+    check("/mfd kos turns it on", set.kos, true)
+    check("and says so", said("Kill on Sight on"), true)
+    printed = {}
+    Track:Tick()
+    check("kos on: the stranger alerts, with what the game shows of them", said("Total Stranger|r is nearby! Level 41 Troll"), true)
+    check("their guild too", said("<Red Team>"), true)
+    check("under its own title", title(), "KILL ON SIGHT")
+    check("with the alert sound", rang, 1)
+    check("nothing is added to the list", Data:Get("total stranger"), nil)
+    check("the button names them", btn.text.text, "Total Stranger")
+    check("and targets them, then the nearest enemy player",
+        btn.attrs.macrotext:find("/targetexact Total Stranger\n", 1, true) ~= nil and btn.attrs.macrotext:find("\n/targetenemyplayer [noexists]\n/targetlasttarget [noexists]", 1, true) ~= nil, true)
+    printed = {}
+    units.nameplate2 = { name = "Second One", class = "ROGUE", enemy = true }
+    Track:Tick()
+    check("a second enemy right behind alerts", said("Second One|r is nearby"), true)
+    check("without a second sound", rang, 1)
+    check("no repeat while they stay", (function() printed = {}; Track:Tick(); return said("is nearby") end)(), false)
+    units.nameplate3 = { name = "Dead One", class = "ROGUE", enemy = true, dead = true }
+    units.nameplate4 = { name = "Safe One", class = "ROGUE", enemy = false }
+    UnitIsEnemy = function(_, unit) return units[unit] and units[unit].name == "Safe One" end
+    printed = {}
+    Track:Tick()
+    check("not the dead, nor those I cannot attack", said("is nearby"), false)
+    UnitIsEnemy = nil
+    units.nameplate3, units.nameplate4 = nil, nil
+    function IsInInstance() return true, "pvp" end
+    now = now + 100
+    printed = {}
+    Track:Tick()
+    check("not in a battleground", said("is nearby"), false)
+    IsInInstance = nil
+    for i = 1, 4 do units["nameplate" .. i] = nil end
+    now = now + 100
+    Track:Tick()
+    check("nobody in sight: the key still finds the nearest enemy player", btn.attrs["macro-" .. btn.attrs.steps]:find("/targetenemyplayer", 1, true) ~= nil, true)
+    MarkedForDeath_ToggleKoS()
+    check("the key binding turns it off", set.kos, false)
+    ns.Compact:Show(true)
+    local sw = frames.MarkedForDeathCompactKoS
+    check("the tracker's switch says off", sw.label.text:find("off", 1, true) ~= nil, true)
+    sw.scripts.OnClick(sw)
+    check("a click on it turns Kill on Sight on", set.kos and sw.label.text:find("ON", 1, true) ~= nil, true)
+    SlashCmdList.MARKEDFORDEATH("kos")
+    check("/mfd kos moves the switch back", not set.kos and sw.label.text:find("off", 1, true) ~= nil, true)
+    ns.Compact:Show(false)
+    Track:Tick()
+    check("off: the macros are as before", (btn.attrs.macrotext or ""):find("targetenemyplayer", 1, true), nil)
+    check("the builder: nobody at all is one press for the nearest", U.BuildCycle({}, {}, false, nil, true)[1], "/cleartarget\n/targetenemyplayer\n/targetlasttarget [noexists]")
+    check("the builder: without it nothing", #U.BuildCycle({}, {}), 0)
+    units.nameplate1, units.nameplate2, units.nameplate3, units.nameplate4, units.target = keep[1], keep[2], keep[3], keep[4], keep[5]
+    PlaySound = function() end
+end
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
