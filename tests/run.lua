@@ -58,7 +58,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -2086,6 +2086,158 @@ end
 
     for i = 9, 10 do units["nameplate" .. i] = nil end
     SendChatMessage = nil
+    Data.db.wanted = {}
+end)()
+
+-- kill on sight on a whole enemy guild, and the Guilds view
+;(function()
+    local Bo, Gu, DAY = ns.Bounty, ns.Guilds, 86400
+    local badge = frames.MarkedForDeathTargetBadge
+    local function guildMsg(by, guild, t, extra)
+        return ("W1;n=%s;k=g;by=%s;t=%d;e=%d;u=%d%s;i=other"):format(guild, by, t, t + 7 * DAY, t, extra or "")
+    end
+    local function stored(guild)
+        for _, x in pairs(Data.db.wanted) do if x.k == "g" and x.n == guild then return x end end
+    end
+    Data.db.wanted = {}
+    me.guild, me.faction = "Good Guys", "Alliance"
+    function IsInGuild() return true end
+    pump(); pump()
+    sent, printed = {}, {}
+
+    -- putting one up: the guild of the faction I fight
+    local w = Gu.Put("Bad Guys")
+    check("a guild goes on kill on sight", w and w.k .. "|" .. w.n, "g|Bad Guys")
+    check("as the enemy faction's guild", w.fa, "Horde")
+    pump()
+    check("its faction goes out with it", sent[1] and sent[1].text:find(";fa=Horde;", 1, true) ~= nil, true)
+    check("and reads back", Bo.Decode(sent[1].text).fa, "Horde")
+    check("a faction that is not one is dropped", Bo.Decode(guildMsg("X Y", "Z", time(), ";fa=Pirates")).fa, nil)
+    check("not on my own guild", select(2, Gu.Put("good guys")), "Not on your own guild.")
+
+    -- nothing typed: my target's guild, an enemy's only
+    units.target = { name = "Guild Mate", guild = "Good Guys", faction = "Alliance", enemy = false }
+    check("a friendly target is refused, not called guildless", select(2, Gu.Put("")), "Target an enemy player, or type the guild's name.")
+    units.target = { name = "Lone Wolf", faction = "Horde", enemy = true }
+    check("an enemy in no guild", select(2, Gu.Put("")), "Lone Wolf is not in a guild.")
+    units.target = { name = "Red Shirt", guild = "Red Team", faction = "Horde", enemy = true }
+    check("an enemy's guild", Gu.Put("") and stored("Red Team") ~= nil, true)
+
+    -- who it makes wanted: members of that guild, of that faction
+    check("a member is wanted", Bo:Wanted("anyone", "Bad Guys", "Horde") == w, true)
+    check("any case", Bo:Wanted("anyone", "bad guys", "Horde") == w, true)
+    check("the other faction's guild of that name is not", Bo:Wanted("anyone", "Bad Guys", "Alliance"), nil)
+    check("faction unknown: still wanted", Bo:Wanted("anyone", "Bad Guys") == w, true)
+    check("no guild: not wanted", Bo:Wanted("anyone", false, "Horde"), nil)
+
+    -- the target badge: only on an enemy
+    units.target = { name = "Bad Apple", guild = "Bad Guys", faction = "Horde", enemy = true }
+    Alert:TargetChanged()
+    check("an enemy member's badge", badge.shown and badge.text.text, "|cffff4040KILL ON SIGHT|r   guild <Bad Guys> by you")
+    units.target = { name = "Same Name", guild = "Bad Guys", faction = "Horde", enemy = false }
+    Alert:TargetChanged()
+    check("a friendly player in a guild of that name: no badge", badge.shown, false)
+    units.target = nil
+    Alert:TargetChanged()
+
+    -- from others: kill on sight on my own guild is not taken in
+    Bo:OnMessage("MFD", guildMsg("Dara Quill", "Good Guys", time()), "GUILD", "Dara Quill")
+    Bo:OnMessage("MFD", guildMsg("Pal One", "good guys", time()), "WHISPER", "Pal One")
+    check("my own guild, from the guild or a friend: dropped", stored("Good Guys") == nil and stored("good guys") == nil, true)
+    check("my own guild is never wanted", Bo:OnGuild("Good Guys"), nil)
+    -- an older version's entry carries no faction: either faction's guild of that name
+    Bo:OnMessage("MFD", guildMsg("Dara Quill", "Old Crew", time()), "GUILD", "Dara Quill")
+    check("an entry without a faction counts for both", Bo:OnGuild("Old Crew", "Horde") ~= nil and Bo:OnGuild("Old Crew", "Alliance") ~= nil, true)
+
+    -- someone else's newer one on my guild's target: mine still comes first, to take down
+    now = now + 60
+    Bo:OnMessage("MFD", guildMsg("Juno Hale", "Bad Guys", time(), ";fa=Horde"), "GUILD", "Juno Hale")
+    check("theirs is kept beside mine", (function() local n = 0 for _, x in pairs(Data.db.wanted) do if x.n == "Bad Guys" then n = n + 1 end end return n end)(), 2)
+    local cells = Gu.Cells({ name = "Bad Guys", faction = "Horde", count = 1, killedMe = 1, iKilled = 0, last = time(), members = {} })
+    check("the Guilds row shows mine", cells.entry == w and cells.kos:sub(1, 6), "By you")
+    check("with its Take down", cells.action, "Take down")
+    check("a guild with nothing up: the button puts one up", Gu.Cells({ name = "Calm Folk", count = 1, killedMe = 0, iKilled = 1, last = time(), members = {} }).action, "Kill on sight")
+
+    -- in sight: a member alerts; once they leave the guild, they do not
+    printed = {}
+    units.nameplate12 = { name = "Grunt Member", class = "WARRIOR", level = 60, guild = "Bad Guys", faction = "Horde", enemy = true, guid = "Player-1-GRUN" }
+    Track:OnPlateAdded("nameplate12")
+    check("a member in sight alerts", said("Grunt Member|r is nearby!"), true)
+    Data:RecordKill("Grunt Member", { guild = "Bad Guys", faction = "Horde" }, "Duskwood", "blow")
+    units.nameplate12.guild = nil
+    now = now + 120
+    Alert:Forget("grunt member")
+    printed = {}
+    Track:OnPlateAdded("nameplate12")
+    check("left the guild: no longer wanted", said("Grunt Member|r is nearby!"), false)
+    check("their entry no longer has the guild", Data:Get("grunt member").guild, false)
+    local function filed()
+        for _, g in ipairs(Data:Guilds()) do if g.key == "bad guys" then return g.iKilled end end
+        return 0
+    end
+    local before = filed()
+    Data:RecordKill("Grunt Member", nil, "Duskwood", "blow")
+    check("a kill after they left is not filed under the guild", filed(), before)
+
+    -- the view and the commands
+    ns.UI:ShowGuilds()
+    check("the Guilds view opens", frames.MarkedForDeathFrame.shown, true)
+    SlashCmdList.MARKEDFORDEATH("kosguild Blue Crew")
+    check("/mfd kosguild <guild> puts one up", stored("Blue Crew") ~= nil, true)
+    check("taken down by its owner", Bo:Remove(w.id) and Bo:OnGuild("Bad Guys", "Horde") ~= w, true)
+
+    -- never on my own faction: players or guilds, put up by me or arriving from others
+    units.target = { name = "Ally Annie", guild = "Shiny Shields", faction = "Alliance", enemy = false }
+    check("not a player of my faction", select(2, Bo:Place("Ally Annie", "k")), "Kill on sight can't be set for members of your own faction.")
+    check("nor a bounty on them", select(2, Bo:Place("Ally Annie", "b", "5g")), "Bounties can't be set for members of your own faction.")
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("bounty")
+    check("/mfd bounty on a friendly target is refused", said("Bounties can't be set for members of your own faction.") and #Bo:On("ally annie"), 0)
+    check("a friend is of my faction", select(2, Bo:Place("Pal One", "k")), "Kill on sight can't be set for members of your own faction.")
+    check("not on my watch list either", select(2, Bo:Place("Ally Annie", "w")), "Watching can't be set for members of your own faction.")
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("add Ally Annie")
+    check("/mfd add on one of my faction is refused", said("Watching can't be set for members of your own faction.") and #Bo:On("ally annie"), 0)
+    check("not a guild of my faction", select(2, Gu.Put("Shiny Shields")), "Kill on sight can't be set for guilds from your own faction.")
+    check("an enemy recorded as Horde is fine", Bo:Place("Gank Er", "k") ~= nil, true)
+    check("someone not known is fine", Bo:Place("Never Seen", "k") ~= nil, true)
+    Data.db.players["twin horde"] = { name = "Twin Horde", guild = "Twin Name", faction = "Horde", kills = 1, deaths = 0, log = {} }
+    units.mouseover = { name = "Twin Ally", guild = "Twin Name", faction = "Alliance", enemy = false }
+    check("a guild name on both sides: the enemy's can go up", Gu.Put("Twin Name") ~= nil, true)
+    units.mouseover = nil
+    Data.db.players["twin horde"] = nil
+    -- from others
+    Bo:OnMessage("MFD", ("W1;n=Ally Annie;k=k;by=Dara Quill;t=%d;e=%d;u=%d;i=other"):format(time(), time() + DAY, time()), "GUILD", "Dara Quill")
+    check("their kill on sight on a player of my faction: dropped", (function() for _, x in ipairs(Bo:On("ally annie")) do if x.k == "k" then return false end end return true end)(), true)
+    Bo:OnMessage("MFD", guildMsg("Dara Quill", "Some Allies", time(), ";fa=Alliance"), "GUILD", "Dara Quill")
+    check("their kill on sight on a guild of my faction: dropped", stored("Some Allies"), nil)
+    -- kept from before this rule: no badge for their kill on sight on a friendly target, though my old watch still shows
+    Data.db.wanted["me myself>ally annie"] = { id = "me myself>ally annie", n = "Ally Annie", k = "w", by = "Me Myself", t = time(), e = time() + 3650 * DAY, u = time(), via = "me" }
+    Data.db.wanted["old>ally annie"] = { id = "old>ally annie", n = "Ally Annie", k = "k", by = "Old Timer", t = time(), e = time() + DAY, u = time(), via = "g" }
+    Alert:TargetChanged()
+    check("a friendly target shows my watch, not their kill on sight", badge.shown and badge.text.text, "|cffff4040MARKED|r   on your watch list")
+    units.target = nil
+    Alert:TargetChanged()
+
+    -- the same from the Horde side
+    me.faction = "Horde"
+    units.target = { name = "Horde Hal", guild = "Blood Pact", faction = "Horde", enemy = false }
+    check("Horde: not a Horde player", select(2, Bo:Place("Horde Hal", "k")), "Kill on sight can't be set for members of your own faction.")
+    check("Horde: no bounty on one either", select(2, Bo:Place("Horde Hal", "b")), "Bounties can't be set for members of your own faction.")
+    check("Horde: not a Horde guild", select(2, Gu.Put("Blood Pact")), "Kill on sight can't be set for guilds from your own faction.")
+    units.target = { name = "Ali Enemy", guild = "Light Brigade", faction = "Alliance", enemy = true }
+    check("Horde: an Alliance player is fine", Bo:Place("Ali Enemy", "k") ~= nil, true)
+    local ag = Gu.Put("")
+    check("Horde: an Alliance guild is fine, kept as Alliance", ag and ag.fa, "Alliance")
+    check("Horde: it matches Alliance members only", Bo:OnGuild("Light Brigade", "Alliance") == ag and Bo:OnGuild("Light Brigade", "Horde") == nil, true)
+    Bo:OnMessage("MFD", guildMsg("Dara Quill", "Horde Pals", time(), ";fa=Horde"), "GUILD", "Dara Quill")
+    check("Horde: their kill on sight on a Horde guild is dropped", stored("Horde Pals"), nil)
+    units.target = nil
+    me.faction = "Alliance"
+
+    units.nameplate12 = nil
+    me.guild, me.faction = nil, nil
+    IsInGuild = nil
     Data.db.wanted = {}
 end)()
 
