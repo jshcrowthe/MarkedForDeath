@@ -385,7 +385,7 @@ function Alert:Sighted(key, rec, now, kos, want)
     near[key] = { t = now, since = (not fresh and st.since) or now, name = rec.name, class = rec.class }
     if fresh then
         if want then
-            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT" })[want.k])
+            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT", g = "KILL ON SIGHT" })[want.k])
         elseif kos then
             local quiet = now - kosLoud < KOS_QUIET
             if not quiet then kosLoud = now end
@@ -639,6 +639,9 @@ end
 -- The tag's text for a player a friend or guild member wants dead
 function Alert.WantedBadge(w)
     if w.k == "w" then return "|cffff4040MARKED|r   on your watch list" end
+    if w.k == "g" then
+        return ("|cffff4040KILL ON SIGHT|r   guild <%s> by %s"):format(w.n, ns.Bounty.Mine(w) and "you" or w.by)
+    end
     local head = w.k == "b" and "|cffffd11aBOUNTY|r" or "|cffff4040KILL ON SIGHT|r"
     local by = ns.Bounty.Mine(w) and "you" or w.by
     return head .. "   " .. (w.r and (w.r .. " from " .. by) or ("by " .. by))
@@ -658,7 +661,16 @@ function Alert:TargetChanged()
     if GetTime() < testUntil then return end
     local info = ns.Track:Describe("target")
     local e = info and Data:Get(info.name)
-    local want = info and ns.Bounty:Wanted(U.Key(info.name))
+    -- their guild counts only on an enemy: a friendly player can share an enemy guild's name
+    local enemy = info and ns.Track:IsEnemyPlayer("target")
+    local want = info and ns.Bounty:Wanted(U.Key(info.name), enemy and info.guild or nil, info.faction)
+    -- not an enemy: a bounty or kill on sight does not apply (my own watch still does)
+    if want and want.k ~= "w" and not enemy then
+        want = nil
+        for _, x in ipairs(ns.Bounty:On(U.Key(info.name))) do
+            if x.k == "w" then want = x break end
+        end
+    end
     if want and not (e and Data:IsMarked(e.name)) then
         showBadge(Alert.WantedBadge(want), true, info.name)
         return

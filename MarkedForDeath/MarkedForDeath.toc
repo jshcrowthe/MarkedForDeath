@@ -24,6 +24,7 @@ Matchups.lua
 Board.lua
 Bounty.lua
 Watch.lua
+Guilds.lua
 Settings.lua
 Compact.lua
 Core.lua

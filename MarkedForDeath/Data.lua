@@ -143,9 +143,10 @@ function Data.Describe(e)
 end
 
 local function log(e, kind, zone, via, when, revenge)
-    e.log[#e.log + 1] = { t = when, k = kind, z = zone, via = via }
+    -- g: their guild at the time (as far as the game showed it)
+    e.log[#e.log + 1] = { t = when, k = kind, z = zone, via = via, g = e.guild }
     local h = Data.db.history
-    h[#h + 1] = { t = when, k = kind, n = e.name, c = e.class, l = e.level, rc = e.race, z = zone, v = via,
+    h[#h + 1] = { t = when, k = kind, n = e.name, c = e.class, l = e.level, rc = e.race, g = e.guild, z = zone, v = via,
         r = revenge or nil, ml = Data.myLevel, w = Data.where, a = Data.allies, f = Data.foes, cb = Data.fight,
         b = Data.BuddyNames() }
     Data.rev = Data.rev + 1
@@ -220,6 +221,43 @@ function Data:RecordKill(name, info, zone, via)
     e.lastKill, e.killZone = now, zone
     log(e, "k", zone, via, now, revenge)
     return e
+end
+
+-- The enemy guilds of the players who killed me or I killed, from the history
+-- (an old entry without its guild takes the player's latest). Each:
+-- { name, key, killedMe, iKilled, members = { [name] = fights }, count (members),
+--   last = time of the latest fight, faction }. Most fights first.
+function Data:Guilds()
+    local by, out = {}, {}
+    for _, h in ipairs(self.db.history) do
+        if (h.k == "k" or h.k == "d") and h.n and h.n ~= "(unknown)" then
+            local e = self.db.players[U.Key(h.n)]
+            -- false: in no guild at the time; nil: an old entry, which takes the player's latest
+            local guild = h.g
+            if guild == nil then guild = e and e.guild end
+            local key = U.Key(guild)
+            if key then
+                local g = by[key]
+                if not g then
+                    g = { name = guild, key = key, killedMe = 0, iKilled = 0, members = {}, count = 0, last = 0 }
+                    by[key] = g
+                    out[#out + 1] = g
+                end
+                if h.t >= g.last then g.last, g.name = h.t, guild end
+                if h.k == "d" then g.killedMe = g.killedMe + 1 else g.iKilled = g.iKilled + 1 end
+                if not g.members[h.n] then g.count = g.count + 1 end
+                g.members[h.n] = (g.members[h.n] or 0) + 1
+                g.faction = g.faction or (e and e.faction)
+            end
+        end
+    end
+    table.sort(out, function(a, b)
+        local fa, fb = a.killedMe + a.iKilled, b.killedMe + b.iKilled
+        if fa ~= fb then return fa > fb end
+        if a.last ~= b.last then return a.last > b.last end
+        return a.key < b.key
+    end)
+    return out
 end
 
 -- a known player was seen: keep their details fresh

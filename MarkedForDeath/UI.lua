@@ -15,7 +15,7 @@ local SUB = 220                -- the second row: a group's views switch here, t
 -- between them in the second row, and the window comes back to the one last
 -- shown in each group.
 local GROUPS = {
-    { "players", "Players", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" } } },
+    { "players", "Enemies", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" }, { "guilds", "Guilds" } } },
     { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
     { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
     { "stats", "Stats", { { "stats", "Stats" } } },
@@ -626,6 +626,7 @@ local function build()
     frame.board = ns.Board:Build(frame)
     frame.bounty = ns.Bounty:Build(frame)
     frame.watch = ns.Watch:Build(frame)
+    frame.guilds = ns.Guilds:Build(frame)
     frame.settings = ns.Settings:Build(frame)
 
     -- footer: a player's name, on the Watching view (with the Watch button:
@@ -792,6 +793,7 @@ local function build()
         if kind == "board" then ns.Board:Scroll(delta) return end
         if kind == "bounty" then ns.Bounty:Scroll(delta) return end
         if kind == "watch" then ns.Watch:Scroll(delta) return end
+        if kind == "guilds" then ns.Guilds:Scroll(delta) return end
         offset = math.max(0, math.min(offset - delta * 3, math.max(0, #list - ROWS)))
         UI:Refresh()
     end)
@@ -954,6 +956,13 @@ function UI:ShowWatch()
     self:Refresh()
 end
 
+function UI:ShowGuilds()
+    if not frame then build() end
+    frame:Show()
+    kind = "guilds"
+    self:Refresh()
+end
+
 function UI:ShowBounties()
     if not frame then build() end
     frame:Show()
@@ -987,7 +996,7 @@ function UI:Refresh()
     frame.summary:SetText(("%d alerting   |cffff5c5c%d %s|r   |cff6be67a%d %s|r"):format(marked,
         deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
 
-    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w") }
+    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w"), guilds = #Data:Guilds() }
     local group = groupOf[kind]
     if group then lastView[group] = kind end
     for k, b in pairs(tabs) do
@@ -1033,6 +1042,7 @@ function UI:Refresh()
     frame.board:Hide()
     frame.bounty:Hide()
     frame.watch:Hide()
+    frame.guilds:Hide()
     frame.settings:Hide()
     if listing then frame.head:Show() else frame.head:Hide() end
     if kind == "stats" then
@@ -1069,6 +1079,9 @@ function UI:Refresh()
     elseif kind == "watch" then
         frame.watch:Show()
         ns.Watch:Refresh()
+    elseif kind == "guilds" then
+        frame.guilds:Show()
+        ns.Guilds:Refresh()
     end
 
     if listing and #list == 0 then

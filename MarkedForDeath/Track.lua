@@ -61,7 +61,8 @@ function Track:Describe(unit)
     info.level = U.Num(U.Call(_G.UnitLevel, unit))
     info.race = U.Str(U.Call(_G.UnitRace, unit))
     info.sex = U.Num(U.Call(_G.UnitSex, unit))
-    info.guild = U.Str(U.Call(_G.GetGuildInfo, unit))
+    -- false: in no guild (not nil, so it clears the guild of one who has left theirs)
+    info.guild = U.Str(U.Call(_G.GetGuildInfo, unit)) or false
     info.faction = U.Str(U.Call(_G.UnitFactionGroup, unit))
     local hp = U.Num(U.Call(_G.UnitHealthMax, unit))
     if hp and hp > 100 then info.hp = hp end -- 100 is a percentage, not their health
@@ -131,10 +132,10 @@ function Track:Scan(unit, now)
         Data:Seen(key, rec, Track.Zone())
         if unverified and e.verified then ns.Verify:OnFirstSight(e) end
     end
-    local want = alive and ns.Bounty:Wanted(key)
+    local want = alive and ns.Bounty:Wanted(key, rec.guild, rec.faction)
     local bg = ns.Match.InBattleground()
     if want and bg and want.k ~= "w" then want = nil end -- friends' and guild's: world PvP only
-    if want then ns.Bounty.Seen(want, rec, Track.Zone()) end
+    if want and want.k == "w" then ns.Bounty.Seen(want, rec, Track.Zone()) end
     if alive and e and Data:IsMarked(key) then
         ns.Alert:Sighted(key, rec, now)
     elseif want and bg then

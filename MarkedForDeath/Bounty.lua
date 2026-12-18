@@ -8,6 +8,9 @@
 --   kill on sight   stays up until it runs out or the owner takes it down
 --   watch           just mine: never sent anywhere, never runs out (what
 --                   adding a player by hand makes, /mfd add)
+-- or by one player on a whole enemy guild:
+--   guild kill on sight  (kind "g", n = the guild's name) as kill on sight,
+--                   for every member of that guild (Enemies > Guilds, /mfd kosguild)
 -- Bounties and kill on sight last Settings().wantedDays days (7 by default).
 -- Everyone who has the entry is alerted when that player is in sight (in
 -- world PvP; setting "wanted"), as for a marked player.
@@ -16,12 +19,15 @@
 -- it was), outside battlegrounds and dungeons. A claim goes to guild chat
 -- (setting guildPosts) and tells the owner.
 --
---   db.wanted[id] = { id = <owner key>">"<target key>, n = target, k = "b" bounty | "k" kill on sight | "w" watch (mine only),
+--   db.wanted[id] = { id = <owner key>">"<target key> (a guild: ">guild:"<guild key>), n = target,
+--     k = "b" bounty | "k" kill on sight | "w" watch (mine only) | "g" guild kill on sight,
 --     by = owner, r = reward, t = put up, e = runs out, u = last changed (newest wins),
---     x = true (taken down), cb = claimed by, ct = when, via = "me" | "g" (guild) | "f" (a friend) }
+--     x = true (taken down), cb = claimed by, ct = when, via = "me" | "g" (guild) | "f" (a friend),
+--     fa = a guild's faction ("Alliance" | "Horde"; guild names are only unique within one) }
 --
 -- Over the wire (prefix "MFD", Social's outbox), one entry per message:
---   W1;n=Target;k=b;by=Owner;t=..;e=..;u=..[;r=reward][;x=1][;cb=Claimer;ct=..][;y=1];i=<mark>
+--   W1;n=Target;k=b|k|g;by=Owner;t=..;e=..;u=..[;r=reward][;x=1][;cb=Claimer;ct=..][;fa=Faction][;y=1];i=<mark>
+--   (an entry on a guild without fa, from an older version, matches that name in either faction)
 --     y=1: passed along by someone else (from the guild channel only)
 --   W1;a=q;i=<mark>  at login: what is up? The guild is answered like the
 --     leaderboard's relay (each waits a few seconds and leaves out what
@@ -63,6 +69,10 @@ local function clean(text, max)
 end
 
 local function me() return ns.Social.MyName() or "Me" end
+-- an entry's id: one per owner and target (a guild apart from a player of the same name)
+local function idOf(by, kind, name)
+    return U.Key(by) .. ">" .. (kind == "g" and "guild:" or "") .. U.Key(name)
+end
 local function same(a, b)
     a, b = U.Key(a), U.Key(b)
     if not a or not b then return false end
@@ -70,6 +80,79 @@ local function same(a, b)
 end
 local function mine(w) return w.via == "me" or ns.Social.IsMe(U.Key(w.by)) end
 Bounty.Mine = mine
+
+local FACTIONS = { Alliance = "Horde", Horde = "Alliance" }
+-- the key of my own guild, or nil
+local function myGuild() return U.Key(U.Str(U.Call(_G.GetGuildInfo, "player"))) end
+local function myFaction() return U.Str(U.Call(_G.UnitFactionGroup, "player")) end
+-- the faction I fight: the one a guild on kill on sight belongs to
+local function enemyFaction() return FACTIONS[myFaction() or ""] end
+
+-- Players of my own faction are never put on kill on sight, a bounty or my
+-- watch list: all of it is for enemies. What is known of whose side someone is on:
+local UNITS = { "target", "mouseover", "focus" }
+for i = 1, 4 do UNITS[#UNITS + 1] = "party" .. i end
+for i = 1, 40 do UNITS[#UNITS + 1] = "raid" .. i end
+for i = 1, 40 do UNITS[#UNITS + 1] = "nameplate" .. i end
+
+-- the factions of the players the game shows right now that match(unit) accepts
+local function shown(match, out)
+    for _, unit in ipairs(UNITS) do
+        if U.True(U.Call(_G.UnitIsPlayer, unit)) and match(unit) then
+            local f = U.Str(U.Call(_G.UnitFactionGroup, unit))
+            if f then out[f] = true end
+        end
+    end
+    return out
+end
+
+-- A player's faction, or nil when not known: as the game shows them now, as
+-- last seen, or mine for a friend or a guild member.
+function Bounty.FactionOf(name)
+    local key = U.Key(name)
+    if not key then return nil end
+    local now = shown(function(unit)
+        return U.Key(U.Str(U.Call(_G.GetUnitName, unit, true))) == key or U.Key(U.Str(U.Call(_G.UnitName, unit))) == key
+    end, {})
+    local f = next(now)
+    if f then return f end
+    local rec = ns.Track.recent[key]
+    if rec and U.Str(rec.faction) then return rec.faction end
+    local e = Data:Get(key)
+    if e and U.Str(e.faction) then return e.faction end
+    local _, friends = ns.Social.Friends()
+    local board = Data.db.board
+    if friends[key] or (board and board[key] and board[key].g) then return myFaction() end
+    return nil
+end
+
+-- the factions a guild's members are known to be in: { Alliance = true, ... }
+-- (two guilds, one on each side, can share a name)
+function Bounty.GuildFactions(guild)
+    local key = U.Key(guild)
+    local out = {}
+    if not key then return out end
+    if key == myGuild() and myFaction() then out[myFaction()] = true end
+    shown(function(unit) return U.Key(U.Str(U.Call(_G.GetGuildInfo, unit))) == key end, out)
+    for _, e in pairs(Data.db.players) do
+        if U.Key(e.guild) == key and U.Str(e.faction) then out[e.faction] = true end
+    end
+    return out
+end
+
+-- why an entry on this player or guild cannot be, or nil: on my own side
+local function ownSide(name, kind)
+    local mineF = myFaction()
+    if not mineF then return nil end
+    if kind == "g" then
+        local fs = Bounty.GuildFactions(name)
+        if fs[mineF] and not fs[FACTIONS[mineF]] then return "Kill on sight can't be set for guilds from your own faction." end
+    elseif Bounty.FactionOf(name) == mineF then
+        local what = ({ b = "Bounties", k = "Kill on sight", w = "Watching" })[kind] or "Kill on sight"
+        return what .. " can't be set for members of your own faction."
+    end
+    return nil
+end
 
 -- up and wanted: not taken down, not run out, a bounty not claimed yet
 function Bounty.Open(w, now)
@@ -90,6 +173,7 @@ function Bounty.Encode(w, relay)
     if w.r then parts[#parts + 1] = "r=" .. w.r end
     if w.x then parts[#parts + 1] = "x=1" end
     if w.cb then parts[#parts + 1] = "cb=" .. w.cb .. ";ct=" .. (w.ct or w.u) end
+    if w.fa then parts[#parts + 1] = "fa=" .. w.fa end
     if relay then parts[#parts + 1] = "y=1" end
     parts[#parts + 1] = "i=" .. ns.Social.MARK
     return table.concat(parts, ";")
@@ -107,10 +191,12 @@ function Bounty.Decode(text)
     local f = fields(text)
     local n, by = clean(f.n, 48), clean(f.by, 48)
     local t, e, u = tonumber(f.t), tonumber(f.e), tonumber(f.u)
-    if not n or not by or (f.k ~= "b" and f.k ~= "k") or not t or not e or not u then return nil end
+    if not n or not by or (f.k ~= "b" and f.k ~= "k" and f.k ~= "g") or not t or not e or not u then return nil end
     if e <= t or e - t > MAX_DAYS * DAY or u < t then return nil end
     local w = { n = n, k = f.k, by = by, t = t, e = e, u = u, r = clean(f.r, 40), x = f.x == "1" or nil }
-    w.id = U.Key(by) .. ">" .. U.Key(n)
+    w.id = idOf(by, w.k, n)
+    if w.k ~= "b" then w.r = nil end
+    if w.k == "g" and FACTIONS[f.fa or ""] then w.fa = f.fa end
     local cb, ct = clean(f.cb, 48), tonumber(f.ct)
     if cb and ct then w.cb, w.ct = cb, ct end
     return w, f.y == "1", f.i
@@ -160,20 +246,29 @@ function Bounty:Prune(now)
 end
 
 -- Puts up a bounty (kind "b", reward optional) or kill on sight (kind "k") on
--- a player, for days (default: the setting). Mine to own; one per player: a
+-- a player, or kill on sight on a whole guild (kind "g", name = the guild),
+-- for days (default: the setting). Mine to own; one per player or guild: a
 -- second one replaces the first. Returns the entry, or nil and why not.
 function Bounty:Place(name, kind, reward, days)
+    kind = (kind == "k" or kind == "w" or kind == "g") and kind or "b"
     name = clean(name, 48)
-    if not name then return nil, "Whose? Type a player's name (or target them)." end
-    if ns.Social.IsMe(U.Key(name)) then return nil, "Not on yourself." end
-    kind = (kind == "k" or kind == "w") and kind or "b"
+    if kind == "g" then
+        if not name then return nil, "Which guild? Type its name (or target one of its members)." end
+        if myGuild() == U.Key(name) then return nil, "Not on your own guild." end
+    else
+        if not name then return nil, "Whose? Type a player's name (or target them)." end
+        if ns.Social.IsMe(U.Key(name)) then return nil, "Not on yourself." end
+    end
+    local why = ownSide(name, kind)
+    if why then return nil, why end
     days = tonumber(days) or Data:Settings().wantedDays or 7
     days = math.max(1, math.min(MAX_DAYS, days))
     local now, by = time(), me()
-    local id = U.Key(by) .. ">" .. U.Key(name)
+    local id = idOf(by, kind, name)
     local old = list()[id]
     local w = { id = id, n = name, k = kind, by = by, r = kind == "b" and clean(reward, 40) or nil,
-        t = now, e = now + (kind == "w" and FOREVER or days * DAY), u = math.max(now, old and old.u + 1 or 0), via = "me" }
+        t = now, e = now + (kind == "w" and FOREVER or days * DAY), u = math.max(now, old and old.u + 1 or 0), via = "me",
+        fa = kind == "g" and enemyFaction() or nil }
     list()[id] = w
     send(w)
     changed()
@@ -194,7 +289,7 @@ end
 function Bounty:On(key)
     local out, now = {}, time()
     for _, w in pairs(list()) do
-        if U.Key(w.n) == key and Bounty.Open(w, now) then out[#out + 1] = w end
+        if w.k ~= "g" and U.Key(w.n) == key and Bounty.Open(w, now) then out[#out + 1] = w end
     end
     local rank = { b = 1, k = 2, w = 3 }
     table.sort(out, function(a, b)
@@ -204,15 +299,35 @@ function Bounty:On(key)
     return out
 end
 
+-- The open kill on sight on a guild (by its name, any case), or nil: mine
+-- first (so I can always take it down), then the newest. faction: the guild's,
+-- when known - an entry for the other faction's guild of that name does not
+-- count. Never my own guild, whoever put it up.
+function Bounty:OnGuild(guild, faction)
+    local key = U.Key(guild)
+    if not key or key == myGuild() then return nil end
+    faction = U.Str(faction)
+    local best, now = nil, time()
+    for _, w in pairs(list()) do
+        if w.k == "g" and U.Key(w.n) == key and Bounty.Open(w, now) and not (faction and w.fa and w.fa ~= faction) then
+            local better = not best or (mine(w) and not mine(best)) or (mine(w) == mine(best) and w.t > best.t)
+            if better then best = w end
+        end
+    end
+    return best
+end
+
 -- The entry that makes this player wanted (alerts on: setting "wanted"), or nil
--- (my own watch list alerts whatever the setting)
-function Bounty:Wanted(key)
+-- (my own watch list alerts whatever the setting). guild, faction: theirs, when
+-- known - a kill on sight on their guild counts after anything on them by name.
+-- Only pass the guild of an enemy player.
+function Bounty:Wanted(key, guild, faction)
     if not key then return nil end
     local all = Data:Settings().wanted
     for _, w in ipairs(self:On(key)) do
         if all or w.k == "w" then return w end
     end
-    return nil
+    return all and guild and self:OnGuild(guild, faction) or nil
 end
 
 -- the names of every wanted player, for the target button's long range scan
@@ -220,7 +335,7 @@ function Bounty:Names()
     local out, seen, now, all = {}, {}, time(), Data:Settings().wanted
     for _, w in pairs(list()) do
         local key = U.Key(w.n)
-        if Bounty.Open(w, now) and not seen[key] and (all or w.k == "w") then
+        if w.k ~= "g" and Bounty.Open(w, now) and not seen[key] and (all or w.k == "w") then
             seen[key] = true
             out[#out + 1] = w.n
         end
@@ -230,7 +345,7 @@ function Bounty:Names()
 end
 
 -- What the Bounties view shows: open entries, then those claimed in the last
--- day. kind: "b" | "k" | nil for both; "w" my watch list (the Watching view,
+-- day. kind: "b" | "k" | "g" | nil for all three; "w" my watch list (the Watching view,
 -- Watch.lua), which is never among the others. Newest first.
 function Bounty:List(kind)
     self:Prune()
@@ -243,7 +358,7 @@ function Bounty:List(kind)
     table.sort(out, function(a, b)
         local oa, ob = Bounty.Open(a, now), Bounty.Open(b, now)
         if oa ~= ob then return oa end
-        if a.k ~= b.k then return a.k == "b" end
+        if a.k ~= b.k then return ({ b = 1, k = 2, g = 3 })[a.k] < ({ b = 1, k = 2, g = 3 })[b.k] end
         return a.t > b.t
     end)
     return out
@@ -275,6 +390,9 @@ end
 -- one line about an entry, for the alert and the target badge
 function Bounty.Describe(w)
     if w.k == "w" then return "On your watch list (just you)" end
+    if w.k == "g" then
+        return ("Guild <%s> is kill on sight, put up by %s  -  %s left"):format(w.n, from(w), left(w))
+    end
     if w.k == "b" then
         return ("Bounty by %s%s  -  %s left"):format(from(w), w.r and (": " .. w.r) or "", left(w))
     end
@@ -318,7 +436,9 @@ local function announce(w, isNew, claimed)
         ns.Print("|cffffd11a" .. text .. "|r")
         if ns.Alert.Toast then ns.Alert.Toast("BOUNTY CLAIMED", text, { 1, 0.82, 0.1 }) end
     elseif isNew and not w.x and not w.cb and Bounty.Open(w) and time() - w.t < FRESH and Data:Settings().wanted then
-        if w.k == "b" then
+        if w.k == "g" then
+            ns.Print(("%s put the guild |cffff4040<%s>|r on kill on sight (%s)."):format(w.by, w.n, left(w)))
+        elseif w.k == "b" then
             ns.Print(("%s put a bounty on |cffff4040%s|r%s (%s)."):format(w.by, w.n, w.r and (": " .. w.r) or "", left(w)))
         else
             ns.Print(("%s put |cffff4040%s|r on kill on sight (%s)."):format(w.by, w.n, left(w)))
@@ -377,6 +497,9 @@ local function take(text, channel, sender, reply)
     -- straight from someone: their own entry, or their claim
     if not relay and not same(sender, w.by) and not (w.cb and same(sender, w.cb)) then return end
     if relay and channel ~= "GUILD" then return end
+    -- on my own side (my guild, a player or guild of my faction): not here
+    if w.k == "g" and (U.Key(w.n) == myGuild() or (w.fa and w.fa == myFaction())) then return end
+    if ownSide(w.n, w.k) then return end
     local cur = list()[w.id]
     if pending and cur and cur.u <= w.u then pending[w.id] = nil end
     local isNew, claimed, touched = merge(w, channel == "GUILD" and "g" or "f")
@@ -500,9 +623,9 @@ end
 -------------------------------------------------------------------------------
 local W
 local ROWS, ROW_H, TOP = 12, 22, 62
-local KINDS = { { "all", "All" }, { "b", "Bounty" }, { "k", "Kill on sight" } }
+local KINDS = { { "all", "All" }, { "b", "Bounty" }, { "k", "Kill on sight" }, { "g", "Guilds" } }
 local COLS = {
-    { key = "n", title = "Player", x = 4, w = 150 },
+    { key = "n", title = "Player or guild", x = 4, w = 150 },
     { key = "k", title = "Kind", x = 158, w = 90 },
     { key = "r", title = "Reward", x = 252, w = 150 },
     { key = "by", title = "Put up by", x = 406, w = 160 },
@@ -517,7 +640,8 @@ function Bounty.Cells(w, now)
     now = now or time()
     local open = Bounty.Open(w, now)
     return {
-        n = w.n, k = ({ b = "Bounty", k = "Kill on sight", w = "Watch" })[w.k], r = w.r or "",
+        n = w.k == "g" and ("<" .. w.n .. ">") or w.n,
+        k = ({ b = "Bounty", k = "Kill on sight", w = "Watch", g = "Guild KoS" })[w.k], r = w.r or "",
         by = w.k == "w" and "You (just you)" or (mine(w) and "You" or (w.by .. (w.via == "f" and "  (friend)" or ""))),
         left = open and left(w, now) or "",
         state = w.cb and ("Claimed by " .. (ns.Social.IsMe(U.Key(w.cb)) and "you" or w.cb)) or "Open",
@@ -543,6 +667,8 @@ local function box(parent, width, hint, letters)
     b:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     return b
 end
+
+Bounty.Box = function(...) W = ns.W return box(...) end -- (Guilds.lua's footer)
 
 local function buildRow(i)
     local row = CreateFrame("Button", nil, pane)
@@ -703,7 +829,7 @@ function Bounty:Refresh()
         end
     end
     if #current == 0 then
-        pane.note:SetText(show == "all" and "Nothing up yet.\nPut up a bounty or kill on sight below: friends and guild members\nwho run Marked for Death are alerted when they see that player."
+        pane.note:SetText(show == "all" and "Nothing up yet.\nPut up a bounty or kill on sight below: friends and guild members\nwho run Marked for Death are alerted when they see that player.\nA whole enemy guild can be put on kill on sight from Enemies > Guilds."
             or "None of these up right now.")
         pane.note:Show()
     else

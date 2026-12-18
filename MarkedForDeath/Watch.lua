@@ -1,5 +1,5 @@
 -- Marked for Death - Watch.lua
--- The Watching view (Players > Watching): my own watch list, the players I
+-- The Watching view (Enemies > Watching): my own watch list, the players I
 -- want to be alerted about who have not killed me (yet). Just mine: never
 -- sent anywhere, never runs out. The entries are kept by Bounty.lua (kind
 -- "w"); a player can be on it and on Killed me / My kills at once. The name

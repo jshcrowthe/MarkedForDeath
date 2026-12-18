@@ -116,6 +116,8 @@ local function help()
     print("  /mfd - open the list")
     print("  /mfd add <name> - watch for a player: alerts you alone (no name: your target)")
     print("  /mfd kos - Kill on Sight on or off: in world PvP every enemy player you can attack counts as marked")
+    print("  /mfd kosguild <guild> - put a whole enemy guild on kill on sight for your friends and guild (no name: your target's guild)")
+    print("  /mfd guilds - the enemy guilds you have fought")
     print("  /mfd bounty <name> [reward] - put a bounty on a player for your friends and guild (no name: your target)")
     print("  /mfd kos <name> - put a player on kill on sight for your friends and guild")
     print("  /mfd bounties - the bounties and kill on sight that are up")
@@ -165,6 +167,12 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         UI:Refresh()
     elseif cmd == "bounties" or cmd == "wanted" then
         UI:ShowBounties()
+    elseif cmd == "guilds" then
+        UI:ShowGuilds()
+    elseif cmd == "kosguild" or cmd == "guildkos" then
+        local _, why = ns.Guilds.Put(arg)
+        if why then ns.Print(why) end
+        ns.Alert:Refresh()
     elseif cmd == "bounty" or (cmd == "kos" and arg ~= "") then
         -- "/mfd bounty Name 50g": the name is as many words as fit a player seen or known, the rest the reward
         local name, reward = arg, nil
