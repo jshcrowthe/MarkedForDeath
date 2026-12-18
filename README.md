@@ -125,7 +125,7 @@ Drawn from demo data (the players and numbers are made up).
 - **Target badge**: while your target is someone on the list, a small tag shows MARKED
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
-- **The window** (`/mfd`) has four tabs: **Players** (Killed me, My kills, Watching), **History** (History,
+- **The window** (`/mfd`) has four tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
   Matchups), **Friends & Guild** (Leaderboard, Bounties) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
@@ -217,9 +217,10 @@ Drawn from demo data (the players and numbers are made up).
   kills and deaths over time (7 days to all time), with type and search filters; click
   a chart column to list just that span, click a player anywhere to see only them.
   The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
-- **Watching** (Players > Watching): Killed me and My kills only hold real kills and deaths. To be
-  alerted about anyone else, type their name in the box at the bottom and press **Watch** or
-  Enter (or `/mfd add <name>`; nothing typed takes your target). They are alerted on like a
+- **Watching** (Enemies > Watching): Killed me and My kills only hold real kills and deaths. To be
+  alerted about any other enemy, type their name in the box at the bottom and press **Watch** or
+  Enter (or `/mfd add <name>`; nothing typed takes your target). Players known to be of your own
+  faction can't be watched, as they can't be given a bounty or kill on sight. Watched players are alerted on like a
   player who killed you, for you alone: a watch is never sent to friends or guild and does not
   run out. The view lists each one with what the game last showed of them (level, race and
   class, when and where last seen); the x stops watching, as does `/mfd remove <name>`. A player can be

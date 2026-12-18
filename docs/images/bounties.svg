@@ -35,7 +35,7 @@
 <rect x="12.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="151.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="64.8" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Players</text>
+<text x="62.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Enemies</text>
 <rect x="156.0" y="44.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="156.0" y="44.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="156.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -61,7 +61,7 @@
 <rect x="116.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="215.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="116.0" y="92.0" width="100.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="140.2" y="86.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bounties  5</text>
+<text x="140.2" y="86.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bounties  7</text>
 <rect x="444.0" y="44.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="444.0" y="44.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="444.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -87,8 +87,14 @@
 <rect x="432.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="527.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="452.6" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Kill on sight</text>
+<rect x="532.0" y="72.0" width="96.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="532.0" y="72.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="532.0" y="93.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="532.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="627.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="565.5" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Guilds</text>
 <rect x="12.0" y="137.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="16.0" y="131.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Player</text>
+<text x="16.0" y="131.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Player or guild</text>
 <text x="170.0" y="131.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Kind</text>
 <text x="264.0" y="131.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Reward</text>
 <text x="418.0" y="131.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Put up by</text>
@@ -127,11 +133,24 @@
 <text x="666.0" y="244.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Open</text>
 <text x="829.8" y="244.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="12.0" y="252.0" width="836.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<text x="16.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(153,153,153)" fill-opacity="1.00" xml:space="preserve">Sim Hollis</text>
-<text x="170.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bounty</text>
-<text x="264.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">25g</text>
-<text x="418.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Mira Voss</text>
-<text x="666.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,209,26)" fill-opacity="1.00" xml:space="preserve">Claimed by Juno Hale</text>
+<rect x="12.0" y="252.0" width="836.0" height="22.0" fill="rgb(204,31,31)" fill-opacity="0.150"/>
+<text x="16.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,64,64)" fill-opacity="1.00" xml:space="preserve">&lt;Bloodfang Raiders&gt;</text>
+<text x="170.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Guild KoS</text>
+<text x="418.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">You</text>
+<text x="582.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">6 days</text>
+<text x="666.0" y="266.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Open</text>
+<text x="829.8" y="266.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
+<text x="16.0" y="288.6" font-size="10" text-anchor="start" fill="rgb(255,64,64)" fill-opacity="1.00" xml:space="preserve">&lt;Ashen Covenant&gt;</text>
+<text x="170.0" y="288.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Guild KoS</text>
+<text x="418.0" y="288.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Oslo Brandt</text>
+<text x="582.0" y="288.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">11 days</text>
+<text x="666.0" y="288.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Open</text>
+<rect x="12.0" y="296.0" width="836.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
+<text x="16.0" y="310.6" font-size="10" text-anchor="start" fill="rgb(153,153,153)" fill-opacity="1.00" xml:space="preserve">Sim Hollis</text>
+<text x="170.0" y="310.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bounty</text>
+<text x="264.0" y="310.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">25g</text>
+<text x="418.0" y="310.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Mira Voss</text>
+<text x="666.0" y="310.6" font-size="10" text-anchor="start" fill="rgb(255,209,26)" fill-opacity="1.00" xml:space="preserve">Claimed by Juno Hale</text>
 <rect x="218.0" y="459.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="218.0" y="459.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="218.0" y="482.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>

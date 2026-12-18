@@ -99,7 +99,16 @@ local ZONES = {
 }
 local BUDDIES = { { n = "Dara Quill", c = "PRIEST" }, { n = "Oslo Brandt", c = "WARRIOR" }, { n = "Kip Farrow", c = "MAGE" }, { n = "Juno Hale", c = "HUNTER" } }
 
-local function info(e) return { name = e[1], class = e[2], race = e[3], level = e[4], verified = "seen" } end
+-- their guilds (the Guilds view); the rest are in none
+local GUILDS = {
+    ["Grim Halloway"] = "Bloodfang Raiders", ["Hexa Morrow"] = "Bloodfang Raiders", ["Dred Colm"] = "Bloodfang Raiders",
+    ["Otho Brack"] = "Bloodfang Raiders", ["Sable Finch"] = "Ashen Covenant", ["Yara Venn"] = "Ashen Covenant",
+    ["Pell Ashdown"] = "Ashen Covenant", ["Tovin Drake"] = "Thunder Totem", ["Bram Stonejaw"] = "Thunder Totem",
+    ["Rusk Tallow"] = "Thunder Totem", ["Ilsa Kray"] = "Gutter Kings", ["Sim Hollis"] = "Gutter Kings",
+}
+local function info(e)
+    return { name = e[1], class = e[2], race = e[3], level = e[4], guild = GUILDS[e[1]] or false, faction = "Horde", verified = "seen" }
+end
 local function stamp(where, allies, foes)
     Data.myLevel, Data.where, Data.allies, Data.foes = ME.level, where, allies, foes
 end
@@ -183,6 +192,15 @@ do
     up("Lorn Ashby", "b", "Kip Farrow", "f", 2 * DAY, 14)
     up("Grim Talon", "k", ME.name, "me", 6 * DAY, 30)
     up("Sim Hollis", "b", "Mira Voss", "g", 2 * DAY, 7, "25g", "Juno Hale", 2 * 3600)
+    -- kill on sight on whole guilds (Enemies > Guilds)
+    local function guild(name, by, via, ago, days)
+        up(name, "g", by, via, ago, days)
+        local w = Data.db.wanted[by:lower() .. ">" .. name:lower()]
+        Data.db.wanted[w.id], w.id, w.fa = nil, by:lower() .. ">guild:" .. name:lower(), "Horde"
+        Data.db.wanted[w.id] = w
+    end
+    guild("Bloodfang Raiders", ME.name, "me", DAY, 7)
+    guild("Ashen Covenant", "Oslo Brandt", "g", 3 * DAY, 14)
     local function watch(target, ago, c, lv, rc, seenAgo, zone)
         up(target, "w", ME.name, "me", ago, 36500)
         local w = Data.db.wanted[ME.name:lower() .. ">" .. target:lower()]
@@ -225,6 +243,7 @@ end
 view("killed-me")
 view("my-kills", "My kills")
 view("watching", "Watching")
+view("guilds", "Guilds")
 view("history", "History")
 view("matchups", "Matchups")
 view("leaderboard", "Friends & Guild", "Leaderboard")
