@@ -166,6 +166,34 @@ for _, p in ipairs({
         g = p[6] and ME.guild or nil, f = p[7] or nil }
 end
 
+-- bounties and kill on sight, from me, guild members and a friend
+do
+    local DAY = 86400
+    local function up(target, kind, by, via, ago, days, reward, cb, cbAgo)
+        local t = NOW - ago
+        local w = { n = target, k = kind, by = by, via = via, t = t, e = t + days * DAY, u = cb and (NOW - cbAgo) or t, r = reward,
+            cb = cb, ct = cb and (NOW - cbAgo) or nil }
+        w.id = by:lower() .. ">" .. target:lower()
+        Data.db.wanted = Data.db.wanted or {}
+        Data.db.wanted[w.id] = w
+    end
+    up("Sable Finch", "b", ME.name, "me", 3 * 3600, 7, "50g")
+    up("Gorrak Vex", "b", "Dara Quill", "g", DAY, 7, "100g and a pint")
+    up("Twin Fang", "k", "Oslo Brandt", "g", 4 * DAY, 7)
+    up("Lorn Ashby", "b", "Kip Farrow", "f", 2 * DAY, 14)
+    up("Grim Talon", "k", ME.name, "me", 6 * DAY, 30)
+    up("Sim Hollis", "b", "Mira Voss", "g", 2 * DAY, 7, "25g", "Juno Hale", 2 * 3600)
+    local function watch(target, ago, c, lv, rc, seenAgo, zone)
+        up(target, "w", ME.name, "me", ago, 36500)
+        local w = Data.db.wanted[ME.name:lower() .. ">" .. target:lower()]
+        w.c, w.lv, w.rc, w.ls, w.lz = c, lv, rc, seenAgo and (NOW - seenAgo), zone
+    end
+    watch("Ash Wren", 12 * DAY, "PRIEST", 60, "Undead", 3 * 3600, "Southshore, Hillsbrad Foothills")
+    watch("Korg Ironhide", 5 * DAY, "WARRIOR", 58, "Orc", DAY + 7200, "Crossroads, The Barrens")
+    watch("Sly Venn", 2 * DAY, "ROGUE", 60, "Troll", 25 * 60, "Booty Bay, Stranglethorn Vale")
+    watch("Mistspell", 3600)
+end
+
 -------------------------------------------------------------------------------
 -- The pictures
 -------------------------------------------------------------------------------
@@ -196,10 +224,12 @@ for _, r in ipairs(wow.all) do
 end
 view("killed-me")
 view("my-kills", "My kills")
+view("watching", "Watching")
 view("history", "History")
 view("matchups", "Matchups")
-view("leaderboard", "Leaderboard")
-view("leaderboard-battlegrounds", "Battlegrounds")
+view("leaderboard", "Friends & Guild", "Leaderboard")
+view("leaderboard-battlegrounds", "BGs")
+view("bounties", "Bounties")
 view("stats", "Stats")
 view("stats-world", "World PvP")
 view("settings", "Settings")
@@ -223,6 +253,10 @@ popup("kill-announcement", MarkedForDeathBanner, function()
 end)
 popup("alert", MarkedForDeathBanner, function()
     ns.Alert:Fire(hunter.name, hunter.class, ("Killed you %d times  -  last 2d in Blackrock Mountain  -  you killed them %dx"):format(hunter.deaths, hunter.kills))
+end)
+popup("bounty-alert", MarkedForDeathBanner, function()
+    local w = Data.db.wanted["dara quill>gorrak vex"]
+    ns.Alert:Fire(w.n, "WARRIOR", ns.Bounty.Describe(w), false, false, "BOUNTY")
 end)
 popup("battleground-kill", MarkedForDeathToast, function()
     ns.Alert:BgKill(prey, { streak = 5, multi = 3 })

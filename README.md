@@ -9,6 +9,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **PvP Tracking:** Track kills, deaths, K/D, kill streaks, revenge kills, and more across world PvP and battlegrounds.
 - **Kill Lists:** Keep a record of your enemies and get visual and audio alerts when marked players are nearby.
 - **Leaderboards:** Compete with friends and guildies who use the addon. World PvP and battlegrounds have separate leaderboards.
+- **Bounties and Kill on Sight:** Put a bounty (with a reward if you like) or a kill-on-sight order on a player. Friends and guildies who use the addon get an alert when that player is near. Whoever kills them first claims the bounty, and your guild hears about it.
 - **Matchups:** See how you fare against different classes, races, levels, and group sizes.
 - **PvP History:** Look back through your fights, see who you've fought alongside, and keep track of your rivalries.
 - **Kill Announcements:** Revenge kills, double kills, killing sprees, rampages, and more.
@@ -36,6 +37,18 @@ Drawn from demo data (the players and numbers are made up).
 **Leaderboard**: friends and guild, world PvP and battlegrounds apart.
 
 ![Leaderboard](docs/images/leaderboard.svg)
+
+**Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
+
+![Bounties](docs/images/bounties.svg)
+
+**Bounty alert**: when someone with a bounty on them is nearby.
+
+![Bounty alert](docs/images/bounty-alert.svg)
+
+**Watching**: players you want to be alerted about, just for you.
+
+![Watching](docs/images/watching.svg)
 
 **Kill list**: who killed you, alone or as a group, and who gets an alert.
 
@@ -112,6 +125,10 @@ Drawn from demo data (the players and numbers are made up).
 - **Target badge**: while your target is someone on the list, a small tag shows MARKED
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
+- **The window** (`/mfd`) has four tabs: **Players** (Killed me, My kills, Watching), **History** (History,
+  Matchups), **Friends & Guild** (Leaderboard, Bounties) and **Stats**. The buttons under a tab
+  switch between its views, and each tab comes back to the view you last had open. Settings and
+  the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
   "Group of N" row for players who killed you together (or whom you killed in one
   fight: the same combat, or within 30 seconds of the kill before) next to a row for each player who did
@@ -134,17 +151,18 @@ Drawn from demo data (the players and numbers are made up).
   group members close by) against the enemy players who had you targeted, were your
   target in combat, or were killed by you in the last 15 seconds. It shows in History,
   in kill and death messages, and as outnumbered / even / with the numbers in Matchups.
-- **Search**: one box at the right of the tab row, in the same place on every tab with a list. On
+- **Search**: one box at the right of the tab row, in the same place on every view with a list. On
   Killed me and My kills it narrows the list to matching names (a group matches when any of its players
   does); on History it searches players and zones; on the Leaderboard players and classes. Escape or
-  the x clears it. The "add a player" field at the bottom is only on Killed me and My kills.
+  the x clears it.
 - **Leaderboard** tab (`/mfd board`): you against the friends and guild members who also run the addon.
   World PvP and battlegrounds are separate boards (buttons switch), so a battleground grinder
   does not bury the world PvP ranking; a third, Total, adds the two together. Each shows kills, deaths, kills per death, killing blows, best
   streak (kills in a row without dying), fights won outnumbered, different players killed and
   crimes; click a
   column to rank by it. Buttons narrow it to friends or to the guild; a search keeps everyone's rank as it is on the whole board.
-  **Post to chat** sends the top five of the board as it is ranked now to wherever your chat box is set
+  **Post to chat** sends the top five of the board as it is ranked now, each with their crimes (so
+  nobody shows off kills of players far below them), to wherever your chat box is set
   to talk (say, party, guild, a whisper ...); shift-click a player to put just their line into the chat
   box. The numbers start from the game's own
   all-time counts (Achievements, Statistics tab), so what happened before the addon counts:
@@ -156,6 +174,23 @@ Drawn from demo data (the players and numbers are made up).
   members who are on send what they hold of the rest of the guild, so the guild's board fills in even
   for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
   addon channel, and as addon whispers to friends and Battle.net friends who are on.
+- **Bounties** tab (`/mfd bounties`): bounties and kill on sight, shared with the friends and guild
+  members who also run the addon. Type a player's name (or target them) at the bottom and choose
+  **Put up a bounty**, with an optional reward, or **Kill on sight**. `/mfd bounty <name> [reward]` and
+  `/mfd kos <name>` do the same from chat. Each lasts 7 days unless you change it with the buttons at
+  the top (1 to 30 days). You have one per player: putting up another, of either kind, replaces it.
+  - Everyone who has it gets the alert when that player is in sight in world PvP, under BOUNTY or
+    KILL ON SIGHT, with who put it up and the reward. The player is also on the target button, and
+    a tag on your target says so. The Bounties box in the settings turns these alerts off.
+  - A bounty is claimed by the first killing blow, or a kill made alone, outside battlegrounds and
+    dungeons. The claim goes to the guild chat (with "Post to guild chat" on), and the player who put
+    it up is told who to pay. The reward is only words: the addon does not hand out gold. A claimed
+    bounty stays on the tab for a day.
+  - Kill on sight is not claimed by a kill. It stays up until it runs out or you take it down.
+  - Only the one who put it up can take it down (the x on its row). It comes down for everyone.
+  - Who sees what: what you put up goes to your guild and to friends and Battle.net friends who are on.
+    A guild member's goes to the guild, and guild members who are on pass the guild's list to anyone
+    who logs in. A friend's is shown to you only, never passed on to your guild.
 - **Matchups** tab: kills and deaths against each class (best first), each race, and
   players above, at or below your level, with your best and worst class called out.
   World PvP by default; buttons switch to battlegrounds or the total.
@@ -182,11 +217,17 @@ Drawn from demo data (the players and numbers are made up).
   kills and deaths over time (7 days to all time), with type and search filters; click
   a chart column to list just that span, click a player anywhere to see only them.
   The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
-- **Adding names**: one name box at the bottom of the list (or
-  `/mfd add <name>`; nothing typed adds your target). Clicking the box lists the enemy
-  players seen in the last half hour, newest first, and typing narrows it: click one to add it,
-  correctly spelt and already verified. Enemy players cannot be looked up with `/who`,
-  so a name typed by hand stays "unverified" until that player is seen.
+- **Watching** (Players > Watching): Killed me and My kills only hold real kills and deaths. To be
+  alerted about anyone else, type their name in the box at the bottom and press **Watch** or
+  Enter (or `/mfd add <name>`; nothing typed takes your target). They are alerted on like a
+  player who killed you, for you alone: a watch is never sent to friends or guild and does not
+  run out. The view lists each one with what the game last showed of them (level, race and
+  class, when and where last seen); the x stops watching, as does `/mfd remove <name>`. A player can be
+  watched and on Killed me or My kills at the same time. Players added by hand to the list in
+  older versions move to the watch list. Clicking the box lists the enemy players seen in the
+  last half hour, newest first, and typing narrows it: click one to fill in their name, spelt
+  as the game spells it. Enemy players cannot be looked up with `/who`, so check the spelling
+  of a name typed by hand.
 - **Player details**: level, race, class, sex, guild, faction and max health are captured
   whenever a player is seen and shown in the list and its row tooltips.
 - **Settings** (the Settings button at the top of the window, or `/mfd settings`): turn off the
@@ -194,7 +235,7 @@ Drawn from demo data (the players and numbers are made up).
   line, the kill announcements, the guild and party chat posts or the compact tracker, each on its own, and choose the
   announcer voice (clicking one plays a line of it). Two buttons there
   preview the alert and a kill. `/mfd sound` turns every sound on or off at once.
-- `/mfd add <name>`, `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
+- `/mfd add <name>` (watch for them), `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
   `/mfd sound|flash|chat`, `/mfd debug`.
 
 ## Your own announcer voice
