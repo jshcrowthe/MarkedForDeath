@@ -29,6 +29,8 @@ local DEFAULTS = {
     guildPosts = true, -- a penta kill or more in guild chat, once the kills stop chaining (Announce)
     partyPosts = "auto", -- every kill in party / raid chat: "auto" (while someone else there runs the addon), "on", "off"
     kos = false,    -- Kill on Sight: in world PvP every enemy player I can attack counts as marked
+    wanted = true,  -- alerts for the bounties and kill on sight that friends and guild members put up (Bounty)
+    wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
 }
 local LOG_MAX = 25
@@ -377,8 +379,16 @@ end
 -- recently lead
 function Data:SweepNames()
     local names = {}
+    local have = {}
     for _, e in ipairs(self:List("marked")) do
-        if alerts(e) then names[#names + 1] = e.name end
+        if alerts(e) then
+            names[#names + 1] = e.name
+            have[U.Key(e.name)] = true
+        end
+    end
+    -- then the players friends and guild members want dead
+    for _, n in ipairs(ns.Bounty and ns.Bounty:Names() or {}) do
+        if not have[U.Key(n)] then names[#names + 1] = n end
     end
     return names
 end

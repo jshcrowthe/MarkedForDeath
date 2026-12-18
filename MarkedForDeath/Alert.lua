@@ -355,9 +355,10 @@ local function describe(e)
 end
 
 -- kos: seen under Kill on Sight, not as someone on the list. quiet: no sound or flash.
-function Alert:Fire(name, class, sub, kos, quiet)
+-- title: the banner's heading, when it is none of those (a bounty)
+function Alert:Fire(name, class, sub, kos, quiet, title)
     local s = Data:Settings()
-    showBanner({ kos and "KILL ON SIGHT" or "MARKED FOR DEATH", 1, 0.15, 0.15 }, name, class, sub, not quiet)
+    showBanner({ title or (kos and "KILL ON SIGHT" or "MARKED FOR DEATH"), 1, 0.15, 0.15 }, name, class, sub, not quiet)
     if s.sound and not quiet then U.Call(_G.PlaySound, 8959, "Master") end -- raid warning
     if s.chat then ns.Print("|cffff4040" .. name .. "|r is nearby! " .. sub) end
 end
@@ -377,12 +378,15 @@ end
 
 -- Track saw a marked, living player. rec = { name =, class = }
 -- kos: marked by Kill on Sight only (always world PvP)
-function Alert:Sighted(key, rec, now, kos)
+-- want: wanted by a friend or guild member (a Bounty entry; world PvP)
+function Alert:Sighted(key, rec, now, kos, want)
     local st = near[key]
     local fresh = not st or (now - st.t) > Data:Settings().realert
     near[key] = { t = now, since = (not fresh and st.since) or now, name = rec.name, class = rec.class }
     if fresh then
-        if kos then
+        if want then
+            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT" })[want.k])
+        elseif kos then
             local quiet = now - kosLoud < KOS_QUIET
             if not quiet then kosLoud = now end
             self:Fire(rec.name, rec.class, stranger(key, rec), true, quiet)
@@ -548,6 +552,9 @@ end
 
 function Alert:NewMatch() matchSeen = {} end
 
+-- a small toast from elsewhere (a bounty claimed)
+function Alert.Toast(title, text, color) showToast(title, text, color) end
+
 -- A world PvP kill: the headline, the victim, a line about them and the score
 -- (words from Brag). e = their entry after the kill.
 -- ctx: { streak =, multi =, first = } from Track.
@@ -629,6 +636,14 @@ function Alert.BadgeText(e, marked)
     return table.concat(parts, "   ")
 end
 
+-- The tag's text for a player a friend or guild member wants dead
+function Alert.WantedBadge(w)
+    if w.k == "w" then return "|cffff4040MARKED|r   on your watch list" end
+    local head = w.k == "b" and "|cffffd11aBOUNTY|r" or "|cffff4040KILL ON SIGHT|r"
+    local by = ns.Bounty.Mine(w) and "you" or w.by
+    return head .. "   " .. (w.r and (w.r .. " from " .. by) or ("by " .. by))
+end
+
 local function showBadge(text, marked, name)
     badge.name = name
     badge.text:SetText(text)
@@ -643,6 +658,11 @@ function Alert:TargetChanged()
     if GetTime() < testUntil then return end
     local info = ns.Track:Describe("target")
     local e = info and Data:Get(info.name)
+    local want = info and ns.Bounty:Wanted(U.Key(info.name))
+    if want and not (e and Data:IsMarked(e.name)) then
+        showBadge(Alert.WantedBadge(want), true, info.name)
+        return
+    end
     if not e then badge:Hide() return end
     local marked = Data:IsMarked(e.name)
     showBadge(Alert.BadgeText(e, marked), marked, e.name)

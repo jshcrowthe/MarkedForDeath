@@ -224,11 +224,11 @@ function History:Build(frame)
     local width = W.WIDTH - 24
 
     -- controls
-    pane.ranges = choice(pane, RANGES, 0, 74, function(key)
+    pane.ranges = choice(pane, RANGES, W.SUB, 74, function(key)
         range, drill, offset = key, nil, 0
         History:Refresh()
     end)
-    pane.kinds = choice(pane, KINDS, 402, 62, function(key)
+    pane.kinds = choice(pane, KINDS, W.SUB + 402, 62, function(key)
         kindFilter, offset = key, 0
         History:Refresh()
     end)

@@ -93,7 +93,7 @@ function Matchups:Build(frame)
     pane:SetPoint("TOPLEFT", 12, -80)
     pane:SetPoint("BOTTOMRIGHT", -12, 44)
     pane:Hide()
-    pane.scopes = W.choice(pane, SCOPES, 0, 110, function(key)
+    pane.scopes = W.choice(pane, SCOPES, W.SUB, 110, function(key)
         scope = key
         Matchups:Refresh()
     end)

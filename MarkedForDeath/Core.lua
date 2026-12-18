@@ -39,10 +39,17 @@ function handlers.PLAYER_LOGIN()
     -- the leaderboard: say hello once the friends list and guild have loaded,
     -- then send my numbers again whenever they have changed
     ns.Social:Init()
-    C_Timer.After(8, function() ns.Social:Hello() end)
+    ns.Bounty:Init() -- players added by hand move to the watch list
+    C_Timer.After(8, function()
+        ns.Social:Hello()
+        ns.Bounty:Hello() -- and what bounties and kill on sight are up
+    end)
     C_Timer.NewTicker(30, function() ns.Social:Tick() end)
     C_Timer.NewTicker(0.25, function() ns.Social:Pump() end)
-    C_Timer.NewTicker(0.5, function() ns.Announce:Pump() end)
+    C_Timer.NewTicker(0.5, function()
+        ns.Announce:Pump()
+        ns.Bounty:Pump()
+    end)
     ns.Announce:RosterChanged() -- after a /reload in a group
     -- the game's statistics are not there yet at login
     ns.Life:Read()
@@ -75,11 +82,15 @@ function handlers.CHAT_MSG_SYSTEM(text) Track:OnSystemMessage(text) end
 function handlers.CHAT_MSG_ADDON(...)
     ns.Social:OnMessage(...)
     ns.Announce:OnMessage(...)
+    ns.Bounty:OnMessage(...)
 end
 function handlers.GROUP_ROSTER_UPDATE() ns.Announce:RosterChanged() end
 handlers.PARTY_MEMBERS_CHANGED = handlers.GROUP_ROSTER_UPDATE -- older clients' names for it
 handlers.RAID_ROSTER_UPDATE = handlers.GROUP_ROSTER_UPDATE
-function handlers.BN_CHAT_MSG_ADDON(...) ns.Social:OnBNMessage(...) end
+function handlers.BN_CHAT_MSG_ADDON(...)
+    ns.Social:OnBNMessage(...)
+    ns.Bounty:OnBNMessage(...)
+end
 function handlers.PLAYER_LOGOUT() Data:Logout() end
 function handlers.PLAYER_DEAD() Track:OnPlayerDead() end
 function handlers.PLAYER_REGEN_DISABLED()
@@ -103,8 +114,11 @@ local TOGGLES = { kos = "Kill on Sight", sound = "Sound", flash = "Screen flash"
 local function help()
     ns.Print("commands:")
     print("  /mfd - open the list")
-    print("  /mfd add <name> - alert for a player (no name: your target)")
+    print("  /mfd add <name> - watch for a player: alerts you alone (no name: your target)")
     print("  /mfd kos - Kill on Sight on or off: in world PvP every enemy player you can attack counts as marked")
+    print("  /mfd bounty <name> [reward] - put a bounty on a player for your friends and guild (no name: your target)")
+    print("  /mfd kos <name> - put a player on kill on sight for your friends and guild")
+    print("  /mfd bounties - the bounties and kill on sight that are up")
     print("  /mfd scan - what the addon can see around you right now")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
@@ -141,13 +155,33 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         Verify:Add(name)
     elseif cmd == "remove" or cmd == "unmark" then
         local name = arg ~= "" and arg or targetName()
-        if name and Data:Remove(name) then
+        local unwatched = name and ns.Bounty:Unwatch(name)
+        if name and (Data:Remove(name) or unwatched) then
             Alert:Forget(U.Key(name))
             ns.Print("Removed " .. name .. ".")
         else
             ns.Print("Nobody by that name on the list.")
         end
         UI:Refresh()
+    elseif cmd == "bounties" or cmd == "wanted" then
+        UI:ShowBounties()
+    elseif cmd == "bounty" or (cmd == "kos" and arg ~= "") then
+        -- "/mfd bounty Name 50g": the name is as many words as fit a player seen or known, the rest the reward
+        local name, reward = arg, nil
+        if cmd == "bounty" then
+            local words = {}
+            for w in arg:gmatch("%S+") do words[#words + 1] = w end
+            name, reward = words[1], table.concat(words, " ", 2)
+            for n = #words, 2, -1 do
+                local try = table.concat(words, " ", 1, n)
+                if Data:Get(try) or Track:Known(try) then name, reward = try, table.concat(words, " ", n + 1) break end
+            end
+        end
+        if not name or name == "" then name = targetName() end
+        local w, why = ns.Bounty:Place(name, cmd == "kos" and "k" or "b", reward)
+        if not w then ns.Print(why) return end
+        ns.Print(("%s on |cffff4040%s|r for %s: sent to your friends and guild. /mfd bounties to see them all."):format(
+            w.k == "b" and ("Bounty" .. (w.r and (" (" .. w.r .. ")") or "")) or "Kill on sight", w.n, ns.Bounty.Left(w)))
     elseif cmd == "macro" then
         ns.Alert:MakeMacro()
     elseif cmd == "scan" then

@@ -8,8 +8,23 @@ local U, Data = ns.U, ns.Data
 local UI = {}
 ns.UI = UI
 
-local ROWS, ROW_H, WIDTH = 14, 24, 860
-local TOP = 104                -- y of the first row below the frame's top
+local ROWS, ROW_H, WIDTH = 13, 24, 860
+local TOP = 130                -- y of the first row below the frame's top
+local SUB = 220                -- the second row: a group's views switch here, the view's own buttons start after it
+-- The tabs: four groups of views. A group with more than one view switches
+-- between them in the second row, and the window comes back to the one last
+-- shown in each group.
+local GROUPS = {
+    { "players", "Players", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" } } },
+    { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
+    { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
+    { "stats", "Stats", { { "stats", "Stats" } } },
+}
+local groupOf, lastView = {}, {}
+for _, g in ipairs(GROUPS) do
+    lastView[g[1]] = g[3][1][1]
+    for _, v in ipairs(g[3]) do groupOf[v[1]] = g[1] end
+end
 local SKULL = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_8"
 local CLASS_ICONS = "Interface\\GLUES\\CHARACTERCREATE\\UI-CHARACTERCREATE-CLASSES"
 
@@ -34,6 +49,7 @@ local COLS = {
 local ALERT_X = 794
 
 local frame, rows, tabs, heads = nil, {}, {}, {}
+local views = {} -- view -> its button in the second row
 local kind, offset, list = "marked", 0, {}
 local filter = "" -- the search on the two lists of players
 -- `list` is who killed me (or whom I killed): individuals and groups side by
@@ -137,7 +153,7 @@ end
 
 -- shared with History.lua
 ns.W = {
-    fill = fill, outline = outline, label = label, button = button, tip = tip, WIDTH = WIDTH,
+    fill = fill, outline = outline, label = label, button = button, tip = tip, WIDTH = WIDTH, SUB = SUB,
     BG = BG, PANEL = PANEL, LINE = LINE, ACCENT = ACCENT, DIM = DIM, RED = RED, GREEN = GREEN,
     SKULL = SKULL, CLASS_ICONS = CLASS_ICONS,
 }
@@ -464,21 +480,42 @@ local function build()
     gear:SetScript("OnClick", function() UI:ShowSettings() end)
     tip(gear, "Settings", "Sound, screen flash, chat lines and kill announcements.")
 
-    -- tabs: the active one is lit and underlined
-    for i, t in ipairs({ { "marked", "Killed me" }, { "kills", "My kills" }, { "history", "History" }, { "matchups", "Matchups" }, { "board", "Leaderboard" }, { "stats", "Stats" } }) do
-        local b = button(frame, t[2], 104, 24)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * 108, -44)
-        b.title = t[2]
+    -- tabs, one per group: the active one is lit and underlined
+    local function show(view)
+        kind, offset, sorts = view, 0, {}
+        UI:Refresh()
+    end
+    for i, g in ipairs(GROUPS) do
+        local b = button(frame, g[2], 140, 24)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * 144, -44)
+        b.title = g[2]
         b.under = fill(b, "ARTWORK", ACCENT)
         b.under:SetPoint("BOTTOMLEFT")
         b.under:SetPoint("BOTTOMRIGHT")
         b.under:SetHeight(2)
-        b:SetScript("OnClick", function()
-            kind, offset, sorts = t[1], 0, {}
-            UI:Refresh()
-        end)
-        tabs[t[1]] = b
+        b:SetScript("OnClick", function() show(lastView[g[1]]) end)
+        tabs[g[1]] = b
+        -- its views, in the second row (only when there are two)
+        if #g[3] > 1 then
+            for j, v in ipairs(g[3]) do
+                local vb = button(frame, v[2], 100, 22)
+                vb:SetPoint("TOPLEFT", 12 + (j - 1) * 104, -72)
+                vb.title = v[2]
+                vb.under = fill(vb, "ARTWORK", ACCENT)
+                vb.under:SetPoint("BOTTOMLEFT")
+                vb.under:SetPoint("BOTTOMRIGHT")
+                vb.under:SetHeight(2)
+                vb:SetScript("OnClick", function() show(v[1]) end)
+                vb.group = g[1]
+                views[v[1]] = vb
+            end
+        end
     end
+    -- between the switch and the view's own buttons (on the views that have some)
+    frame.divider = fill(frame, "BORDER", LINE)
+    frame.divider:SetPoint("TOPLEFT", 12 + SUB - 10, -72)
+    frame.divider:SetSize(1, 22)
+    frame.nodivider = { players = true }
 
     -- One search box for every tab with a list, always in the same place: at
     -- the right of the tab row. What it searches depends on the tab.
@@ -587,17 +624,21 @@ local function build()
     frame.history = ns.History:Build(frame)
     frame.matchups = ns.Matchups:Build(frame)
     frame.board = ns.Board:Build(frame)
+    frame.bounty = ns.Bounty:Build(frame)
+    frame.watch = ns.Watch:Build(frame)
     frame.settings = ns.Settings:Build(frame)
 
-    -- footer: add a player by name. While typing, the enemy players seen this
-    -- session are offered above the box: click one, or Tab to take the first.
+    -- footer: a player's name, on the Watching view (with the Watch button:
+    -- Enter does the same) and on Bounties (Bounty.lua puts its buttons beside
+    -- it). While typing, the enemy players seen this session are offered above
+    -- the box: click one, or Tab to take the first.
     local foot = fill(frame, "BORDER", LINE)
     foot:SetPoint("BOTTOMLEFT", 1, 42)
     foot:SetPoint("BOTTOMRIGHT", -1, 42)
     foot:SetHeight(1)
 
     local box = CreateFrame("EditBox", "MarkedForDeathAddBox", frame)
-    box:SetSize(240, 24)
+    box:SetSize(200, 24)
     box:SetPoint("BOTTOMLEFT", 12, 9)
     box:SetAutoFocus(false)
     box:SetMaxLetters(48)
@@ -609,8 +650,9 @@ local function build()
     box.ghost = label(box, "GameFontDisableSmall")
     box.ghost:SetPoint("LEFT", 8, 0)
     box.ghost:SetText("Player name")
-    local add = button(frame, "Add", 64, 24)
+    local add = button(frame, "Watch", 80, 24)
     add:SetPoint("LEFT", box, "RIGHT", 6, 0)
+    tip(add, "Watch", "Alerts you when this player is in sight, like someone who killed you. Only you: nothing is sent to friends or guild, and it does not run out. It is not a kill or a death: Killed me and My kills only hold real ones.")
 
     -- suggestions
     local SUGGEST = 6
@@ -632,15 +674,20 @@ local function build()
         box:SetText("")
         box:ClearFocus()
         pop:Hide()
-        if kind ~= "kills" then kind = "marked" end
         ns.Verify:Add(name)
+    end
+    -- a suggestion picked: into the box, to choose what to do with them
+    local function pick(name)
+        box:SetText(name)
+        box.ghost:Hide()
+        pop:Hide()
     end
     local function suggest()
         local typed = text()
         local found = ns.Verify:Suggest(typed, "", SUGGEST)
         pop.found = found
         if #found == 0 then pop:Hide() return end
-        pop.title:SetText(typed == "" and "Enemy players seen recently - click to add" or "Matching players - click to add, Tab to fill in")
+        pop.title:SetText(typed == "" and "Enemy players seen recently - click to pick" or "Matching players - click to pick, Tab to fill in")
         pop:SetHeight(#found * 22 + 26)
         local now = GetTime()
         for n = 1, SUGGEST do
@@ -683,7 +730,7 @@ local function build()
         r:SetScript("OnEnter", function(self) self.glow:Show() end)
         r:SetScript("OnLeave", function(self) self.glow:Hide() end)
         r:SetScript("OnClick", function(self)
-            if self.player then addName(self.player.name) end
+            if self.player then pick(self.player.name) end
         end)
         pop.rows[n] = r
     end
@@ -697,7 +744,9 @@ local function build()
         if name == "" then return end
         addName(name)
     end
-    box:SetScript("OnEnterPressed", submit)
+    box:SetScript("OnEnterPressed", function(self)
+        if kind == "watch" then submit() else self:ClearFocus() end -- on Bounties: pick a button
+    end)
     -- Tab: the first suggestion's name goes into the box
     box:SetScript("OnTabPressed", function(self)
         local top = pop:IsShown() and pop.found and pop.found[1]
@@ -733,12 +782,16 @@ local function build()
     hint:SetPoint("RIGHT", frame, "RIGHT", -12, 0) -- cut off at the edge, never past it
     hint:SetText("Click the box to pick from enemies seen recently.")
 
-    frame.adding = { box, add, hint } -- only on the two lists of players
+    hint:Hide() -- (no room beside the bounty buttons)
+    frame.adding = { box, add } -- only on the Bounties view
+    UI.NameBox = box
 
     frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, delta)
         if kind == "history" then ns.History:Scroll(delta) return end
         if kind == "board" then ns.Board:Scroll(delta) return end
+        if kind == "bounty" then ns.Bounty:Scroll(delta) return end
+        if kind == "watch" then ns.Watch:Scroll(delta) return end
         offset = math.max(0, math.min(offset - delta * 3, math.max(0, #list - ROWS)))
         UI:Refresh()
     end)
@@ -892,6 +945,22 @@ function UI:ShowSettings()
     self:Refresh()
 end
 
+UI.SUB, UI.GROUPS = SUB, GROUPS
+
+function UI:ShowWatch()
+    if not frame then build() end
+    frame:Show()
+    kind = "watch"
+    self:Refresh()
+end
+
+function UI:ShowBounties()
+    if not frame then build() end
+    frame:Show()
+    kind = "bounty"
+    self:Refresh()
+end
+
 function UI:ShowBoard()
     if not frame then build() end
     frame:Show()
@@ -906,9 +975,10 @@ function UI:Refresh()
     local listing = kind == "marked" or kind == "kills"
     list = listing and UI.Filtered(UI.WithGroups(Data:List(kind), kind), filter) or {}
     self:SyncSearch()
-    for _, w in ipairs(frame.adding) do
-        if listing then w:Show() else w:Hide() end
-    end
+    -- the name box: for a watch (with its button) and for a bounty
+    local box, add = frame.adding[1], frame.adding[2]
+    if kind == "watch" or kind == "bounty" then box:Show() else box:Hide() end
+    if kind == "watch" then add:Show() else add:Hide() end
     sortList()
     list = UI.Expand(list)
     offset = math.max(0, math.min(offset, math.max(0, #list - ROWS)))
@@ -917,13 +987,23 @@ function UI:Refresh()
     frame.summary:SetText(("%d alerting   |cffff5c5c%d %s|r   |cff6be67a%d %s|r"):format(marked,
         deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
 
-    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history }
+    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w") }
+    local group = groupOf[kind]
+    if group then lastView[group] = kind end
     for k, b in pairs(tabs) do
-        local on = k == kind
-        b.label:SetText(counts[k] and (b.title .. "  " .. counts[k]) or b.title)
+        local on = k == group
         if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
         if on then b.under:Show() else b.under:Hide() end
     end
+    local switching = false
+    for v, b in pairs(views) do
+        local on = v == kind
+        b.label:SetText(counts[v] and (b.title .. "  " .. counts[v]) or b.title)
+        if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
+        if on then b.under:Show() else b.under:Hide() end
+        if b.group == group then b:Show(); switching = true else b:Hide() end
+    end
+    if switching and not frame.nodivider[group] then frame.divider:Show() else frame.divider:Hide() end
 
     for _, h in ipairs(heads) do
         local title = h.col.title
@@ -951,6 +1031,8 @@ function UI:Refresh()
     frame.history:Hide()
     frame.matchups:Hide()
     frame.board:Hide()
+    frame.bounty:Hide()
+    frame.watch:Hide()
     frame.settings:Hide()
     if listing then frame.head:Show() else frame.head:Hide() end
     if kind == "stats" then
@@ -981,10 +1063,16 @@ function UI:Refresh()
         ns.Life:Read()
         frame.board:Show()
         ns.Board:Refresh()
+    elseif kind == "bounty" then
+        frame.bounty:Show()
+        ns.Bounty:Refresh()
+    elseif kind == "watch" then
+        frame.watch:Show()
+        ns.Watch:Refresh()
     end
 
     if listing and #list == 0 then
-        frame.empty:SetText(filter ~= "" and "Nobody matches that search." or kind == "kills" and "No kills yet.\nGo and fix that." or "Nobody has killed you yet.\nAdd a name below to watch for someone.")
+        frame.empty:SetText(filter ~= "" and "Nobody matches that search." or kind == "kills" and "No kills yet.\nGo and fix that." or "Nobody has killed you yet.\nTo be alerted about someone else, add them on Watching.")
         frame.empty:Show()
     else
         frame.empty:Hide()

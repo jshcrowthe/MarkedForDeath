@@ -22,6 +22,8 @@ UI.lua
 History.lua
 Matchups.lua
 Board.lua
+Bounty.lua
+Watch.lua
 Settings.lua
 Compact.lua
 Core.lua

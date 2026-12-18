@@ -44,7 +44,7 @@ local MULTI = { [3] = "TRIPLE KILL", [4] = "QUAD KILL", [5] = "PENTA KILL" }
 local MARK = ("%06x"):format(math.random(0, 0xffffff))
 Announce.MARK = MARK
 local have = {}       -- key -> true: a groupmate who runs the addon (their full name and their first name)
-local pending = {}    -- chat kind -> { text =, at = when it may go }
+local guildQueue = {} -- guild lines waiting to go, oldest first
 local partyQueue = {} -- { text =, key = the victim, at = when it may go }, oldest first
 local lastPost = {}   -- chat kind -> GetTime() of the last line
 local helloAt, answeredAt, helloDue = nil, nil, false
@@ -134,6 +134,9 @@ function Announce.PartyLine(e, streak, multi)
     return TAG .. me() .. " killed " .. e.name .. (#parts > 0 and (": " .. table.concat(parts, ", ")) or "")
 end
 
+-- a line for guild chat from elsewhere (a claimed bounty), in turn with the rest
+function Announce.GuildSay(text) guildQueue[#guildQueue + 1] = TAG .. text end
+
 -- Track recorded a world PvP kill (not in an instance).
 -- via: how it was seen (Track:Kill), e: the victim's entry, key: theirs.
 function Announce:Kill(e, key, via, streak, multi)
@@ -151,16 +154,15 @@ function Announce:Pump()
     if burst and now - burst.last > ns.Track.MULTI_WINDOW then
         local line = Data:Settings().guildPosts and U.True(U.Call(_G.IsInGuild)) and Announce.GuildLine(burst.multi)
         burst = nil
-        if line then pending.GUILD = { text = line, size = 0, at = now } end
+        if line then guildQueue[#guildQueue + 1] = line end
     end
     if helloDue and (not helloAt or now - helloAt >= HELLO_GAP) then
         helloDue, helloAt = false, now
         send("G1;q=1")
     end
-    local g = pending.GUILD
-    if g and now >= g.at and now - (lastPost.GUILD or -math.huge) >= POST_GAP then
-        pending.GUILD, lastPost.GUILD = nil, now
-        U.Call(_G.SendChatMessage, g.text, "GUILD")
+    if guildQueue[1] and now - (lastPost.GUILD or -math.huge) >= POST_GAP then
+        lastPost.GUILD = now
+        U.Call(_G.SendChatMessage, table.remove(guildQueue, 1), "GUILD")
     end
     -- the party lines in order; mine to say only when the blow was mine
     while partyQueue[1] and now >= partyQueue[1].at and now - (lastPost.PARTY or -math.huge) >= PARTY_GAP do

@@ -192,6 +192,7 @@ end
 -- Sending
 -------------------------------------------------------------------------------
 local function queue(how, to, text) outbox[#outbox + 1] = { how = how, to = to, text = text } end
+Social.Queue, Social.Friends, Social.BNFriends, Social.MARK = queue, friends, bnFriends, MARK -- also for Bounty.lua
 
 -- one message per call (a ticker calls this): the game drops bursts
 function Social:Pump()

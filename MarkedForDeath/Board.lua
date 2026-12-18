@@ -10,8 +10,8 @@ local U, Data, Social, W = ns.U, ns.Data, ns.Social, ns.W
 local Board = {}
 ns.Board = Board
 
-local GROUPS = { { "all", "Friends and guild" }, { "f", "Friends" }, { "g", "Guild" } }
-local SCOPES = { { "w", "World PvP" }, { "b", "Battlegrounds" }, { "all", "Total" } }
+local GROUPS = { { "all", "Both" }, { "f", "Friends" }, { "g", "Guild" } }
+local SCOPES = { { "w", "World" }, { "b", "BGs" }, { "all", "Total" } }
 local KILL_TIPS = {
     b = "Kills where the last hit was theirs, all time, from the game's Statistics tab. Honorable kills are not counted in battlegrounds: most of those are somebody else's.",
     all = "World PvP kills and battleground killing blows together.",
@@ -108,8 +108,12 @@ function Board:Build(frame)
             Board:Refresh()
         end
     end
-    pane.groups = W.choice(pane, GROUPS, 0, 124, pick("group"))
-    pane.scopes = W.choice(pane, SCOPES, 3 * 128 + 24, 110, pick("scope"))
+    pane.groups = W.choice(pane, GROUPS, W.SUB, 70, pick("group"))
+    pane.scopes = W.choice(pane, SCOPES, W.SUB + 3 * 74 + 20, 70, pick("scope"))
+    W.tip(pane.groups.all, "Friends and guild", "Everyone: your friends and your guild.")
+    W.tip(pane.scopes.w, "World PvP")
+    W.tip(pane.scopes.b, "Battlegrounds", "Killing blows only: honorable kills there are mostly somebody else's.")
+    W.tip(pane.scopes.all, "Total", "World PvP and battlegrounds together.")
     pane.status = W.label(pane, "GameFontDisableSmall")
     pane.status:SetPoint("LEFT", frame, "BOTTOMLEFT", 14, 21) -- in the window's footer
 
@@ -195,7 +199,9 @@ function Board.SearchText() return search end
 -------------------------------------------------------------------------------
 local function scopeName() return scope == "b" and "Battlegrounds" or (scope == "all" and "Total" or "World PvP") end
 
--- "#2 Ann - 221 kills, 65 deaths, K/D 3.40" (and the column ranked by, when it is another)
+-- "#2 Ann - 221 kills, 65 deaths, K/D 3.40, 4 crimes" (and the column ranked by, when it is another).
+-- Crimes always (kills of players too low to give honor are no boast), but
+-- not for battlegrounds, which match players by level: none happen there.
 function Board.Standing(p)
     local c = Board.Cells(p, p.rank or 0, scope)
     local s = p[scope]
@@ -203,7 +209,9 @@ function Board.Standing(p)
         scope == "b" and (s.k == 1 and "killing blow" or "killing blows") or (s.k == 1 and "kill" or "kills"),
         c.d, s.d == 1 and "death" or "deaths")
     if s.d > 0 then text = text .. ", K/D " .. c.kd end
-    if EXTRA[sort] and not (scope == "b" and sort == "kb") then text = text .. ", " .. EXTRA[sort]:format(s[sort] or 0) end
+    local dk = s.dk or 0
+    if scope ~= "b" then text = text .. ", " .. dk .. (dk == 1 and " crime" or " crimes") end
+    if sort ~= "dk" and EXTRA[sort] and not (scope == "b" and sort == "kb") then text = text .. ", " .. EXTRA[sort]:format(s[sort] or 0) end
     return text
 end
 

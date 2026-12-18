@@ -19,6 +19,7 @@ local SECTIONS = {
         { "flash", "Screen flash", "The red pulse across the screen when a marked player is nearby." },
         { "chat", "Chat line", "Says in chat who is nearby and what they did to you." },
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
+        { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
     } },
     { "Kills", {
         { "brag", "Kill announcements", "The banner for a world PvP kill and the small one for a battleground streak." },
@@ -186,8 +187,9 @@ function Settings:Build(parent)
     end
 
     -- try it: what the alert and a kill look and sound like with these settings
+    -- (in the window's footer)
     local alert = W.button(pane, "Test alert", 110, 24)
-    alert:SetPoint("TOPLEFT", 0, y)
+    alert:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 12, 9)
     alert:SetScript("OnClick", function() ns.Alert:Test() end)
     local kill = W.button(pane, "Test kill", 110, 24)
     kill:SetPoint("LEFT", alert, "RIGHT", 8, 0)

@@ -29,7 +29,8 @@ end
 local function starts(s, prefix) return prefix == "" or s:sub(1, #prefix) == prefix end
 
 -- Players to offer while a name is typed, best first: the enemy players seen
--- this session (latest first), then players on the list that do not alert.
+-- this session (latest first), then players on the list that do not alert;
+-- not those I already watch or have put something up on.
 -- first / last are what is typed so far in the two name boxes; both empty
 -- gives the latest enemies seen. Each result: { name, class, level, race, t }
 -- (t = GetTime() last seen, nil for players only known from the list).
@@ -38,6 +39,9 @@ function Verify:Suggest(first, last, max)
     local out, have = {}, {}
     local function offer(key, rec, t)
         if have[key] or Data:IsMarked(key) then return end
+        for _, w in ipairs(ns.Bounty:On(key)) do
+            if ns.Bounty.Mine(w) then return end -- already up, by me
+        end
         local f, l = key:match("^(%S+)%s*(.*)$")
         if not f then return end
         local ok
@@ -60,7 +64,9 @@ function Verify:Suggest(first, last, max)
     return out
 end
 
--- Adds a player to the alert list and verifies the name if they are in sight.
+-- Puts a player on my own watch list (Bounty: alerts me only, shared with
+-- nobody). Not a kill or a death, so not on the Killed me / My kills lists. A
+-- name the game has shown lately is taken as it spells it.
 function Verify:Add(name)
     local key = U.Key(name)
     if not key then return end
@@ -70,15 +76,13 @@ function Verify:Add(name)
         local d = Track:Describe(unit)
         if d and U.Key(d.name) == key then info = d end
     end
-    local e = Data:Mark(info and info.name or name)
-    if info then
-        Data:Update(key, info)
-        ns.Print(("%s is marked for death. Verified%s."):format(e.name, described(e)))
-    elseif e.verified then
-        ns.Print(e.name .. " is marked for death.")
+    local w, why = ns.Bounty:Place(info and info.name or name, "w")
+    if not w then ns.Print(why) return end
+    local e = Data:Get(w.n)
+    if info or (e and e.verified) then
+        ns.Print(("Watching for %s%s (just you)."):format(w.n, info and described(info) or ""))
     else
-        ns.Print(("%s is marked for death. |cffff9933Not verified yet|r: check the spelling. "
-            .. "They are verified the first time you see them."):format(e.name))
+        ns.Print(("Watching for %s (just you). |cffff9933Not seen yet|r: check the spelling."):format(w.n))
     end
     ns.Alert:Refresh()
     ns.UI:Refresh()

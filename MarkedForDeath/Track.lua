@@ -131,12 +131,26 @@ function Track:Scan(unit, now)
         Data:Seen(key, rec, Track.Zone())
         if unverified and e.verified then ns.Verify:OnFirstSight(e) end
     end
+    local want = alive and ns.Bounty:Wanted(key)
+    local bg = ns.Match.InBattleground()
+    if want and bg and want.k ~= "w" then want = nil end -- friends' and guild's: world PvP only
+    if want then ns.Bounty.Seen(want, rec, Track.Zone()) end
     if alive and e and Data:IsMarked(key) then
         ns.Alert:Sighted(key, rec, now)
+    elseif want and bg then
+        ns.Alert:Sighted(key, rec, now) -- my watch, in a battleground: the quiet toast, as for the list
+    elseif want then
+        ns.Alert:Sighted(key, rec, now, false, want) -- a friend or guild member wants them dead
     elseif alive and self.KoS() and U.True(U.Call(_G.UnitCanAttack, "player", unit)) then
         ns.Alert:Sighted(key, rec, now, true) -- not on the list (or muted there): marked all the same
     end
     return key
+end
+
+-- an enemy player seen recently, by name (any case)
+function Track:Known(name)
+    local key = U.Key(name)
+    return key ~= nil and recent[key] ~= nil
 end
 
 -- Kill on Sight (a setting, /mfd kos): in world PvP every enemy player I can
@@ -371,7 +385,10 @@ function Track:Kill(name, via)
         self.killed = true
         -- out in the world it is announced; in a dungeon just noted
         local instance = U.True(U.Call(_G.IsInInstance))
-        if not instance then ns.Announce:Kill(e, key, via, self.streak, self.multi) end
+        if not instance then
+            ns.Announce:Kill(e, key, via, self.streak, self.multi)
+            ns.Bounty:Kill(key)
+        end
         if Data:Settings().brag and not instance then
             ns.Alert:Kill(e, { streak = self.streak, multi = self.multi, first = first, allies = Data.allies, foes = Data.foes, buddies = Data.buddies })
         else
