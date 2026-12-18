@@ -58,7 +58,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -264,27 +264,23 @@ Data:Remove("Gank Er")
 local _, deaths, kills = Data:Totals()
 check("totals survive removal", deaths + kills, 4)
 
--- adding by name: unverified until that player is seen (enemies have no /who)
+-- adding by name: my own watch list, not a kill or a death (enemies have no /who)
 printed = {}
 ns.Verify:Add("jane doe")
-check("added names alert", Data:IsMarked("jane doe"), true)
-check("unverified until seen", Data:Get("jane doe").verified, nil)
-check("told it is unverified", said("Not verified yet"), true)
+check("an added name is watched", ns.Bounty:Wanted("jane doe") and ns.Bounty:Wanted("jane doe").k, "w")
+check("not put on Killed me / My kills", Data:Get("jane doe"), nil)
+check("told it has not been seen", said("Not seen yet"), true)
+check("shared with nobody", ns.Bounty.Encode and #(function() local n = {} for _, w in pairs(Data.db.wanted) do if w.k == "w" and w.via ~= "me" then n[#n + 1] = w end end return n end)(), 0)
 units.nameplate4 = { name = "Jane Doe", class = "ROGUE", level = 44, race = "Troll", guild = "Voodoo", enemy = true }
 now = now + 10
 Track:OnPlateAdded("nameplate4")
-local j = Data:Get("jane doe")
-check("first sight verifies", j.verifiedBy, "seen")
-check("first sight fixes the spelling", j.name, "Jane Doe")
-check("first sight details", Data.Describe(j) .. " " .. j.guild, "Level 44 Troll Rogue Voodoo")
-check("first sight is said", said("Verified |cff40ff40Jane Doe"), true)
-check("and alerts", said("Jane Doe|r is nearby"), true)
+check("in sight: alerts", said("Jane Doe|r is nearby! On your watch list (just you)"), true)
 units.nameplate4 = nil
--- in sight when added: verified at once
+-- in sight when added: taken as the game spells it
 units.target = { name = "Near By", class = "ROGUE", level = 30, race = "Human", enemy = true }
 ns.Verify:Add("near by")
-check("target verifies at once", Data:Get("Near By").verifiedBy, "seen")
-check("target details", Data.Describe(Data:Get("Near By")), "Level 30 Human Rogue")
+check("target's spelling", ns.Bounty:On("near by")[1].n, "Near By")
+check("target details", said("Watching for Near By: Level 30 Human Rogue (just you)."), true)
 units.target = nil
 
 -- suggestions while typing: enemies seen this session, not ones already alerting
@@ -307,8 +303,9 @@ check("no match", #ns.Verify:Suggest("qq", ""), 0)
 units.nameplate5, units.nameplate6 = nil, nil
 now = now + 500
 Track:Tick() -- long out of sight, still known this session
+printed = {}
 ns.Verify:Add("zed alpha")
-check("picked suggestion is verified with details", Data.Describe(Data:Get("Zed Alpha")), "Level 20 Rogue")
+check("a suggestion seen a while ago keeps the game's spelling", ns.Bounty:On("zed alpha")[1].n .. " " .. tostring(said("Level 20 Rogue")), "Zed Alpha true")
 
 -- history: everything is kept, filters, columns over time, deleting an entry
 local H = ns.History
@@ -1067,12 +1064,13 @@ check("list search: no match", #UIm.Filtered(rowsF, "zed"), 0)
 
 -- the add box: one field; focus lists recent enemies; Tab fills in; a click or Enter adds
 local ab = frames.MarkedForDeathAddBox
+ns.UI:ShowWatch() -- the box adds on the Watching view
 units.nameplate7 = { name = "Rex Omega", class = "ROGUE", enemy = true }
 Track:OnPlateAdded("nameplate7")
 ab.text = "Some Body"
 ab.scripts.OnTextChanged(ab, true)
 ab.scripts.OnEnterPressed(ab)
-check("a typed name is added", Data:Get("Some Body") ~= nil, true)
+check("a typed name is watched", ns.Bounty:Wanted("some body") ~= nil, true)
 check("box cleared", ab.text, "")
 ab.scripts.OnEditFocusGained(ab)
 ab.text = "re"
@@ -1080,7 +1078,7 @@ ab.scripts.OnTextChanged(ab, true)
 ab.scripts.OnTabPressed(ab)
 check("tab fills in the suggestion", ab.text, "Rex Omega")
 ab.scripts.OnEnterPressed(ab)
-check("suggested player added, verified", Data:Get("Rex Omega").verifiedBy, "seen")
+check("suggested player watched, as the game spells them", ns.Bounty:On("rex omega")[1].n, "Rex Omega")
 units.nameplate8 = { name = "Zara Beta", enemy = true }
 Track:OnPlateAdded("nameplate8")
 local full = ns.Verify:Suggest("zara b", "")
@@ -1415,7 +1413,7 @@ DEFAULT_CHAT_FRAME = { editBox = chatBox }
 ns.Board.Sort("k")
 local post = ns.Board.Lines()
 check("post heading", post[1], "Marked for Death - World PvP leaderboard (friends and guild), by kills:")
-check("post: the leader first", post[2]:match("^#1 Guild Mate %- 900 kills, 1 death, K/D 900.00$") ~= nil, true)
+check("post: the leader first, with their crimes", post[2]:match("^#1 Guild Mate %- 900 kills, 1 death, K/D 900.00, 3 crimes$") ~= nil, true)
 check("post: at most five players", #post <= 6, true)
 check("post: every line fits a chat message", (function() for _, l in ipairs(post) do if #l > 255 then return false end end return true end)(), true)
 local delays = {}
@@ -1431,7 +1429,9 @@ check("post: the lines arrive in order", (function() for i, l in ipairs(post) do
 check("posted where the chat box talks", #chat == #post and chat[1].kind, "GUILD")
 check("said so", said("Leaderboard posted to guild chat."), true)
 ns.Board.Sort("bs")
-check("ranked by another column: that number is in the line", ns.Board.Lines()[2]:match(", best streak %d+$") ~= nil, true)
+check("ranked by another column: that number is in the line", ns.Board.Lines()[2]:match(", %d+ crimes?, best streak %d+$") ~= nil, true)
+ns.Board.Sort("dk")
+check("ranked by crimes: said once", select(2, ns.Board.Lines()[2]:gsub("crime", "")), 1)
 ns.Board.Sort("k")
 chatBox.GetAttribute = function(_, k) return ({ chatType = "WHISPER", tellTarget = "Pal One" })[k] end
 chat = {}
@@ -1450,7 +1450,7 @@ ns.Board:Post()
 check("nowhere to post: nothing sent, and told why", #chat == 0 and said("Pick where to talk"), true)
 function ChatEdit_GetActiveWindow() return chatBox end
 ns.Board.Link(ns.Board.Line(ns.Board:List()[1]))
-check("a player's line goes into the chat box", typed, "Marked for Death, World PvP: #1 Guild Mate - 900 kills, 1 death, K/D 900.00")
+check("a player's line goes into the chat box", typed, "Marked for Death, World PvP: #1 Guild Mate - 900 kills, 1 death, K/D 900.00, 3 crimes")
 ChatEdit_GetActiveWindow, SendChatMessage, DEFAULT_CHAT_FRAME = nil, nil, nil
 local cells = ns.Board.Cells({ name = "X", w = { k = 600, rk = 6, d = 4, kb = 1, bs = 2, o = 0, u = 3 } }, 2, "w")
 check("cells: kills are the all-time count", cells.k, "600")
@@ -1836,6 +1836,258 @@ do
     An:RosterChanged()
     Track.streak, Track.multi, Track.multiAt = 0, 0, nil
 end
+
+-- bounties and kill on sight, shared with friends and guild members
+;(function() -- (a function: the main chunk is out of local variables)
+    local Bo, Social = ns.Bounty, ns.Social
+    local DAY = 86400
+    local myName = Social.MyName()
+    local function msgs(head)
+        local out = {}
+        for _, m in ipairs(sent) do if m.text:sub(1, #head) == head then out[#out + 1] = m end end
+        return out
+    end
+    local function wantedFrom(by, target, kind, extra)
+        local t = time()
+        return ("W1;n=%s;k=%s;by=%s;t=%d;e=%d;u=%d%s;i=other"):format(target, kind or "b", by, t, t + 7 * DAY, t, extra or "")
+    end
+    Data.db.wanted = {}
+    sent = {}
+    pump()
+    sent = {}
+
+    -- putting one up: mine, sent to the guild and to the friend who is on
+    local w = Bo:Place("Bad Guy", "b", "50g; more|")
+    check("a bounty is put up", w and w.k, "b")
+    check("by me", w.by, myName)
+    check("the reward is cleaned", w.r, "50g more")
+    check("it lasts the setting's days", w.e - w.t, 7 * DAY)
+    pump()
+    local out = msgs("W1;")
+    check("sent twice", #out, 2)
+    check("to the guild", out[1].how, "GUILD")
+    check("and whispered to the friend", out[2].how .. " " .. tostring(out[2].to), "WHISPER Pal One")
+    check("the message carries my mark", out[1].text:find("i=" .. Social.MARK, 1, true) ~= nil, true)
+    local back = Bo.Decode(out[1].text)
+    check("it reads back", back and back.n .. "|" .. back.k .. "|" .. back.by .. "|" .. tostring(back.r), "Bad Guy|b|" .. myName .. "|50g more")
+    check("my own echo is ignored", (function() Bo:OnMessage("MFD", out[1].text, "GUILD", "Me Myself Junior") return Bo:Count() end)(), 1)
+    check("not on myself", select(2, Bo:Place(myName, "b")) ~= nil, true)
+    check("a player's name is needed", (Bo:Place("  ", "b")), nil)
+    check("one per player: a second replaces the first", (function() Bo:Place("Bad Guy", "b", "60g", 3) return Bo:Count() end)(), 1)
+    check("with the new reward and days", Bo:On("bad guy")[1].r .. " " .. (Bo:On("bad guy")[1].e - time()), "60g " .. 3 * DAY)
+    check("the setting's days can be changed", (function() Data:Settings().wantedDays = 14; local x = Bo:Place("Long Guy", "k"); Data:Settings().wantedDays = 7; return x.e - x.t end)(), 14 * DAY)
+    check("kill on sight has no reward", Bo:Place("Long Guy", "k", "10g").r, nil)
+
+    -- from a guild member
+    printed = {}
+    Bo:OnMessage("MFD", wantedFrom("Dara Quill", "Gorrak Vex", "b", ";r=100g"), "GUILD", "Dara Quill")
+    local g = Bo:On("gorrak vex")[1]
+    check("a guild member's bounty is kept", g and g.via, "g")
+    check("and is news", said("Dara Quill put a bounty on"), true)
+    check("they are wanted", Bo:Wanted("gorrak vex") == g, true)
+    check("and in the long range scan", (function() for _, n in ipairs(Data:SweepNames()) do if n == "Gorrak Vex" then return true end end return false end)(), true)
+    -- somebody else cannot put one up in their name
+    Bo:OnMessage("MFD", wantedFrom("Dara Quill", "Framed Guy"), "GUILD", "Liar Lou")
+    check("not from someone else", #Bo:On("framed guy"), 0)
+    -- passed along (y=1) on the guild channel: fine; in a whisper: not
+    Bo:OnMessage("MFD", wantedFrom("Oslo Brandt", "Twin Fang", "k", ";y=1"), "GUILD", "Hal Sorrel")
+    check("passed along in the guild", #Bo:On("twin fang"), 1)
+    Bo:OnMessage("MFD", wantedFrom("Oslo Brandt", "Whisper Fang", "k", ";y=1"), "WHISPER", "Pal One")
+    check("not passed along in a whisper", #Bo:On("whisper fang"), 0)
+    -- friends: on my list or not
+    Bo:OnMessage("MFD", wantedFrom("Stranger Sam", "Lorn Ashby"), "WHISPER", "Stranger Sam")
+    check("not from someone off my friends list", #Bo:On("lorn ashby"), 0)
+    Bo:OnMessage("MFD", wantedFrom("Pal One", "Lorn Ashby"), "WHISPER", "Pal One")
+    check("from a friend", Bo:On("lorn ashby")[1] and Bo:On("lorn ashby")[1].via, "f")
+    check("a malformed one is refused", Bo.Decode("W1;n=X;k=z;by=Y;t=1;e=2;u=1"), nil)
+    check("one that lasts too long is refused", Bo.Decode("W1;n=X;k=b;by=Y;t=1;e=" .. (1 + 60 * DAY) .. ";u=1"), nil)
+
+    -- seen: alerted as wanted
+    printed = {}
+    local foe = { name = "Gorrak Vex", class = "WARRIOR", level = 60, enemy = true, guid = "Player-1-GORR" }
+    units.nameplate9 = foe
+    Track:OnPlateAdded("nameplate9")
+    check("a wanted player in sight alerts", said("Gorrak Vex|r is nearby! Bounty by Dara Quill: 100g"), true)
+    check("on the target button", (function() Alert:Refresh(); return (btn.text.text or ""):find("Gorrak Vex", 1, true) ~= nil end)(), true)
+    check("the target badge says so", Alert.WantedBadge(g), "|cffffd11aBOUNTY|r   100g from Dara Quill")
+    Data:Settings().wanted = false
+    check("alerts off: not wanted", Bo:Wanted("gorrak vex"), nil)
+    Data:Settings().wanted = true
+    function IsInInstance() return true, "pvp" end
+    printed = {}
+    Alert:Forget("gorrak vex")
+    now = now + 120
+    Track:OnPlateAdded("nameplate9")
+    check("not in a battleground", said("is nearby"), false)
+    IsInInstance = nil
+
+    -- killed alone: claimed, the guild hears, the owner is told
+    pump(); pump()
+    sent, printed = {}, {}
+    local chat = {}
+    SendChatMessage = function(text, kind) chat[#chat + 1] = kind .. ": " .. text end
+    function IsInGuild() return true end
+    now = now + 120
+    Track:OnPlateAdded("nameplate9")
+    Track:OnHostileDeath("You have slain Gorrak Vex!")
+    check("not claimed at once", Bo:On("gorrak vex")[1] ~= nil, true)
+    now = now + 3
+    Bo:Pump()
+    check("claimed once the blow is known to be mine", #Bo:On("gorrak vex"), 0)
+    check("by me", g.cb, myName)
+    check("I am told", said("You claimed Dara Quill's bounty on Gorrak Vex (reward: 100g)"), true)
+    pump()
+    local claimMsg = msgs("W1;")[1]
+    check("the claim goes to the guild", claimMsg and claimMsg.how, "GUILD")
+    check("with my name as the claimer", claimMsg.text:find("cb=" .. myName, 1, true) ~= nil, true)
+    for _ = 1, 30 do now = now + 1; ns.Announce:Pump() end
+    check("and to guild chat", chat[1], "GUILD: [Marked for Death] " .. myName .. " claimed Dara Quill's bounty on Gorrak Vex (reward: 100g)")
+    check("still on the tab, as claimed", Bo.Cells(g).state, "Claimed by you")
+    -- kill on sight is not claimed by a kill
+    local fang = { name = "Twin Fang", class = "ROGUE", level = 60, enemy = true, guid = "Player-1-FANG" }
+    units.nameplate10 = fang
+    Track:OnPlateAdded("nameplate10")
+    Track:OnHostileDeath("You have slain Twin Fang!")
+    now = now + 3
+    Bo:Pump()
+    check("kill on sight stays up after a kill", #Bo:On("twin fang"), 1)
+
+    -- my bounty, claimed by a guild member
+    pump(); pump()
+    printed, sent = {}, {}
+    local mine = Bo:On("bad guy")[1]
+    local claimText = Bo.Encode({ n = mine.n, k = "b", by = mine.by, t = mine.t, e = mine.e, u = mine.u + 5, r = mine.r, cb = "Juno Hale", ct = time() }):gsub("i=%x+", "i=other")
+    Bo:OnMessage("MFD", claimText, "GUILD", "Juno Hale")
+    check("my bounty claimed", mine.cb, "Juno Hale")
+    check("I am told who to pay", said("Juno Hale claimed your bounty on Bad Guy (reward: 60g)"), true)
+    pump()
+    check("and I pass the claim on to the guild and my friends", (function()
+        local n = 0
+        for _, m in ipairs(msgs("W1;")) do if m.text:find("cb=Juno Hale", 1, true) then n = n + 1 end end
+        return n
+    end)(), 2)
+    -- a later claim does not take it from the first
+    local later = Bo.Encode({ n = mine.n, k = "b", by = mine.by, t = mine.t, e = mine.e, u = mine.u, r = mine.r, cb = "Late Larry", ct = time() + 50 }):gsub("i=%x+", "i=other")
+    Bo:OnMessage("MFD", later, "GUILD", "Late Larry")
+    check("the first claim stands", mine.cb, "Juno Hale")
+
+    -- taking one down
+    sent = {}
+    local long = Bo:On("long guy")[1]
+    check("only my own", Bo:Remove(Bo:On("twin fang")[1].id), false)
+    check("mine comes down", Bo:Remove(long.id), true)
+    check("no longer wanted", #Bo:On("long guy"), 0)
+    pump()
+    check("and everyone is told", msgs("W1;")[1].text:find("x=1", 1, true) ~= nil, true)
+    -- an older copy does not bring it back
+    Bo:OnMessage("MFD", Bo.Encode({ n = long.n, k = "k", by = long.by, t = long.t, e = long.e, u = long.u - 1, x = nil }):gsub("i=%x+", "i=other") .. "", "GUILD", "Me Myself Junior")
+    check("an older copy does not bring it back", #Bo:On("long guy"), 0)
+
+    -- a guild member says hello: the guild's entries go out, not a friend's
+    sent = {}
+    Bo:OnMessage("MFD", "W1;a=q;i=other", "GUILD", "New Guy")
+    now = now + 11
+    Bo:Pump()
+    pump()
+    local relays, friendsOnes = 0, 0
+    for _, m in ipairs(msgs("W1;")) do
+        if m.text:find("Lorn Ashby", 1, true) then friendsOnes = friendsOnes + 1 end
+        if m.text:find(";y=1", 1, true) then relays = relays + 1 end
+    end
+    check("the guild's entries are passed along", relays >= 2, true)
+    check("a friend's are not", friendsOnes, 0)
+    -- a friend says hello: my own entries, whispered
+    sent = {}
+    Bo:OnMessage("MFD", "W1;a=q;i=other", "WHISPER", "Pal One")
+    pump()
+    local toPal, notMine = 0, 0
+    for _, m in ipairs(msgs("W1;")) do
+        if m.to == "Pal One" then toPal = toPal + 1 end
+        if not m.text:find("by=" .. myName, 1, true) then notMine = notMine + 1 end
+    end
+    check("my own, to that friend", toPal >= 1, true)
+    check("only my own", notMine, 0)
+
+    -- the tab
+    local cells = Bo.Cells(Bo:On("lorn ashby")[1])
+    check("a friend's row", cells.k .. "|" .. cells.by .. "|" .. cells.left .. "|" .. cells.state, "Bounty|Pal One  (friend)|6 days|Open")
+    check("the tab lists open ones first", Bo:List()[1].cb, nil)
+    check("kill on sight only", (function() for _, x in ipairs(Bo:List("k")) do if x.k ~= "k" then return false end end return true end)(), true)
+    check("the tab counts open ones", Bo:Count(), #Bo:List() - 2)
+    ns.UI:ShowBounties()
+    check("the tab opens", frames.MarkedForDeathFrame ~= nil, true)
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("bounty Zed 20g")
+    check("/mfd bounty puts one up", Bo:On("zed")[1] and Bo:On("zed")[1].r, "20g")
+    SlashCmdList.MARKEDFORDEATH("bounty Twin Fang 5g each")
+    check("a name of several words, when it is a player seen", (function() for _, x in ipairs(Bo:On("twin fang")) do if Bo.Mine(x) then return x.r end end end)(), "5g each")
+    SlashCmdList.MARKEDFORDEATH("kos Twin Fang")
+    check("/mfd kos <name> puts one up", (function() for _, x in ipairs(Bo:On("twin fang")) do if Bo.Mine(x) then return x.k end end end)(), "k")
+    check("/mfd kos alone still toggles the mode", (function() local was = Data:Settings().kos; SlashCmdList.MARKEDFORDEATH("kos"); local now_ = Data:Settings().kos; SlashCmdList.MARKEDFORDEATH("kos"); return was ~= now_ end)(), true)
+
+    -- the watch list: mine only, never sent, never runs out
+    pump(); pump()
+    sent = {}
+    local watch = Bo:Place("Peek Er", "w", "ignored", 3)
+    pump()
+    check("a watch is sent to nobody", #msgs("W1;"), 0)
+    check("has no reward", watch.r, nil)
+    check("and no end", Bo.Cells(watch).left .. "|" .. Bo.Cells(watch).k .. "|" .. Bo.Cells(watch).by, "no end|Watch|You (just you)")
+    check("not on the Bounties view", (function() for _, x in ipairs(Bo:List()) do if x.k == "w" then return false end end return true end)(), true)
+    check("on the Watching view", (function() for _, x in ipairs(Bo:List("w")) do if x == watch then return true end end return false end)(), true)
+    check("counted apart", Bo:Count("w") >= 1 and Bo:Count() == #(function() local o = {} for _, x in ipairs(Bo:List()) do if Bo.Open(x) then o[#o + 1] = x end end return o end)(), true)
+    local wc = ns.Watch.Cells(watch)
+    check("Watching: not seen yet", wc.seen .. "|" .. wc.lv, "not yet|?")
+    units.nameplate11 = { name = "Peek Er", class = "MAGE", level = 41, race = "Gnome", enemy = true, guid = "Player-1-PEEK" }
+    local keepClass = UnitClass
+    UnitClass = function(unit) local x = units[unit]; return x and "Mage", x and x.class end
+    Track:OnPlateAdded("nameplate11")
+    UnitClass = keepClass
+    wc = ns.Watch.Cells(watch)
+    check("Watching: what the game showed", wc.lv .. "|" .. wc.what .. "|" .. wc.seen .. "|" .. wc.where, "41|Gnome Mage|just now|Nesingwary's Expedition, Stranglethorn Vale")
+    units.nameplate11 = nil
+    ns.UI:ShowBounties()
+    frames.MarkedForDeathAddBox.text = "Not Shared"
+    frames.MarkedForDeathAddBox.scripts.OnEnterPressed(frames.MarkedForDeathAddBox)
+    check("Enter on Bounties does not put anything up", Bo:Wanted("not shared"), nil)
+    frames.MarkedForDeathAddBox.text = ""
+    Data:Settings().wanted = false
+    check("alerts with bounty alerts off", Bo:Wanted("peek er") == watch, true)
+    Data:Settings().wanted = true
+    check("not passed on when a guild member says hello", (function()
+        sent = {}
+        Bo:OnMessage("MFD", "W1;a=q;i=other", "GUILD", "Other New")
+        now = now + 70; Bo:Pump(); pump()
+        for _, m in ipairs(msgs("W1;")) do if m.text:find("Peek Er", 1, true) then return false end end
+        return true
+    end)(), true)
+    -- on Killed me and watched at once
+    Data:CountDeath("Somewhere")
+    local both = Data:RecordKill("Peek Er", { class = "MAGE" }, "Duskwood", "blow")
+    check("on My kills and watched at once", both ~= nil and Bo:Wanted("peek er") == watch, true)
+    SlashCmdList.MARKEDFORDEATH("remove Peek Er")
+    check("/mfd remove takes the watch down too", Bo:Wanted("peek er"), nil)
+    -- at login, players added by hand before (no kill, no death, alert on) move to the watch list
+    Data.db.players["old mark"] = { name = "Old Mark", kills = 0, deaths = 0, alert = true, log = {} }
+    Data.db.players["real foe"] = { name = "Real Foe", kills = 0, deaths = 2, alert = true, log = {} }
+    Bo:Init()
+    check("a hand-added player moves to the watch list", Data:Get("old mark") == nil and Bo:Wanted("old mark") and Bo:Wanted("old mark").k, "w")
+    check("someone who killed me stays on Killed me", Data:Get("real foe") ~= nil, true)
+    Data.db.players["real foe"] = nil
+
+    -- running out, and forgotten a day later
+    now = now + 15 * DAY
+    check("run out: not wanted", #Bo:On("lorn ashby"), 0)
+    now = now + 2 * DAY
+    Bo:Prune()
+    check("a watch never runs out", Bo:Wanted("old mark") ~= nil, true)
+    for id, x in pairs(Data.db.wanted) do if x.k == "w" then Data.db.wanted[id] = nil end end
+    check("forgotten", next(Data.db.wanted), nil)
+
+    for i = 9, 10 do units["nameplate" .. i] = nil end
+    SendChatMessage = nil
+    Data.db.wanted = {}
+end)()
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
