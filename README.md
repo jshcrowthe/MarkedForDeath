@@ -39,7 +39,7 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Leaderboard](docs/images/leaderboard.svg)
 
-**Leaderboard meter**: compare kills at a glance, like a damage meter. During a Purge, the bars show killing blows instead.
+**Leaderboard meter**: the tracker shows where you stand (#3 of 10). Click it for bars, like a damage meter. During a Purge, it shows killing blows instead.
 
 ![Leaderboard meter](docs/images/compact-meter.svg) ![The Purge](docs/images/compact-purge.svg)
 
@@ -134,7 +134,7 @@ Drawn from demo data (the players and numbers are made up).
 - **Groups**: addons in the same group tell each other about kills. A groupmate's kill of an
   enemy player you were near counts as yours too, also when the game gives no honor for it
   (a low-level player), and so does the game's own record of a groupmate's killing blow.
-- **Kill on Sight** (`/mfd kos`, the box in the settings, the switch at the bottom of the compact tracker, or a key under Key Bindings >
+- **Kill on Sight** (`/mfd kos`, the box in the settings, the Kill on Sight switch on the compact tracker, or a key under Key Bindings >
   AddOns > Marked for Death; off by default): in world PvP, every living enemy player you
   can attack counts as marked while in sight. Each one gets the alert, under the title
   KILL ON SIGHT, and the target button, so one press of the target key targets them and
@@ -218,10 +218,12 @@ Drawn from demo data (the players and numbers are made up).
   movable box with kills and deaths this session and today, your kill streak and the
   latest kill or death. Click opens the list, right-click hides it. A session carries
   on through a `/reload` or a relog within five minutes.
-  - **Leaderboard meter** (`/mfd meter`, or Settings > Tracker; off until you turn it on): bars under
-    the tracker, as in a damage meter, for you and the friends and guild members on the Leaderboard,
-    ranked by kills. Click its title to switch between world PvP kills, battleground killing blows and
-    both. Shows the top five. If you're lower, you get the fifth bar with your rank.
+  - **Leaderboard meter**: a line under the tracker says where you stand among the friends and
+    guild members on the Leaderboard, such as "#3 of 10", ranked by kills. During a Purge it shows your
+    place in the Purge instead. Click the line (or `/mfd meter`, or Settings > Tracker) to open bars, as
+    in a damage meter: the top five, and if you're lower, the fifth bar with your rank. Right-click it
+    to switch between world PvP kills, battleground killing blows and both (during a Purge, it opens
+    the Purge tab).
 - **The Purge** (Events > The Purge, or `/mfd purge`): challenge your party, raid or guild
   to a timed world PvP event. Whoever gets the most killing blows on enemy players wins.
   1. **Propose.** Choose party, raid or guild and a duration. The tab offers 15 minutes to 3 hours;
