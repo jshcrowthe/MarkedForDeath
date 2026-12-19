@@ -240,6 +240,11 @@ Drawn from demo data (the players and numbers are made up).
     by side, say a quick 15-minute one and a 2-hour one. You can be in only one event at a time: to
     join another, leave the one you're in. Invitations to the others then come as one line in chat.
     The Purge tab has a button for each one that is on.
+  - **Trying it alone.** `/mfd test purge` has a made-up player propose a Purge, so you can see
+    the sign-up check, the countdown and the standings without a guild. `/mfd test purge two` adds
+    one in sign-up and one running alongside, `kills` gives the made-up players killing blows, `end`
+    ends theirs for the results, and `off` clears them. Nothing about them is sent to anyone, and they
+    are gone at your next login.
   - **Taking over.** If the leader leaves, goes AFK or disconnects, any participant can take over. If
     two players take over at the same time, the first name alphabetically wins.
   - Only world PvP killing blows count. Assists and BGs don't.
