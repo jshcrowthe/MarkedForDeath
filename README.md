@@ -16,6 +16,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **Battleground Recaps:** Review your killing blows, assists, deaths, and streaks after each BG.
 - **Compact Tracker:** Your session and daily PvP stats on screen. Add a leaderboard meter to compare kills with friends and guildies.
 - **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
+- **Race Hunt:** The same, against one race: Gnomageddon, Night of the Long Ears, Running of the Bulls and more. Most killing blows in the time, or first to N.
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -58,6 +59,14 @@ Drawn from demo data (the players and numbers are made up).
 ![The Purge in progress](docs/images/purge-running.svg)
 
 ![Final standings](docs/images/purge-results.svg)
+
+**Race Hunt**: a Purge against one race. Each race has its own hunt, such as Gnomageddon. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25.
+
+![Propose a Race Hunt](docs/images/hunt.svg)
+
+![Race Hunt sign-up check](docs/images/hunt-check.svg)
+
+![Gnomageddon in progress](docs/images/hunt-running.svg)
 
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
@@ -147,7 +156,7 @@ Drawn from demo data (the players and numbers are made up).
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
 - **The window** (`/mfd`) has five tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
-  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge) and **Stats**. The buttons under a tab
+  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Race Hunt) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
@@ -267,6 +276,19 @@ Drawn from demo data (the players and numbers are made up).
     chat settings. **Show results** on the Purge tab brings the standings back.
   - Chat commands: `/mfd purge propose [party | raid | guild] [minutes]`, `signup`, `decline`,
     `join`, `leave`, `start`, `cancel`, `end`, `takeover`, `status`. `/mfd purge help` lists them.
+- **Race Hunt** (Events > Race Hunt, or `/mfd hunt`): a Purge where only killing blows on one race
+  count. It works like the Purge (sign-up check, countdown, results, taking over, one event at a
+  time), with two more choices:
+  - **Race.** The other faction's races, plus any other race you have met in world PvP. Each has its
+    own hunt: Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
+    (dwarves), Space Goat Season (draenei), Dog Days (worgen), Skyfall (High Order Skyborne), The
+    Green Mile (orcs), Rest in Pieces (undead), Running of the Bulls (tauren), Troll Toll, Blood Bath
+    (blood elves), Hostile Takeover (goblins) and Bamboozled (pandaren).
+  - **Win.** **Most in the time**, like a Purge, or **First to** 5, 10, 15 or 25 killing blows: the
+    hunt ends as soon as someone gets there, or when the time limit runs out (then the most wins).
+  - Chat commands: `/mfd hunt propose <race> [first <n>] [party | raid | guild] [minutes]`, for
+    example `/mfd hunt propose gnome first 10 guild 60`, and the same `signup`, `leave` and so on as
+    the Purge. `/mfd test hunt` tries one alone.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up, so what happened before the addon

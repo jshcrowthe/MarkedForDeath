@@ -277,6 +277,21 @@ if ns.Purge and ns.Purge.Build then
     ns.UI:Refresh()
     save("purge-signup", window)
     only(nil)
+    -- race hunts: the form (first to 10 gnomes), then one on
+    if wow.find("Race Hunt") then
+        ns.Purge.PickRace("Gnome")
+        ns.Purge.PickWin("goal", 10)
+        view("hunt", "Race Hunt")
+        local g = demoPurge(true)
+        g.id, g.race, g.rf, g.goal = "hunt", "Gnome", "Gnome", 10
+        only(g)
+        ns.UI:Refresh()
+        save("hunt-running", window)
+        only(nil)
+        ns.Purge.PickWin("most")
+        ns.Purge.PickRace(nil)
+        wow.click("The Purge") -- (back, for what follows)
+    end
 end
 view("stats", "Stats")
 view("stats-world", "World PvP")
@@ -327,6 +342,12 @@ if ns.Purge and ns.Purge.ShowCheck then
     only(p)
     ns.Purge.ShowCheck(p, NOW)
     if MarkedForDeathPurgeCheck then save("purge-check", MarkedForDeathPurgeCheck, 28) end
+    -- a race hunt's
+    p = demoPurge(false, true)
+    p.race, p.rf, p.goal = "Gnome", "Gnome", 10
+    only(p)
+    ns.Purge.ShowCheck(p, NOW)
+    if MarkedForDeathPurgeCheck then save("hunt-check", MarkedForDeathPurgeCheck, 28) end
     -- signed up: Withdraw instead of Decline
     p = demoPurge(true, true)
     only(p)
