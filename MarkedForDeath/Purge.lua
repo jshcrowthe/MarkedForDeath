@@ -1708,6 +1708,53 @@ function Purge.KeepInvite()
     if not p or all()[p.id] ~= p or not active(p) or p.me or p.no or (ns.Events and ns.Events.Busy()) then invite:Hide() end
 end
 
+-- The countdown's sound for this second (n left; 0: it has begun): the voice
+-- of the boss mod the player has, as for a pull timer (DBM's pull voice, or
+-- BigWigs' countdown voice) for the last five, else the game's own countdown
+-- ticks. Returns "dbm" | "file" | "kit" and what to play, or nil for none.
+local VOICED = 5
+function Purge.CountSound(n)
+    if n > 0 then
+        local dbm = _G.DBM
+        if type(dbm) == "table" and type(dbm.GetCountSounds) == "function" and type(dbm.Options) == "table" then
+            if n > VOICED then return nil end
+            local voice = dbm.Options.PullVoice or dbm.Options.CountdownVoice
+            for _, c in ipairs(U.Call(dbm.GetCountSounds, dbm) or {}) do
+                if type(c) == "table" and c.value == voice and type(c.path) == "string" then
+                    return n <= (tonumber(c.max) or 10) and "dbm" or nil, c.path .. n .. ".ogg"
+                end
+            end
+        end
+        local bw = _G.BigWigsAPI
+        if type(bw) == "table" and type(bw.GetCountdownSound) == "function" and type(bw.HasCountdown) == "function" then
+            if n > VOICED then return nil end
+            local core, voice = _G.BigWigs, nil
+            local plugin = type(core) == "table" and U.Call(core.GetPlugin, core, "Countdown", true)
+            if type(plugin) == "table" and type(plugin.db) == "table" and type(plugin.db.profile) == "table" then
+                voice = plugin.db.profile.voice
+            end
+            if not (voice and U.True(U.Call(bw.HasCountdown, bw, voice))) then voice = "English: Amy" end -- (its default)
+            local path = U.True(U.Call(bw.HasCountdown, bw, voice)) and U.Call(bw.GetCountdownSound, bw, voice, n)
+            if type(path) == "string" or type(path) == "number" then return "file", path end
+        end
+    end
+    local kit = _G.SOUNDKIT or {}
+    if n == 0 then return "kit", kit.UI_COUNTDOWN_FINISHED or kit.UI_BATTLEGROUND_COUNTDOWN_FINISHED or 25478 end
+    return "kit", kit.UI_COUNTDOWN_TIMER or kit.UI_BATTLEGROUND_COUNTDOWN_TIMER or 25477
+end
+
+local function countSound(n)
+    if not Data:Settings().sound then return end
+    local how, what = Purge.CountSound(n)
+    if how == "dbm" then
+        U.Call(_G.DBM.PlaySoundFile, _G.DBM, what) -- (on DBM's sound channel, and quiet in its silent mode)
+    elseif how == "file" then
+        U.Call(_G.PlaySoundFile, what, "Master")
+    elseif how == "kit" then
+        U.Call(_G.PlaySound, what, "Master")
+    end
+end
+
 -- the big countdown on screen, for those in it: the last seconds, then "has begun" for a moment
 local shownAt
 function Purge.ShowCountdown(p, now)
@@ -1740,8 +1787,10 @@ function Purge.ShowCountdown(p, now)
         countdown.big:SetText("HAS BEGUN")
     end
     if shownAt ~= left then
+        local was = shownAt
         shownAt = left
-        if left == 0 and Data:Settings().sound then U.Call(_G.PlaySound, 8959, "Master") end
+        if left > 0 then countSound(left)
+        elseif was and was > 0 then countSound(0) end -- (once, even if a second was skipped)
     end
     countdown:Show()
 end
