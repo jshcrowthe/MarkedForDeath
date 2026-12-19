@@ -2755,7 +2755,7 @@ end)()
     check("invites not inside: it comes up on leaving", chk:IsShown(), true)
     chk.no.scripts.OnClick()
     check("invites: Decline on it: out, and the check goes away", P.Current().no and not chk:IsShown(), true)
-    check("invites: and that I can change my mind", said("You can still join later from the Purge tab."), true)
+    check("invites: and that I can change my mind", said("You can still join later from Events > The Purge."), true)
     check("invites: with my cross", table.concat(P.Declined(), ","), "Me Myself")
     -- popups off: one line in chat instead
     printed = {}
@@ -3050,6 +3050,98 @@ end)()
         Data.db.purges = {}
         popup:Hide()
         chk:Hide()
+    end
+
+    -- race hunts: a Purge on one race, the most in the time or the first to a goal
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local factionWas = me.faction
+        me.faction = "Horde"
+        check("hunt: each race has its name", P.Name({ race = "Gnome" }) .. " / " .. P.Name({ race = "Night Elf", rf = "NightElf" }), "Gnomageddon / Night of the Long Ears")
+        check("hunt: one without a name of its own", P.Name({ race = "Vulpera" }), "The Vulpera Hunt")
+        check("hunt: a Purge is still The Purge", P.Name({}), "The Purge")
+        check("hunt: the rules say who", P.Rules({ race = "Dwarf", goal = 10 }), "The first to 10 killing blows on dwarves wins.")
+        -- the races on offer: the other side's, then any other race met
+        Data.db.players["sky one"] = { name = "Sky One", race = "High Order Skyborne", faction = "Alliance", kills = 1, deaths = 0, log = {} }
+        local names = {}
+        for _, r in ipairs(P.Races()) do names[#names + 1] = r[2] end
+        check("hunt: the other side's races, then others met", table.concat(names, ","), "Human,Dwarf,Night Elf,Gnome,High Order Skyborne")
+        check("hunt: and its name", P.Name({ race = "High Order Skyborne" }), "Skyfall")
+        Data.db.players["sky one"] = nil
+        -- over the wire
+        local hm = P.Decode("P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=5")
+        check("hunt: decodes its race and goal", hm.race .. " " .. hm.rf .. " " .. hm.goal, "Gnome Gnome 5")
+        check("hunt: and encodes them", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, race = "Gnome", rf = "Gnome", goal = 5 }):find(";race=Gnome;rf=Gnome;goal=5", 1, true) ~= nil, true)
+        -- proposing one: /mfd hunt propose
+        printed, sent = {}, {}
+        SlashCmdList.MARKEDFORDEATH("hunt propose night elf first 5 guild 30")
+        local hp = P.Mine()
+        check("hunt: proposed from the command", hp and (hp.race .. "/" .. tostring(hp.rf) .. "/" .. hp.goal .. "/" .. hp.len), "Night Elf/NightElf/5/30")
+        check("hunt: it says so by name", said("You proposed Night of the Long Ears for your guild"), true)
+        check("hunt: on its own tab", P.OnCount(nil, "hunt") .. " " .. P.OnCount(nil, "purge") .. " " .. #P.ShownList(nil, "purge"), "1 0 0")
+        check("hunt: the one-event limit covers it", P.Why("guild"), "You're in your Night of the Long Ears. Leave it first.")
+        SlashCmdList.MARKEDFORDEATH("hunt cancel")
+        Data.db.purges = {}
+        -- someone else's, first to 5 gnomes
+        P:OnMessage("MFD", "P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=5", "GUILD", "Hunt Boss-TestRealm")
+        local g = P.Get("h1")
+        P:Pump()
+        check("hunt: the check names it", chk:IsShown() and chk.title.text:find("GNOMAGEDDON", 1, true) ~= nil, true)
+        check("hunt: and says how it is won", chk.sub.text:find("The first to 5 killing blows on gnomes wins.", 1, true) ~= nil, true)
+        chk.yes.scripts.OnClick()
+        P:OnMessage("MFD", "P1;a=in;id=h1;kb=0", "GUILD", "Hunt Boss-TestRealm")
+        P:OnMessage("MFD", "P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. g.at .. ";race=Gnome;rf=Gnome;goal=5;s=" .. (time() + 10) .. ";e=" .. (time() + 10 + 900), "GUILD", "Hunt Boss-TestRealm")
+        now = now + 11
+        P:Pump()
+        check("hunt: it runs", P.Phase(g), "running")
+        -- only gnomes count
+        local h = Data.db.history
+        h[#h + 1] = { t = time(), k = "k", n = "Gnome One", rf = "Gnome", rc = "Gnome", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "Human One", rf = "Human", rc = "Human", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "Gnome Two", rc = "Gnome", w = "w", v = "blow" } -- (from before the token was kept)
+        check("hunt: only killing blows on that race count", P.Count(g), 2)
+        -- someone gets there: it is over, for everyone
+        printed = {}
+        P:OnMessage("MFD", "P1;a=in;id=h1;kb=5", "GUILD", "Hunt Boss-TestRealm")
+        check("hunt: the first to the goal ends it", P.Phase(g), "over")
+        check("hunt: and wins it", P.Result(g), "Gnomageddon is over. Hunt Boss got there first with 5 killing blows.")
+        check("hunt: I am told", said("Hunt Boss got 5 killing blows on gnomes first. Gnomageddon is over."), true)
+        -- or I get there myself
+        Data.db.purges = {}
+        P:OnMessage("MFD", "P1;a=start;id=h2;by=Hunt Boss;sc=guild;len=15;at=" .. (time() - 30) .. ";race=Gnome;rf=Gnome;goal=2;s=" .. (time() - 20) .. ";e=" .. (time() - 20 + 900), "GUILD", "Hunt Boss-TestRealm")
+        local g2 = P.Get("h2")
+        P:OptIn(g2)
+        g2.jt = time() - 20
+        h[#h + 1] = { t = time(), k = "k", n = "Gnome Three", rf = "Gnome", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "Gnome Four", rf = "Gnome", w = "w", v = "blow" }
+        now = now + 1
+        P:Pump()
+        check("hunt: my own goal ends it", P.Phase(g2) == "over" and g2.won, "Me Myself")
+        -- the tab: Race Hunt, with its form
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("hunt")
+        P:Refresh()
+        check("hunt: /mfd hunt opens its tab, the form", P.ViewKind() .. " " .. tostring(pane.form:IsShown()), "hunt true")
+        check("hunt: a button per race", pane.form.races[1]:IsShown() and pane.form.races[1].label.text, "Human")
+        pane.form.races[4].scripts.OnClick()
+        pane.form.wins.goal.scripts.OnClick()
+        check("hunt: first to: how many", pane.form.goals[10]:IsShown(), true)
+        check("hunt: the form says what it is", pane.form.who.text:find("Gnomageddon ends when someone gets there", 1, true) ~= nil, true)
+        pane.form.start.scripts.OnClick()
+        local mine = P.Mine()
+        check("hunt: proposed from the form", mine and mine.race .. " " .. mine.goal, "Gnome 10")
+        check("hunt: the view shows it", pane.run.title.text:find("Gnomageddon", 1, true) ~= nil and pane.new.label.text, "New Hunt")
+        SlashCmdList.MARKEDFORDEATH("hunt cancel")
+        P.SetKind("purge")
+        P.PickWin("most")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        if P.ResultsFrame() then P.ResultsFrame():Hide() end
+        me.faction = factionWas
     end
 
     -- /mfd test purge: made-up Purges from made-up players, and nothing is sent
