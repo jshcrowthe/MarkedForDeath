@@ -252,6 +252,19 @@ local function drawTexture(out, t, X, Y, alpha)
         local cx, cy, r = x + w / 2, y + h / 2, math.min(w, h) / 2
         out[#out + 1] = ('<g opacity="%.2f"><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#f2f2f2"/><rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="1.5" fill="#f2f2f2"/>'):format(alpha * t._alpha, cx, cy - r * 0.15, r * 0.82, cx - r * 0.45, cy + r * 0.3, r * 0.9, r * 0.62)
         out[#out + 1] = ('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#16161a"/><circle cx="%.1f" cy="%.1f" r="%.1f" fill="#16161a"/></g>'):format(cx - r * 0.33, cy - r * 0.15, r * 0.22, cx + r * 0.33, cy - r * 0.15, r * 0.22)
+    elseif t._art and t._art:find("ReadyCheck", 1, true) then
+        -- the ready check marks: a green tick, a red cross, a yellow question mark
+        local cx, cy, r = x + w / 2, y + h / 2, math.min(w, h) / 2
+        local op = alpha * t._alpha
+        if t._art:find("Waiting", 1, true) then
+            out[#out + 1] = ('<text x="%.1f" y="%.1f" font-size="%.1f" font-weight="700" text-anchor="middle" fill="#ffd11a" opacity="%.2f">?</text>'):format(cx, cy + r * 0.6, r * 1.8, op)
+        elseif t._art:find("NotReady", 1, true) then
+            out[#out + 1] = ('<path d="M%.1f %.1f L%.1f %.1f M%.1f %.1f L%.1f %.1f" stroke="#e23b3b" stroke-width="%.1f" stroke-linecap="round" opacity="%.2f"/>'):format(
+                cx - r * 0.6, cy - r * 0.6, cx + r * 0.6, cy + r * 0.6, cx + r * 0.6, cy - r * 0.6, cx - r * 0.6, cy + r * 0.6, r * 0.38, op)
+        else
+            out[#out + 1] = ('<path d="M%.1f %.1f L%.1f %.1f L%.1f %.1f" fill="none" stroke="#5fd35f" stroke-width="%.1f" stroke-linecap="round" stroke-linejoin="round" opacity="%.2f"/>'):format(
+                cx - r * 0.65, cy, cx - r * 0.15, cy + r * 0.55, cx + r * 0.7, cy - r * 0.6, r * 0.38, op)
+        end
     elseif t._art and t._art:find("Arrow", 1, true) then
         local up = t._coords and t._coords[3] and t._coords[3] > (t._coords[4] or 0) -- flipped: pointing up
         local cx, cy, s = x + w / 2, y + h / 2, w * 0.24

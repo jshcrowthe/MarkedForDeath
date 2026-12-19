@@ -249,12 +249,53 @@ view("matchups", "Matchups")
 view("leaderboard", "Friends & Guild", "Leaderboard")
 view("leaderboard-battlegrounds", "BGs")
 view("bounties", "Bounties")
+-- The Purge: the form to start one, then one that is on
+local function only(p) Data.db.purges = p and { [p.id] = p } or {} end
+-- one that is on (25 minutes left), or (signup) one up for sign-up, which I have not answered
+local function demoPurge(joined, signup)
+    local p = { id = "purge", by = "Dara Quill", sc = "guild", len = 60, at = NOW - 40 * 60, s = NOW - 35 * 60, e = NOW + 25 * 60,
+        me = joined or nil, seen = true, asked = true, board = {} }
+    for _, e in ipairs({ { "Dara Quill", 7 }, { "Oslo Brandt", 4 }, { "Mira Voss", 2 }, { "Juno Hale", 1 } }) do
+        p.board[e[1]:lower()] = { name = e[1], kb = e[2], t = NOW }
+    end
+    if signup then
+        p.at, p.s, p.e = NOW - 18, nil, nil
+        for _, e in pairs(p.board) do e.kb = 0 end
+        p.board["kip farrow"] = { name = "Kip Farrow", no = true, t = NOW }
+    end
+    return p
+end
+if ns.Purge and ns.Purge.Build then
+    view("purge", "Events", "The Purge")
+    only(demoPurge(true))
+    -- and a second one at the same time: a short one others in the guild are signing up for
+    Data.db.purges.short = { id = "short", by = "Wren Ashby", sc = "guild", len = 15, at = NOW - 20, board = {
+        ["wren ashby"] = { name = "Wren Ashby", kb = 0, t = NOW }, ["kip farrow"] = { name = "Kip Farrow", kb = 0, t = NOW } } }
+    ns.UI:Refresh()
+    save("purge-running", window)
+    only(demoPurge(true, true)) -- sign-up: who is in and out
+    ns.UI:Refresh()
+    save("purge-signup", window)
+    only(nil)
+end
 view("stats", "Stats")
 view("stats-world", "World PvP")
 view("settings", "Settings")
 
 ns.Compact:Show(true)
 if MarkedForDeathCompact then save("compact", MarkedForDeathCompact) end
+-- the leaderboard meter under it, and the same during The Purge
+if ns.Compact.SetMeter then
+    ns.Compact:SetMeter(true)
+    save("compact-meter", MarkedForDeathCompact)
+    if ns.Purge then
+        only(demoPurge(true))
+        ns.Compact:Refresh()
+        save("compact-purge", MarkedForDeathCompact)
+        only(nil)
+    end
+    ns.Compact:SetMeter(false)
+end
 
 -- the popups: what comes up in the middle of the screen. Each fades in, so it
 -- is given a moment before it is drawn. (An older copy of the addon may not
@@ -280,3 +321,45 @@ end)
 popup("battleground-kill", MarkedForDeathToast, function()
     ns.Alert:BgKill(prey, { streak = 5, multi = 3 })
 end)
+-- the sign-up check: as one asked sees it, and as whoever proposed it does
+if ns.Purge and ns.Purge.ShowCheck then
+    local p = demoPurge(false, true)
+    only(p)
+    ns.Purge.ShowCheck(p, NOW)
+    if MarkedForDeathPurgeCheck then save("purge-check", MarkedForDeathPurgeCheck, 28) end
+    p = demoPurge(true, true)
+    p.by = ns.Social.MyName()
+    p.board[p.by:lower()] = { name = p.by, kb = 0, t = NOW }
+    p.board["dara quill"] = nil
+    only(p)
+    ns.Purge.ShowCheck(p, NOW)
+    if MarkedForDeathPurgeCheck then save("purge-check-driver", MarkedForDeathPurgeCheck, 28) end
+    MarkedForDeathPurgeCheck:Hide()
+    only(nil)
+end
+-- the invitation to join one that is on
+if ns.Purge and ns.Purge.Invite then ns.Purge.Invite(demoPurge(false)); ns.Purge.Uninvite() end -- (made on first use)
+popup("purge-invite", MarkedForDeathPurgeInvite, function()
+    if not ns.Purge or not ns.Purge.Invite then return end
+    ns.Purge.Invite(demoPurge(false))
+end)
+if ns.Purge and ns.Purge.ShowCountdown then
+    local p = demoPurge(true)
+    p.s, p.e = NOW + 7, NOW + 7 + 3600
+    ns.Purge.ShowCountdown(p, NOW)
+    if MarkedForDeathPurgeCountdown then save("purge-countdown", MarkedForDeathPurgeCountdown, 28) end
+end
+-- the final standings, the moment it ends
+if ns.Purge and ns.Purge.ShowResults then
+    local p = demoPurge(true)
+    p.s, p.e, p.done, p.was = NOW - 3600 - 20, NOW - 20, true, true
+    p.board["kip farrow"] = { name = "Kip Farrow", kb = 3, t = NOW }
+    p.board["wren ashby"] = { name = "Wren Ashby", kb = 1, t = NOW }
+    only(p)
+    local h = Data.db.history
+    for i = 1, 5 do h[#h + 1] = { t = NOW - 600 + i * 60, k = "k", n = "Demo Kill " .. i, w = "w", v = "blow" } end -- (mine: 5)
+    ns.Purge.ShowResults(p, false, NOW)
+    for _ = 1, 5 do table.remove(h) end
+    if MarkedForDeathPurgeResults then save("purge-results", MarkedForDeathPurgeResults, 28); MarkedForDeathPurgeResults:Hide() end
+    only(nil)
+end

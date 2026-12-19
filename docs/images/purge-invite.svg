@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="360" viewBox="0 0 436.0 180.0" font-family="'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif">
+<rect width="436.0" height="180.0" fill="#23272e"/>
+<rect x="28.0" y="28.0" width="380.0" height="124.0" fill="rgb(15,15,18)" fill-opacity="0.960"/>
+<rect x="28.0" y="28.0" width="380.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.140"/>
+<rect x="28.0" y="151.0" width="380.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.140"/>
+<rect x="28.0" y="28.0" width="1.0" height="124.0" fill="rgb(255,255,255)" fill-opacity="0.140"/>
+<rect x="407.0" y="28.0" width="1.0" height="124.0" fill="rgb(255,255,255)" fill-opacity="0.140"/>
+<rect x="28.0" y="28.0" width="380.0" height="3.0" fill="rgb(255,64,64)" fill-opacity="1.000"/>
+<text x="218.0" y="57.7" font-size="16" text-anchor="middle" fill="rgb(255,209,0)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ff4040">THE PURGE</tspan></text>
+<text x="218.0" y="77.8" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Dara Quill's Purge for your guild is running (25m left).</text>
+<text x="218.0" y="90.3" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Whoever gets the most killing blows in world PvP wins.</text>
+<rect x="382.0" y="34.0" width="20.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="382.0" y="34.0" width="20.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="382.0" y="53.0" width="20.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="382.0" y="34.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="401.0" y="34.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="389.3" y="47.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">x</text>
+<rect x="105.0" y="112.0" width="110.0" height="26.0" fill="rgb(204,31,31)" fill-opacity="0.850"/>
+<rect x="105.0" y="112.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="105.0" y="137.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="105.0" y="112.0" width="1.0" height="26.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="214.0" y="112.0" width="1.0" height="26.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="149.7" y="128.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Join</text>
+<rect x="221.0" y="112.0" width="110.0" height="26.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="221.0" y="112.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="221.0" y="137.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="221.0" y="112.0" width="1.0" height="26.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="330.0" y="112.0" width="1.0" height="26.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="257.2" y="128.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Not now</text>
+</svg>

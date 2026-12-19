@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="358" viewBox="0 0 210.0 179.0" font-family="'Helvetica Neue', Helvetica, Arial, 'DejaVu Sans', sans-serif">
+<rect x="0.0" y="0.0" width="210.0" height="179.0" fill="rgb(15,15,18)" fill-opacity="0.820"/>
+<rect x="0.0" y="0.0" width="3.0" height="179.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="12.0" y="17.8" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#8c8c94">Session</tspan>   <tspan fill="#6be67a">0</tspan> K   <tspan fill="#ff5c5c">0</tspan> D</text>
+<text x="12.0" y="33.8" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#8c8c94">Today</tspan>   <tspan fill="#6be67a">1</tspan> K   <tspan fill="#ff5c5c">3</tspan> D</text>
+<text x="12.0" y="49.8" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ff5c5c">Died to</tspan> Nok Varr   <tspan fill="#8c8c94">4h ago</tspan></text>
+<rect x="12.0" y="63.0" width="24.0" height="10.0" fill="rgb(255,255,255)" fill-opacity="0.150"/>
+<rect x="12.0" y="63.0" width="10.0" height="10.0" fill="rgb(140,140,148)" fill-opacity="1.000"/>
+<text x="44.0" y="71.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#8c8c94">Kill on Sight: off</tspan></text>
+<rect x="12.0" y="78.0" width="190.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.120"/>
+<text x="12.0" y="91.8" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Leaderboard  <tspan fill="#8c8c94">World kills</tspan></text>
+<rect x="12.0" y="98.0" width="190.0" height="14.0" fill="rgb(255,255,255)" fill-opacity="0.050"/>
+<rect x="12.0" y="98.0" width="190.0" height="14.0" fill="rgb(94,116,63)" fill-opacity="0.950"/>
+<text x="16.0" y="108.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1. Juno Hale</text>
+<text x="198.0" y="108.5" font-size="10" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">3120</text>
+<rect x="12.0" y="113.0" width="190.0" height="14.0" fill="rgb(255,255,255)" fill-opacity="0.050"/>
+<rect x="12.0" y="113.0" width="146.8" height="14.0" fill="rgb(140,140,140)" fill-opacity="0.950"/>
+<text x="16.0" y="123.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">2. Dara Quill</text>
+<text x="198.0" y="123.5" font-size="10" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">2411</text>
+<rect x="12.0" y="128.0" width="190.0" height="14.0" fill="rgb(255,255,255)" fill-opacity="0.050"/>
+<rect x="12.0" y="128.0" width="118.0" height="14.0" fill="rgb(191,184,78)" fill-opacity="0.950"/>
+<text x="16.0" y="138.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">3. <tspan fill="#ffffff">Vex Marrow</tspan></text>
+<text x="198.0" y="138.6" font-size="10" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1937</text>
+<rect x="12.0" y="143.0" width="190.0" height="14.0" fill="rgb(255,255,255)" fill-opacity="0.050"/>
+<rect x="12.0" y="143.0" width="114.3" height="14.0" fill="rgb(74,74,130)" fill-opacity="0.950"/>
+<text x="16.0" y="153.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">4. Bex Lowry</text>
+<text x="198.0" y="153.6" font-size="10" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1877</text>
+<rect x="12.0" y="158.0" width="190.0" height="14.0" fill="rgb(255,255,255)" fill-opacity="0.050"/>
+<rect x="12.0" y="158.0" width="99.3" height="14.0" fill="rgb(109,86,60)" fill-opacity="0.950"/>
+<text x="16.0" y="168.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">5. Oslo Brandt</text>
+<text x="198.0" y="168.6" font-size="10" text-anchor="end" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1630</text>
+</svg>

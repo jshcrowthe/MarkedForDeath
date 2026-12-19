@@ -29,150 +29,184 @@
 <rect x="679.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="748.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="695.3" y="21.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Settings</text>
-<rect x="12.0" y="44.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="12.0" y="44.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="12.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="12.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="151.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="62.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Enemies</text>
-<rect x="156.0" y="44.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="156.0" y="44.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="156.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="156.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="295.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="210.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">History</text>
-<rect x="300.0" y="44.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="300.0" y="44.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="300.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="300.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="439.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="335.3" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Friends &amp; Guild</text>
-<rect x="444.0" y="44.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="444.0" y="44.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="444.0" y="67.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="444.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="583.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="502.2" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
+<rect x="135.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="54.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Enemies</text>
+<rect x="140.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="140.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="140.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="140.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="263.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="186.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">History</text>
+<rect x="268.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="268.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="268.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="268.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="391.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="295.3" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Friends &amp; Guild</text>
+<rect x="396.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="396.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="396.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="396.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="519.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="442.3" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Events</text>
+<rect x="524.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="524.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="524.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="524.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="647.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="574.2" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
 <rect x="12.0" y="99.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="12.0" y="192.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="12.0" y="307.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="186.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="12.0" y="313.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="400.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="12.0" y="93.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Sound</text>
-<text x="12.0" y="186.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Alert</text>
-<text x="12.0" y="301.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Kills</text>
+<text x="12.0" y="180.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Alert</text>
+<text x="12.0" y="307.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Kills</text>
 <text x="12.0" y="394.8" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tracker</text>
 <text x="252.0" y="474.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Shows each with the settings above.</text>
-<text x="48.0" y="119.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Alert sound</text>
-<text x="232.0" y="118.5" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The warning sound when a marked player is nearby.</text>
-<rect x="22.0" y="107.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="107.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="122.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="107.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="107.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="110.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="141.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Kill sounds</text>
-<text x="232.0" y="140.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The announcer voice, fanfare or chime when you kill a player.</text>
-<rect x="22.0" y="129.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="129.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="144.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="129.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="129.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="132.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="164.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Announcer voice</text>
-<rect x="232.0" y="150.0" width="104.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="232.0" y="150.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="171.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="150.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="335.0" y="150.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="170.0" width="104.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="271.0" y="164.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Arena</text>
-<rect x="340.0" y="150.0" width="104.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="340.0" y="150.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="340.0" y="171.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="340.0" y="150.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="443.0" y="150.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="365.2" y="164.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Sauerbraten</text>
-<rect x="448.0" y="150.0" width="104.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="448.0" y="150.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="448.0" y="171.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="448.0" y="150.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="551.0" y="150.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="483.1" y="164.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warlord</text>
-<text x="48.0" y="212.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Screen flash</text>
-<text x="232.0" y="211.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The red pulse across the screen when a marked player is nearby.</text>
-<rect x="22.0" y="200.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="200.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="215.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="200.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="200.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="203.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="234.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Chat line</text>
-<text x="232.0" y="233.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Says in chat who is nearby and what they did to you.</text>
-<rect x="22.0" y="222.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="222.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="237.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="222.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="222.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="225.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="256.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Kill on Sight</text>
-<text x="232.0" y="255.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">In world PvP, every enemy player you can attack counts as marked.</text>
-<rect x="22.0" y="244.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="244.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="259.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="244.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="244.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<text x="48.0" y="278.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bounties</text>
-<text x="232.0" y="277.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Alerts for the bounties and kill on sight your friends and guild put up.</text>
-<rect x="22.0" y="266.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="266.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="281.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="266.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="266.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="269.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="327.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Kill announcements</text>
-<text x="232.0" y="326.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The banner for a world PvP kill and the small one for a battleground streak.</text>
-<rect x="22.0" y="315.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="315.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="330.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="315.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="315.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="318.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="349.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Post to guild chat</text>
-<text x="232.0" y="348.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">A penta kill or more: one line, once the kills stop chaining.</text>
-<rect x="22.0" y="337.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="337.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="352.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="337.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="337.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="25.0" y="340.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="371.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Post to group chat</text>
-<text x="460.0" y="370.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Each of your kills, while someone else in the party or raid runs the addon.</text>
-<rect x="232.0" y="357.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="232.0" y="357.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="376.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="357.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="301.0" y="357.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="375.0" width="70.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="256.7" y="370.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Auto</text>
-<rect x="306.0" y="357.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="306.0" y="357.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="306.0" y="376.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="306.0" y="357.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="375.0" y="357.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="323.7" y="370.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Always</text>
-<rect x="380.0" y="357.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="380.0" y="357.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="380.0" y="376.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="380.0" y="357.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="449.0" y="357.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="402.0" y="370.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Never</text>
-<text x="48.0" y="420.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Compact tracker</text>
-<text x="232.0" y="419.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The small on-screen tracker: kills and deaths this session and today.</text>
-<rect x="22.0" y="408.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="22.0" y="408.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="423.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="22.0" y="408.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="37.0" y="408.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<text x="48.0" y="118.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Alert sound</text>
+<text x="232.0" y="117.5" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The warning sound when a marked player is nearby.</text>
+<rect x="22.0" y="106.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="106.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="121.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="106.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="106.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="109.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="138.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Kill sounds</text>
+<text x="232.0" y="137.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The announcer voice, fanfare or chime when you kill a player.</text>
+<rect x="22.0" y="126.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="126.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="141.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="126.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="126.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="129.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="159.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Announcer voice</text>
+<rect x="232.0" y="146.0" width="104.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="232.0" y="146.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="167.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="146.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="335.0" y="146.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="166.0" width="104.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="271.0" y="160.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Arena</text>
+<rect x="340.0" y="146.0" width="104.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="340.0" y="146.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="340.0" y="167.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="340.0" y="146.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="443.0" y="146.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="365.2" y="160.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Sauerbraten</text>
+<rect x="448.0" y="146.0" width="104.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="448.0" y="146.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="448.0" y="167.0" width="104.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="448.0" y="146.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="551.0" y="146.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="483.1" y="160.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warlord</text>
+<text x="48.0" y="205.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Screen flash</text>
+<text x="232.0" y="204.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The red pulse across the screen when a marked player is nearby.</text>
+<rect x="22.0" y="193.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="193.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="208.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="193.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="193.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="196.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="225.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Chat line</text>
+<text x="232.0" y="224.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Says in chat who is nearby and what they did to you.</text>
+<rect x="22.0" y="213.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="213.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="228.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="213.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="213.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="216.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="245.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Kill on Sight</text>
+<text x="232.0" y="244.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">In world PvP, every enemy player you can attack counts as marked.</text>
+<rect x="22.0" y="233.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="233.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="248.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="233.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="233.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<text x="48.0" y="265.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bounties</text>
+<text x="232.0" y="264.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Alerts for the bounties and kill on sight your friends and guild put up.</text>
+<rect x="22.0" y="253.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="253.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="268.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="253.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="253.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="256.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="285.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Purge invites</text>
+<text x="460.0" y="284.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Show Purge invites from your party, raid or guild.</text>
+<rect x="232.0" y="271.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="232.0" y="271.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="290.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="271.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="301.0" y="271.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="289.0" width="70.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="249.7" y="284.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Always</text>
+<rect x="306.0" y="271.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="306.0" y="271.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="306.0" y="290.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="306.0" y="271.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="375.0" y="271.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="317.2" y="284.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">World only</text>
+<rect x="380.0" y="271.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="380.0" y="271.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="380.0" y="290.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="380.0" y="271.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="449.0" y="271.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="402.0" y="284.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Never</text>
+<text x="48.0" y="332.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Kill announcements</text>
+<text x="232.0" y="331.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The banner for a world PvP kill and the small one for a battleground streak.</text>
+<rect x="22.0" y="320.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="320.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="335.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="320.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="320.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="323.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="352.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Post to guild chat</text>
+<text x="232.0" y="351.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Penta kills or more, once the chain ends, and guild Purge wrap-ups.</text>
+<rect x="22.0" y="340.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="340.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="355.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="340.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="340.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="25.0" y="343.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="48.0" y="372.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Post to group chat</text>
+<text x="460.0" y="371.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Your kills, if another group member runs the addon, and Purge wrap-ups.</text>
+<rect x="232.0" y="358.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="232.0" y="358.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="377.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="358.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="301.0" y="358.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="232.0" y="376.0" width="70.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="256.7" y="371.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Auto</text>
+<rect x="306.0" y="358.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="306.0" y="358.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="306.0" y="377.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="306.0" y="358.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="375.0" y="358.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="323.7" y="371.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Always</text>
+<rect x="380.0" y="358.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="380.0" y="358.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="380.0" y="377.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="380.0" y="358.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="449.0" y="358.0" width="1.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="402.0" y="371.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Never</text>
+<text x="48.0" y="419.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Compact tracker</text>
+<text x="232.0" y="418.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">The small on-screen tracker: kills and deaths this session and today.</text>
+<rect x="22.0" y="407.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="407.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="422.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="407.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="407.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<text x="48.0" y="439.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Leaderboard meter</text>
+<text x="232.0" y="438.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Leaderboard bars under the tracker, like a damage meter. Purge standings too.</text>
+<rect x="22.0" y="427.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="22.0" y="427.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="442.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="22.0" y="427.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="37.0" y="427.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="12.0" y="459.0" width="110.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="12.0" y="459.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="482.0" width="110.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>

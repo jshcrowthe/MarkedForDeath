@@ -31,6 +31,7 @@ typeset -A lines=(
   revenge        "Revenge!"
   score_settled  "Score settled."
   tables_turned  "Tables turned!"
+  purge_over     "The Purge is over!"
 )
 for key text in "${(@kv)lines}"; do
   say -v "$voice" -r 150 -o "$tmp/$key.aiff" "$text"

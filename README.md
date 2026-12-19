@@ -14,7 +14,8 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **PvP History:** Look back through your fights, see who you've fought alongside, and keep track of your rivalries.
 - **Kill Announcements:** Revenge kills, double kills, killing sprees, rampages, and more.
 - **Battleground Recaps:** Review your killing blows, assists, deaths, and streaks after each BG.
-- **Compact Tracker:** Keep your daily and session PvP stats visible while you play.
+- **Compact Tracker:** Your session and daily PvP stats on screen. Add a leaderboard meter to compare kills with friends and guildies.
+- **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -37,6 +38,26 @@ Drawn from demo data (the players and numbers are made up).
 **Leaderboard**: friends and guild, world PvP and battlegrounds apart.
 
 ![Leaderboard](docs/images/leaderboard.svg)
+
+**Leaderboard meter**: compare kills at a glance, like a damage meter. During a Purge, the bars show killing blows instead.
+
+![Leaderboard meter](docs/images/compact-meter.svg) ![The Purge](docs/images/compact-purge.svg)
+
+**The Purge**: pick a group and a duration, see who signs up, then start the countdown.
+
+![Propose a Purge](docs/images/purge.svg)
+
+![Sign-up check](docs/images/purge-check.svg) ![Leader's sign-up check](docs/images/purge-check-driver.svg)
+
+![Invitation to a Purge in progress](docs/images/purge-invite.svg)
+
+![Countdown](docs/images/purge-countdown.svg)
+
+![Sign-up on the Purge tab](docs/images/purge-signup.svg)
+
+![The Purge in progress](docs/images/purge-running.svg)
+
+![Final standings](docs/images/purge-results.svg)
 
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
@@ -125,8 +146,8 @@ Drawn from demo data (the players and numbers are made up).
 - **Target badge**: while your target is someone on the list, a small tag shows MARKED
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
-- **The window** (`/mfd`) has four tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
-  Matchups), **Friends & Guild** (Leaderboard, Bounties) and **Stats**. The buttons under a tab
+- **The window** (`/mfd`) has five tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
+  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
@@ -198,6 +219,45 @@ Drawn from demo data (the players and numbers are made up).
   movable box with kills and deaths this session and today, your kill streak and the
   latest kill or death. Click opens the list, right-click hides it. A session carries
   on through a `/reload` or a relog within five minutes.
+  - **Leaderboard meter** (`/mfd meter`, or Settings > Tracker; off until you turn it on): bars under
+    the tracker, as in a damage meter, for you and the friends and guild members on the Leaderboard,
+    ranked by kills. Click its title to switch between world PvP kills, battleground killing blows and
+    both. Shows the top five. If you're lower, you get the fifth bar with your rank.
+- **The Purge** (Events > The Purge, or `/mfd purge`): challenge your party, raid or guild
+  to a timed world PvP event. Whoever gets the most killing blows on enemy players wins.
+  1. **Propose.** Choose party, raid or guild and a duration. The tab offers 15 minutes to 3 hours;
+     the chat command takes 5 minutes to 12 hours. You're signed up automatically. Party and raid
+     members don't have to be guildies.
+  2. **Sign up.** Everyone with the addon gets a sign-up check, like a ready check, with a check mark
+     or an X for each answer. Click **Sign up** or **Decline**. Declining closes the check; you can
+     still sign up from the Purge tab until the countdown starts. The Purge tab also lists who is in
+     and out. If you close the check (or press Escape), `/mfd purge` or the Purge tab brings it back.
+  3. **Start.** The leader's **Start** lights up once two players have signed up, and they have 1
+     minute to press it. If nobody else signs up in that minute, the Purge is cancelled. After a
+     10-second countdown, the Purge begins. You can join late or leave at any time. If you join
+     late, only killing blows after you join count; if you leave and come back, your earlier ones
+     still count.
+  - **Several at once.** Different players in the same guild or group can run their own Purges side
+    by side, say a quick 15-minute one and a 2-hour one. You can be in only one event at a time: to
+    join another, leave the one you're in. Invitations to the others then come as one line in chat.
+    The Purge tab has a button for each one that is on.
+  - **Taking over.** If the leader leaves, goes AFK or disconnects, any participant can take over. If
+    two players take over at the same time, the first name alphabetically wins.
+  - Only world PvP killing blows count. Assists and BGs don't.
+  - **Purge invites** (Settings > Alert): **Always**, **World only** (no popups in dungeons, raids,
+    BGs or arenas; it shows after you leave) or **Never** (join from the Purge tab). Without a
+    popup you get one line in chat instead.
+  - The Purge tab and the leaderboard meter show the standings while it runs and for an hour after
+    (the meter shows the one you're in). Players who log in or join the group during a Purge are
+    told about it.
+  - **Results.** Everyone who took part gets a popup with the final standings and a fanfare. The
+    leader posts the winner, runners-up and totals back where the Purge came from: guild chat for a
+    guild Purge, that group's chat for a party or raid one (raid chat if the party became a raid). If
+    the leader is gone or can't post there (in another group, or in a battleground), the next
+    participant alphabetically posts instead. Posts follow your Post to guild chat and Post to group
+    chat settings. **Show results** on the Purge tab brings the standings back.
+  - Chat commands: `/mfd purge propose [party | raid | guild] [minutes]`, `signup`, `decline`,
+    `join`, `leave`, `start`, `cancel`, `end`, `takeover`, `status`. `/mfd purge help` lists them.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up, so what happened before the addon
@@ -258,6 +318,7 @@ voices that come with the addon are offered.
    | `revenge` | your first kill of someone who had killed you |
    | `score_settled` | your kills of them draw level with theirs of you |
    | `tables_turned` | your kills of them pass theirs of you |
+   | `purge_over` | The Purge ends (without it, the game's boss-kill fanfare plays) |
 
    You do not need all of them: a line with no file plays the game's fanfare. A line can have
    more than one take, as `double_kill_2.mp3`, `double_kill_3.mp3`, `double_kill_4.mp3`; one
