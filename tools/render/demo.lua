@@ -278,11 +278,12 @@ if ns.Purge and ns.Purge.Build then
     ns.UI:Refresh()
     save("purge-signup", window)
     only(nil)
-    -- race hunts: the form (first to 10 orcs), then one on
-    if wow.find("Race Hunt") then
+    -- Pest Control (race hunts): the form (first to 10 orcs), then one on
+    local pest = wow.find("Pest Control") and "Pest Control" or (wow.find("Race Hunt") and "Race Hunt") -- (its first name)
+    if pest then
         ns.Purge.PickRace("Orc")
         ns.Purge.PickWin("goal", 10)
-        view("hunt", "Race Hunt")
+        view("hunt", pest)
         local g = demoPurge(true)
         g.id, g.race, g.rf, g.goal = "hunt", "Orc", "Orc", 10
         only(g)
@@ -357,7 +358,7 @@ if ns.Purge and ns.Purge.ShowCheck then
     only(p)
     ns.Purge.ShowCheck(p, NOW)
     if MarkedForDeathPurgeCheck then save("purge-check", MarkedForDeathPurgeCheck, 28) end
-    -- a race hunt's
+    -- a Pest Control one's
     p = demoPurge(false, true)
     p.race, p.rf, p.goal = "Orc", "Orc", 10
     only(p)
