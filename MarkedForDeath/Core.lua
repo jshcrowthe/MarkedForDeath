@@ -136,7 +136,7 @@ local function help()
     print("  /mfd scan - what the addon can see around you right now")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
-    print("  /mfd meter - show or hide the leaderboard meter under the tracker")
+    print("  /mfd meter - open or close the leaderboard bars under the tracker")
     print("  /mfd purge - open the Purge tab, or the sign-up check")
     print("  /mfd purge help - list the Purge commands")
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
@@ -221,7 +221,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "meter" then
         ns.Compact:SetMeter(not Data:Settings().meter)
         ns.Settings:Refresh()
-        ns.Print("Leaderboard meter " .. (Data:Settings().meter and "on. Click the title to change views." or "off."))
+        ns.Print("Leaderboard bars " .. (Data:Settings().meter and "open. Right-click the leaderboard line to change views." or "closed."))
     elseif cmd == "purge" then
         ns.Purge:Command(arg)
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then

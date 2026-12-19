@@ -472,7 +472,7 @@ function Social:Board(group, scope, sort, rev)
     local guild = myGuild()
     local _, friendKeys, known = friends()
     local mine = U.Key(rows[1].name)
-    for key, e in pairs(Data.db.board) do
+    for key, e in pairs(Data.db.board or {}) do
         local g = e.g ~= nil and e.g == guild
         -- a character friend I have since removed is dropped (when the list has loaded)
         local f = e.f == "bn" or (e.f and (known == 0 or friendKeys[key])) or false

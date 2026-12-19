@@ -37,7 +37,7 @@ local SECTIONS = {
     } },
     { "Tracker", {
         { "compact", "Compact tracker", "The small on-screen tracker: kills and deaths this session and today." },
-        { "meter", "Leaderboard meter", "Leaderboard bars under the tracker, like a damage meter. Purge standings too." },
+        { "meter", "Leaderboard bars", "Open the tracker's leaderboard line into bars, like a damage meter. Purge standings too." },
     } },
 }
 local ROW_H = 20
