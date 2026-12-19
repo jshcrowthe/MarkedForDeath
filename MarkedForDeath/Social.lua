@@ -95,9 +95,32 @@ function Social.Short(name)
     return name
 end
 
+-- One name, however the game writes it: the friends list and the unit
+-- functions say "Name-Realm", chat and addon messages may say "Name Realm"
+-- (on some servers the realm reads as a surname), and my own realm can be
+-- left off. -> "name realm", or "name" on my realm.
+function Social.Same(name)
+    name = U.Key(name)
+    if not name then return nil end
+    name = name:gsub("%-", " "):gsub("%s+", " ")
+    local realm = U.Key(U.Str(U.Call(_G.GetNormalizedRealmName)) or U.Str(U.Call(_G.GetRealmName)))
+    if realm then
+        realm = realm:gsub("[%s%-]", "")
+        local who, r = name:match("^(.+) (%S+)$")
+        if who and r == realm then name = who end
+    end
+    return name
+end
+
+-- every friend's key -> true, looked up by Social.Same (so any spelling of the
+-- name finds them)
+local function sameSet()
+    return setmetatable({}, { __index = function(t, k) return k ~= nil and rawget(t, Social.Same(k) or "") or nil end })
+end
+
 -- online character friends: { { name = , key = } }, and every friend's key -> true
 local function friends()
-    local online, all = {}, {}
+    local online, all = {}, sameSet()
     local F = _G.C_FriendList
     local n = F and U.Num(U.Call(F.GetNumFriends)) or 0
     for i = 1, n do
@@ -105,7 +128,7 @@ local function friends()
         local name = type(info) == "table" and U.Str(info.name)
         if name then
             local key = U.Key(Social.Short(name))
-            all[key] = true
+            rawset(all, Social.Same(name), true)
             if U.True(info.connected) then online[#online + 1] = { name = name, key = key } end
         end
     end
@@ -384,6 +407,25 @@ function Social:OnBNMessage(prefix, text, _, id)
             return
         end
     end
+end
+
+-- FRIENDLIST_UPDATE, PLAYER_GUILD_UPDATE, GUILD_ROSTER_UPDATE: who is a friend
+-- or in my guild decides who is on the board, and neither is known at once
+-- after login. Shown again only when that has changed (the guild roster
+-- updates often).
+local listsSeen
+function Social:ListsChanged()
+    local _, all = friends()
+    local keys = {}
+    for k in pairs(all) do keys[#keys + 1] = k end
+    table.sort(keys)
+    local now = (myGuild() or "-") .. "|" .. table.concat(keys, ",")
+    if now == listsSeen then return end
+    listsSeen = now
+    tagGuild()
+    Social.rev = (Social.rev or 0) + 1
+    if ns.Board then ns.Board:Refresh() end
+    if ns.Compact then ns.Compact:Refresh() end
 end
 
 function Social:Init()

@@ -34,6 +34,7 @@ function handlers.PLAYER_LOGIN()
         "PLAYER_DEAD", "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PVP_MATCH_COMPLETE",
         "PLAYER_SOFT_ENEMY_CHANGED", "PLAYER_SOFT_INTERACT_CHANGED",
         "CHAT_MSG_ADDON", "BN_CHAT_MSG_ADDON", "GROUP_ROSTER_UPDATE", "PARTY_MEMBERS_CHANGED", "RAID_ROSTER_UPDATE",
+        "FRIENDLIST_UPDATE", "PLAYER_GUILD_UPDATE", "GUILD_ROSTER_UPDATE",
     }) do register(ev) end
     C_Timer.NewTicker(0.3, function() Track:Tick() end)
     -- the leaderboard: say hello once the friends list and guild have loaded,
@@ -93,6 +94,11 @@ function handlers.GROUP_ROSTER_UPDATE()
 end
 handlers.PARTY_MEMBERS_CHANGED = handlers.GROUP_ROSTER_UPDATE -- older clients' names for it
 handlers.RAID_ROSTER_UPDATE = handlers.GROUP_ROSTER_UPDATE
+-- who counts as a friend or guild member on the leaderboard can only be told
+-- once the game has loaded these: show the board again when they change
+function handlers.FRIENDLIST_UPDATE() ns.Social:ListsChanged() end
+handlers.PLAYER_GUILD_UPDATE = handlers.FRIENDLIST_UPDATE
+handlers.GUILD_ROSTER_UPDATE = handlers.FRIENDLIST_UPDATE
 function handlers.BN_CHAT_MSG_ADDON(...)
     ns.Social:OnBNMessage(...)
     ns.Bounty:OnBNMessage(...)
