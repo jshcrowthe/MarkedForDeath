@@ -2965,6 +2965,53 @@ end)()
     check("multi: status lists both", said("Guild Boss's Purge for your guild") and said("Quick Draw's Purge for your guild"), true)
     popup:Hide()
 
+    -- /mfd test purge: made-up Purges from made-up players, and nothing is sent
+    do
+        Data.db.purges = {}
+        pump()
+        sent, printed = {}, {}
+        SlashCmdList.MARKEDFORDEATH("test purge")
+        local tp = P.List()[1]
+        check("test: a made-up one up for sign-up", tp and tp.test and P.Phase(tp), "proposed")
+        check("test: its made-up leader and two more are in", #P.Standings(tp), 3)
+        P:Pump()
+        check("test: the sign-up check comes up", chk:IsShown() and P.CheckShowing() == tp, true)
+        chk.yes.scripts.OnClick()
+        check("test: signed up", P.Mine() == tp, true)
+        P:Pump()
+        now = now + 6
+        P:Pump()
+        check("test: its leader starts it soon after", P.Phase(tp), "countdown")
+        now = now + 11
+        P:Pump()
+        check("test: then it runs", P.Phase(tp), "running")
+        now = now + 200
+        P:Pump()
+        check("test: the made-up leader is still here", P.DriverGone(tp), false)
+        SlashCmdList.MARKEDFORDEATH("test purge kills")
+        local kb = 0
+        for _, r in ipairs(P.Standings(tp)) do kb = kb + r.kb end
+        check("test: killing blows for the made-up players", kb > 0, true)
+        SlashCmdList.MARKEDFORDEATH("test purge two")
+        check("test: two more alongside", P.OnCount(), 3)
+        P:Pump()
+        check("test: in one already: no popup for the others", popup:IsShown(), false)
+        check("test: told in chat instead", said("You're in Dara (test)'s Purge."), true)
+        SlashCmdList.MARKEDFORDEATH("test purge end")
+        for _ = 1, 8 do now = now + 5; P:Pump() end
+        check("test: ended, the results", tp.done, true)
+        check("test: the wrap-up is shown to me, not posted", said("(test, not posted) The Purge is over."), true)
+        pump()
+        local out = false
+        for _, m in ipairs(sent) do if m.text:find("test-", 1, true) or m.text:find("(test)", 1, true) then out = true end end
+        check("test: nothing about them was sent", out, false)
+        SlashCmdList.MARKEDFORDEATH("test purge off")
+        check("test: off clears them", #P.List(), 0)
+        check("test: and says so", said("made-up Purges cleared"), true)
+        if P.ResultsFrame() then P.ResultsFrame():Hide() end
+        popup:Hide()
+    end
+
     Data.db.purges, Data.db.board = {}, {}
     set.meter = false
     me.guild = nil
