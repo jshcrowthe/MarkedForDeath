@@ -16,7 +16,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **Battleground Recaps:** Review your killing blows, assists, deaths, and streaks after each BG.
 - **Compact Tracker:** Your session and daily PvP stats on screen. Add a leaderboard meter to compare kills with friends and guildies.
 - **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
-- **Race Hunt:** The same, against one race: Gnomageddon, Night of the Long Ears, Running of the Bulls and more. Most killing blows in the time, or first to N.
+- **Pest Control:** The same, against one race: Gnomageddon, Night of the Long Ears, Running of the Bulls and more. Most killing blows in the time, or first to N.
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -60,17 +60,17 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Final standings](docs/images/purge-results.svg)
 
-**Race Hunt**: a Purge against one race. Each race has its own hunt, such as Gnomageddon. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
+**Pest Control**: a Purge against one race. Each race has its own name for it, such as Gnomageddon. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
 
-![Propose a Race Hunt](docs/images/hunt.svg)
+![Call in Pest Control](docs/images/hunt.svg)
 
-![Race Hunt sign-up check](docs/images/hunt-check.svg)
+![Pest Control sign-up check](docs/images/hunt-check.svg)
 
 ![The Green Mile in progress](docs/images/hunt-running.svg)
 
-**Race Hunt target button**: during a hunt, each click targets the next player of that race, and no one else.
+**Pest Control target button**: during Pest Control, each click targets the next player of that race, and no one else.
 
-![Race Hunt target button](docs/images/hunt-target.svg)
+![Pest Control target button](docs/images/hunt-target.svg)
 
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
@@ -160,7 +160,7 @@ Drawn from demo data (the players and numbers are made up).
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
 - **The window** (`/mfd`) has five tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
-  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Race Hunt) and **Stats**. The buttons under a tab
+  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
@@ -266,7 +266,7 @@ Drawn from demo data (the players and numbers are made up).
   - **Taking over.** If the leader leaves, goes AFK or disconnects, any participant can take over. If
     two players take over at the same time, the first name alphabetically wins.
   - Only world PvP killing blows count. Assists and BGs don't.
-  - **Event invites** (Settings > Alert, for Purges and race hunts alike): **Always**, **World only**
+  - **Event invites** (Settings > Alert, for The Purge and Pest Control alike): **Always**, **World only**
     (no popups in dungeons, raids, BGs or arenas; it shows after you leave) or **Never** (join from
     the Events tab). Without a popup you get one line in chat instead.
   - The Purge tab and the leaderboard meter show the standings while it runs and for an hour after
@@ -280,28 +280,28 @@ Drawn from demo data (the players and numbers are made up).
     chat settings. **Show results** on the Purge tab brings the standings back.
   - Chat commands: `/mfd purge propose [party | raid | guild] [minutes]`, `signup`, `decline`,
     `join`, `leave`, `start`, `cancel`, `end`, `takeover`, `status`. `/mfd purge help` lists them.
-- **Race Hunt** (Events > Race Hunt, or `/mfd hunt`): a Purge where only killing blows on one race
+- **Pest Control** (Events > Pest Control, or `/mfd pest`): a Purge where only killing blows on one race
   count. It works like the Purge (sign-up check, countdown, results, taking over, one event at a
   time), with two more choices:
   - **Race.** The other faction's races, plus any other race you have met among enemies in world PvP
     (never your own faction's). Each has its
-    own hunt: Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
+    own name: Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
     (dwarves), Space Goat Season (draenei), Dog Days (worgen), Skyfall (High Order Skyborne), The
     Green Mile (orcs), Rest in Pieces (undead), Running of the Bulls (tauren), Troll Toll, Blood Bath
     (blood elves), Hostile Takeover (goblins) and Bamboozled (pandaren).
   - **Win.** **Most in the time**, like a Purge (then pick its duration), or **First to** 5, 10, 15 or
-    25 killing blows (then pick how many): the hunt ends as soon as someone gets there. If nobody
-    has after 3 hours, it ends there and the most wins. (`/mfd hunt propose` takes another limit in
+    25 killing blows (then pick how many): it ends as soon as someone gets there. If nobody
+    has after 3 hours, it ends there and the most wins. (`/mfd pest propose` takes another limit in
     minutes.)
-  - **Target button.** While you're in a hunt that has started, a button comes up with the race on it
+  - **Target button.** Once a Pest Control you're in has started, a button comes up with the race on it
     (shift-drag to move it). Each click targets the next player of that race in sight, and only
     that race. With none in sight, it scans further out for the players of that race you have met,
     the way the marked-player button does. Bind a key under Key Bindings > AddOns > Marked for
-    Death ("Race hunt: target that race"), or put `/mfd hunt macro` on an action bar.
-  - Chat commands: `/mfd hunt propose <race> [first <n>] [party | raid | guild] [minutes]`, for
-    example `/mfd hunt propose gnome first 10 guild 60`, and the same `signup`, `leave` and so on as
-    the Purge (each acts on hunts only, as `/mfd purge` acts on Purges only). `/mfd hunt macro` makes
-    the target macro. `/mfd test hunt` tries one alone.
+    Death ("Pest Control: target that race"), or put `/mfd pest macro` on an action bar.
+  - Chat commands: `/mfd pest propose <race> [first <n>] [party | raid | guild] [minutes]`, for
+    example `/mfd pest propose gnome first 10 guild 60`, and the same `signup`, `leave` and so on as
+    the Purge (each acts on Pest Control only, as `/mfd purge` acts on Purges only; `/mfd hunt`, its first
+    name, still works). `/mfd pest macro` makes the target macro. `/mfd test pest` tries one alone.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up, so what happened before the addon
