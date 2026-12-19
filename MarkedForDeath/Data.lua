@@ -7,7 +7,8 @@
 -- db.stats holds the lifetime totals; they survive removing players.
 -- db.history is every kill and death, oldest first, never trimmed:
 --   { t = time(), k = "k" kill | "d" death, n = name, c = class, l = level,
---     rc = race, z = zone, v = how it was detected, r = true for a revenge kill,
+--     rc = race, rf = its token ("NightElf", the same in every language),
+--     z = zone, v = how it was detected, r = true for a revenge kill,
 --     ml = my own level then, w = "w" world | "b" battleground | "i" other instance,
 --     a = players on my side in the fight (me included), f = enemy players in it,
 --     cb = on a kill: the combat it was made in (the time that combat began),
@@ -105,7 +106,7 @@ function Data:Get(name)
 end
 
 -- details the game shows about a player, kept on their entry
-local FIELDS = { "class", "className", "race", "sex", "guild", "faction", "hp" }
+local FIELDS = { "class", "className", "race", "raceFile", "sex", "guild", "faction", "hp" }
 
 -- info: { name =, class = "MAGE", level = 60, race =, ... verified = "seen" } -
 -- whatever is known, may be nil
@@ -149,7 +150,7 @@ local function log(e, kind, zone, via, when, revenge)
     -- g: their guild at the time (as far as the game showed it)
     e.log[#e.log + 1] = { t = when, k = kind, z = zone, via = via, g = e.guild }
     local h = Data.db.history
-    h[#h + 1] = { t = when, k = kind, n = e.name, c = e.class, l = e.level, rc = e.race, g = e.guild, z = zone, v = via,
+    h[#h + 1] = { t = when, k = kind, n = e.name, c = e.class, l = e.level, rc = e.race, rf = e.raceFile, g = e.guild, z = zone, v = via,
         r = revenge or nil, ml = Data.myLevel, w = Data.where, a = Data.allies, f = Data.foes, cb = Data.fight,
         b = Data.BuddyNames() }
     Data.rev = Data.rev + 1

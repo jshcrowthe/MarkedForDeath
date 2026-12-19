@@ -57,8 +57,8 @@ function Compact.Meter(now)
     local all, head, tail = {}, nil, nil
     local P = ns.Purge and ns.Purge.Shown(now)
     if P then
-        head = "|cffff4040The Purge|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
-        tail = ns.Purge.Status(P, now)
+        head = "|cffff4040" .. ns.Purge.Name(P) .. "|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
+        tail = ns.Purge.Status(P, now) .. (P.goal and ("  first to " .. P.goal) or "")
         for _, r in ipairs(ns.Purge.Standings(P)) do
             local board = Data.db.board and Data.db.board[U.Key(r.name) or ""]
             all[#all + 1] = { name = r.name, value = r.kb, me = r.me,
@@ -130,10 +130,11 @@ local function buildMeter()
     head:SetScript("OnEnter", function(self)
         U.TipFor(self)
         local open = Data:Settings().meter
-        if ns.Purge and ns.Purge.Shown() then
-            GameTooltip:AddLine("The Purge")
-            GameTooltip:AddLine("Players ranked by world PvP killing blows.", 0.8, 0.8, 0.8, true)
-            GameTooltip:AddLine((open and "Click to hide the bars." or "Click to show the bars.") .. "  Right-click: the Purge tab.", 0.6, 0.6, 0.6)
+        local P = ns.Purge and ns.Purge.Shown()
+        if P then
+            GameTooltip:AddLine(ns.Purge.Name(P))
+            GameTooltip:AddLine("Players ranked by killing blows on " .. ns.Purge.Prey(P) .. " in world PvP. " .. ns.Purge.Rules(P), 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine((open and "Click to hide the bars." or "Click to show the bars.") .. "  Right-click: its tab.", 0.6, 0.6, 0.6)
         else
             GameTooltip:AddLine("Leaderboard")
             GameTooltip:AddLine("You vs. friends and guildies with the addon.", 0.8, 0.8, 0.8, true)

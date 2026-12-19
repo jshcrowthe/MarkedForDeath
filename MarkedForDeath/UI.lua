@@ -18,7 +18,7 @@ local GROUPS = {
     { "players", "Enemies", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" }, { "guilds", "Guilds" } } },
     { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
     { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
-    { "events", "Events", { { "purge", "The Purge" } }, always = true }, -- world PvP events
+    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Race Hunt" } }, always = true }, -- world PvP events
     { "stats", "Stats", { { "stats", "Stats" } } },
 }
 local groupOf, lastView = {}, {}
@@ -972,11 +972,12 @@ function UI:ShowBounties()
     self:Refresh()
 end
 
-function UI:ShowPurge(id)
+-- the Purge tab (or, for a race hunt or kind "hunt", the Race Hunt tab), showing this one
+function UI:ShowPurge(id, which)
     if not frame then build() end
     frame:Show()
     if id then ns.Purge.Select(id) end
-    kind = "purge"
+    kind = which == "hunt" and "hunt" or ns.Purge.Kind(id and ns.Purge.Get(id)) -- a race hunt is on its own tab
     self:Refresh()
 end
 
@@ -1007,7 +1008,8 @@ function UI:Refresh()
         deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
 
     local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w"), guilds = #Data:Guilds(),
-        purge = ns.Purge.OnCount() > 0 and ns.Purge.OnCount() or nil }
+        purge = ns.Purge.OnCount(nil, "purge") > 0 and ns.Purge.OnCount(nil, "purge") or nil,
+        hunt = ns.Purge.OnCount(nil, "hunt") > 0 and ns.Purge.OnCount(nil, "hunt") or nil }
     local group = groupOf[kind]
     if group then lastView[group] = kind end
     for k, b in pairs(tabs) do
@@ -1094,7 +1096,8 @@ function UI:Refresh()
     elseif kind == "guilds" then
         frame.guilds:Show()
         ns.Guilds:Refresh()
-    elseif kind == "purge" then
+    elseif kind == "purge" or kind == "hunt" then -- (one view for both: it shows the one picked)
+        ns.Purge.SetKind(kind)
         frame.purge:Show()
         ns.Purge:Refresh()
     end
