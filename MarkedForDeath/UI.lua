@@ -18,7 +18,7 @@ local GROUPS = {
     { "players", "Enemies", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" }, { "guilds", "Guilds" } } },
     { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
     { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
-    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Race Hunt" } }, always = true }, -- world PvP events
+    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Pest Control" } }, always = true }, -- world PvP events
     { "stats", "Stats", { { "stats", "Stats" } } },
 }
 local groupOf, lastView = {}, {}

@@ -315,11 +315,11 @@ local function huntOf(race, rf)
 end
 Purge.GOALS = { 5, 10, 15, 25 }
 
--- "Gnomageddon", "The Vulpera Hunt" (a race with no name of its own), or "The Purge"
+-- "Gnomageddon", "Vulpera Pest Control" (a race with no name of its own), or "The Purge"
 function Purge.Name(p)
     if not (p and p.race) then return "The Purge" end
     local h = huntOf(p.race, p.rf)
-    return h and h[1] or ("The " .. p.race .. " Hunt")
+    return h and h[1] or (p.race .. " Pest Control")
 end
 -- in a sentence: "the Purge", "Gnomageddon", "The Human Race"
 local function the(p) return p and p.race and Purge.Name(p) or "the Purge" end
@@ -346,7 +346,8 @@ function Purge.Kind(p) return p and p.race and "hunt" or "purge" end
 -- so a Purge and a race hunt read the same way everywhere.
 local KINDS = {
     purge = { tab = "The Purge", cmd = "/mfd purge", one = "Purge", many = "Purges", new = "New Purge" },
-    hunt = { tab = "Race Hunt", cmd = "/mfd hunt", one = "race hunt", many = "race hunts", new = "New Hunt" },
+    -- (one on a race: Pest Control. "hunt" inside the code, /mfd hunt still works)
+    hunt = { tab = "Pest Control", cmd = "/mfd pest", one = "Pest Control", many = "Pest Controls", new = "New Pest Control" },
 }
 -- of an event, or of a kind ("purge", "hunt")
 function Purge.KindInfo(p)
@@ -1292,7 +1293,7 @@ function Purge:Command(arg, kind)
                 if r then hunt.rf, hunt.race = r[1], r[2] end
             end
             if firstTo and not hunt.goal then hunt.goal = 10 end
-            if not hunt.race then why = "Name a race to hunt: /mfd hunt propose gnome." end
+            if not hunt.race then why = "Name a race: " .. KINDS.hunt.cmd .. " propose gnome." end
         end
         if not why then
             p, why = self:Propose(sc, minutes, hunting and hunt or nil)
@@ -1411,7 +1412,7 @@ function Purge:Test(arg)
         local p, why = simulate(false, 15)
         if p then ns.Print(("Test: %s proposed a Purge (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by)) end
         if why then ns.Print(why) end
-    elseif verb == "hunt" then
+    elseif verb == "hunt" or verb == "pest" then
         local p, why = simulate(false, 15, { race = "Gnome", rf = "Gnome", goal = 5 })
         if p then ns.Print(("Test: %s proposed %s, first to 5 (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by, Purge.Name(p))) end
         if why then ns.Print(why) end
@@ -1450,7 +1451,7 @@ function Purge:Test(arg)
     else
         print("  /mfd test purge - a made-up player proposes a Purge (nothing is sent)")
         print("  /mfd test purge two - one in sign-up and another running alongside")
-        print("  /mfd test hunt - a made-up race hunt: Gnomageddon, first to 5")
+        print("  /mfd test pest - a made-up Pest Control: Gnomageddon, first to 5")
         print("  /mfd test purge kills - killing blows for the made-up players")
         print("  /mfd test purge end - the made-up leaders end theirs: the results")
         print("  /mfd test purge off - clear the made-up Purges")
@@ -1812,6 +1813,7 @@ function Purge:Refresh()
         end
     end
     pane.new.label:SetText(KINDS[viewKind].new)
+    pane.new:SetWidth(math.max(86, (U.Num(pane.new.label:GetStringWidth()) or 62) + 24)) -- (as wide as its words)
     if #list > 0 then
         pane.new:ClearAllPoints()
         pane.new:SetPoint("TOPLEFT", x, 8)

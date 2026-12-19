@@ -5,7 +5,7 @@ local U, Data, Track, Alert, UI, Verify = ns.U, ns.Data, ns.Track, ns.Alert, ns.
 
 _G.BINDING_HEADER_MARKEDFORDEATH = "Marked for Death"
 _G["BINDING_NAME_CLICK MarkedForDeathTargetButton:LeftButton"] = "Target marked player / scan for one"
-_G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"] = "Race hunt: target that race"
+_G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"] = "Pest Control: target that race"
 _G.BINDING_NAME_MARKEDFORDEATH_KOS = "Kill on Sight on / off"
 
 local frame = CreateFrame("Frame")
@@ -145,7 +145,7 @@ local function help()
     print("  /mfd meter - open or close the leaderboard bars under the tracker")
     print("  /mfd purge - open the Purge tab, or the sign-up check")
     print("  /mfd purge help - list the Purge commands")
-    print("  /mfd hunt - open the Race Hunt tab (/mfd hunt help: its commands)")
+    print("  /mfd pest - open the Pest Control tab: one race only (/mfd pest help: its commands)")
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
     print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
@@ -155,7 +155,7 @@ local function help()
     print("  /mfd test posts - what the addon would post in guild and party chat (sent to nobody)")
     print("  /mfd test kill [2-6] | streak [3, 5, 7, 10] | first - a kill announcement: a multi kill, a kill streak, a first kill")
     print("  /mfd test purge [two | kills | end | off] - made-up Purges from made-up players, to try The Purge alone (nothing is sent)")
-    print("  /mfd test hunt - the same with a made-up race hunt (Gnomageddon, first to 5)")
+    print("  /mfd test pest - the same with a made-up Pest Control (Gnomageddon, first to 5)")
     print("  /mfd settings - sound, screen flash, chat lines, kill announcements")
     print("  /mfd sound - turn every sound the addon makes on or off")
     print("  /mfd flash | chat - turn that part of the alert on or off")
@@ -232,7 +232,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         ns.Print("Leaderboard bars " .. (Data:Settings().meter and "open. Right-click the leaderboard line to change views." or "closed."))
     elseif cmd == "purge" then
         ns.Purge:Command(arg)
-    elseif cmd == "hunt" then
+    elseif cmd == "pest" or cmd == "hunt" then -- (hunt: its first name)
         ns.Purge:Command(arg, "hunt")
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         UI:ShowSettings()
@@ -248,7 +248,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "test" then
         local what, n = arg:lower():match("^(%a+)%s*(%d*)$")
         local purge = arg:lower():match("^purge%s*(.*)$")
-        local hunt = arg:lower():match("^hunt%s*(.*)$")
+        local hunt = arg:lower():match("^pest%s*(.*)$") or arg:lower():match("^hunt%s*(.*)$")
         if purge then ns.Purge:Test(purge)
         elseif hunt then ns.Purge:Test(hunt == "" and "hunt" or hunt)
         elseif what == "kill" then Alert:TestKill(tonumber(n))

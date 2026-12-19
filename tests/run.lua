@@ -3061,7 +3061,7 @@ end)()
         local factionWas = me.faction
         me.faction = "Horde"
         check("hunt: each race has its name", P.Name({ race = "Gnome" }) .. " / " .. P.Name({ race = "Night Elf", rf = "NightElf" }), "Gnomageddon / Night of the Long Ears")
-        check("hunt: one without a name of its own", P.Name({ race = "Vulpera" }), "The Vulpera Hunt")
+        check("hunt: one without a name of its own", P.Name({ race = "Vulpera" }), "Vulpera Pest Control")
         check("hunt: a Purge is still The Purge", P.Name({}), "The Purge")
         check("hunt: the rules say who", P.Rules({ race = "Dwarf", goal = 10 }), "The first to 10 killing blows on dwarves wins.")
         -- the races on offer: the other side's, then any other race met
@@ -3133,7 +3133,7 @@ end)()
         pane.form.start.scripts.OnClick()
         local mine = P.Mine()
         check("hunt: proposed from the form", mine and mine.race .. " " .. mine.goal, "Gnome 10")
-        check("hunt: the view shows it", pane.run.title.text:find("Gnomageddon", 1, true) ~= nil and pane.new.label.text, "New Hunt")
+        check("hunt: the view shows it", pane.run.title.text:find("Gnomageddon", 1, true) ~= nil and pane.new.label.text, "New Pest Control")
         SlashCmdList.MARKEDFORDEATH("hunt cancel")
         P.SetKind("purge")
         P.PickWin("most")
@@ -3164,15 +3164,18 @@ end)()
         check("kinds: no faction known, no races to hunt", #P.Races(), 0)
         me.faction = "Horde"
         -- each kind in its own words
-        check("kinds: no hunt on", (function() printed = {}; SlashCmdList.MARKEDFORDEATH("hunt leave"); return said("No race hunt is on.") end)(), true)
+        check("kinds: no hunt on", (function() printed = {}; SlashCmdList.MARKEDFORDEATH("pest leave"); return said("No Pest Control is on.") end)(), true)
         check("kinds: no Purge on", (function() printed = {}; SlashCmdList.MARKEDFORDEATH("purge leave"); return said("No Purge is on.") end)(), true)
         check("kinds: the terms", P.Terms({ len = 60, goal = 10 }) .. " / " .. P.Terms({ len = 90 }), "1 hour, first to 10 / 90 min")
         -- a command for one kind leaves the other kind's alone
         SlashCmdList.MARKEDFORDEATH("purge propose guild 30")
         local pp = P.Mine()
         printed = {}
+        SlashCmdList.MARKEDFORDEATH("pest cancel")
+        check("kinds: /mfd pest cancel does not touch my Purge", P.Phase(pp) == "proposed" and said("No Pest Control is on."), true)
+        printed = {}
         SlashCmdList.MARKEDFORDEATH("hunt cancel")
-        check("kinds: /mfd hunt cancel does not touch my Purge", P.Phase(pp) == "proposed" and said("No race hunt is on."), true)
+        check("kinds: /mfd hunt is still Pest Control", said("No Pest Control is on."), true)
         check("kinds: a hunt while in a Purge", P.Why("guild", "hunt"), "You're in your Purge. Leave it first.")
         SlashCmdList.MARKEDFORDEATH("purge cancel")
         Data.db.purges = {}
@@ -3182,7 +3185,7 @@ end)()
         P:Pump()
         check("kinds: the proposal says its terms", said("Hunt Boss has proposed Gnomageddon for your guild (1 hour, first to 10)."), true)
         chk.close.scripts.OnClick()
-        check("kinds: closing the check points to its own command", said("Type /mfd hunt to reopen it."), true)
+        check("kinds: closing the check points to its own command", said("Type /mfd pest to reopen it."), true)
         -- the goal reached, heard only from the leader: the same line as when the count comes
         chk.yes.scripts.OnClick()
         local k1 = P.Get("k1")
@@ -3208,7 +3211,7 @@ end)()
         check("target: never another race", all:find("Human Near", 1, true), nil)
         check("target: never just the nearest enemy", all:find("/targetenemyplayer", 1, true), nil)
         check("target: a corpse is not in sight", hb.text.text, "|cffff4040GNOME|r  Gnome Near")
-        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Race hunt: target that race")
+        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Pest Control: target that race")
         Track.recent["gnome near"].t = GetTime() - 60
         HT:Refresh()
         check("target: none in sight: it scans", hb.text.text, "|cffff4040GNOME|r  No gnomes in sight: click to scan")

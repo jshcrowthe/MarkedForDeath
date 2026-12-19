@@ -1,6 +1,6 @@
 -- Marked for Death - HuntTarget.lua
--- The race hunt's target button: while I'm in a race hunt, a button (and a
--- key: Key Bindings > AddOns, or /mfd hunt macro) that targets players of
+-- Pest Control's target button: while I'm in one (a race hunt), a button (and a
+-- key: Key Bindings > AddOns, or /mfd pest macro) that targets players of
 -- that race only, and never anyone else.
 --
 -- It is the alert's target button (Alert.TargetButton) with other names in
@@ -19,7 +19,7 @@ ns.HuntTarget = HuntTarget
 
 local NEAR = 8        -- seconds since last seen that still count as in sight
 local MAX_REST = 40   -- names beyond those in sight (a few presses of sweeping)
-local MACRO = "MfD Hunt"
+local MACRO = "MfD Pest"
 local btn
 
 local function inCombat() return U.True(U.Call(_G.InCombatLockdown)) end
@@ -83,7 +83,7 @@ local function build()
         GameTooltip:AddLine(ns.Purge.Name(p))
         GameTooltip:AddLine(("Click to target %s only. Click again for the next one."):format(ns.Purge.Prey(p)), 1, 1, 1, true)
         GameTooltip:AddLine(("With none in sight it scans further out for the %s you have met."):format(ns.Purge.Prey(p)), 0.7, 0.7, 0.7, true)
-        GameTooltip:AddLine("Shift-drag to move. A key can be bound in Key Bindings, or /mfd hunt macro.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine("Shift-drag to move. A key can be bound in Key Bindings, or /mfd pest macro.", 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
 end
@@ -134,7 +134,7 @@ end
 -- /mfd hunt macro
 function HuntTarget:MakeMacro()
     ns.Alert.ButtonMacro(MACRO, "MarkedForDeathHuntButton", "Ability_Hunter_SniperShot",
-        "During a race hunt, each press targets the next player of that race nearby, or with none in sight scans further out.")
+        "During Pest Control, each press targets the next player of that race nearby, or with none in sight scans further out.")
 end
 
 function HuntTarget.Button() return btn end -- (for the tests)
