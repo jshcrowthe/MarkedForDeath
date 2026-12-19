@@ -1364,6 +1364,32 @@ me.guild = "Good Guys"
 table.remove(friendList, 1)
 check("a removed friend is gone", order(Social:Board("f", "w")), "Me Myself")
 friendList[#friendList + 1] = { name = "Pal One", connected = true }
+do
+-- one name however the game writes it (on WoW Forever the realm reads as a surname:
+-- "Phrazes-Fox" from the friends list, "Phrazes Fox" in chat)
+check("same: hyphen and space", Social.Same("Phrazes-Fox"), Social.Same("Phrazes Fox"))
+check("same: my realm left off", Social.Same("Guild Mate-TestRealm"), "guild mate")
+check("same: another realm kept", Social.Same("Pal One-Elsewhere"), "pal one elsewhere")
+friendList[#friendList] = { name = "Pal-One", connected = true }
+check("a friend the friends list writes with a hyphen is still a friend", order(Social:Board("f", "w")), "Pal One, Me Myself")
+sent = {}
+Social:OnMessage("MFD", stat("Pal One", 51, 60), "WHISPER", "Pal One")
+check("and their whispers are kept", Data.db.board["pal one"].w.k, 51)
+Data.db.board["pal one"].w.k = 50
+friendList[#friendList] = { name = "Pal One", connected = true }
+-- the friends list or guild loading: the board is shown again, but only when who is on it changed
+local rev0 = Social.rev
+Social:ListsChanged()
+local rev1 = Social.rev
+Social:ListsChanged()
+check("the lists changing redraws the board", rev1 > rev0, true)
+check("the same lists again: nothing redrawn", Social.rev, rev1)
+me.guild = "Other Guild"
+Social:ListsChanged()
+check("a new guild redraws", Social.rev > rev1, true)
+me.guild = "Good Guys"
+Social:ListsChanged()
+end
 
 -- everything together: world kills and battleground killing blows added up
 local both = Social.Combined({ k = 5, d = 2, kb = 3, bs = 4, o = 1, u = 5, rk = 4 }, { k = 40, d = 30, kb = 40, bs = 6, o = 0, u = 33, rk = 40 })
