@@ -235,7 +235,8 @@ Drawn from demo data (the players and numbers are made up).
      and out. If you close the check (or press Escape), `/mfd purge` or the Purge tab brings it back.
   3. **Start.** The leader's **Start** lights up once two players have signed up, and they have 1
      minute to press it. If nobody else signs up in that minute, the Purge is cancelled. After a
-     10-second countdown, the Purge begins. You can join late or leave at any time. If you join
+     10-second countdown, the Purge begins. The countdown sounds like the game's own, or, if you use
+     DBM or BigWigs, counts down the last five in the voice you picked there. You can join late or leave at any time. If you join
      late, only killing blows after you join count; if you leave and come back, your earlier ones
      still count.
   - **Several at once.** Different players in the same guild or group can run their own Purges side
