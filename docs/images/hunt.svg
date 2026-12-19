@@ -74,13 +74,13 @@
 <rect x="524.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="647.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="574.2" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
-<text x="12.0" y="125.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">The first to 10 killing blows on gnomes wins. Only killing blows on that race count.</text>
+<text x="12.0" y="125.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">The first to 10 killing blows on orcs wins. Only killing blows on that race count.</text>
 <text x="12.0" y="167.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Group</text>
 <text x="12.0" y="201.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Race</text>
 <text x="12.0" y="235.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Win</text>
 <text x="12.0" y="269.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Killing blows</text>
 <text x="12.0" y="303.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Time limit</text>
-<text x="152.0" y="335.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Everyone in your guild with the addon gets a sign-up check. Gnomageddon ends when someone gets there, or after 1 hour.</text>
+<text x="152.0" y="335.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Everyone in your guild with the addon gets a sign-up check. The Green Mile ends when someone gets there, or after 1 hour.</text>
 <text x="12.0" y="455.8" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Once 2 or more players sign up, click Start to begin the 10-second countdown.</text>
 <text x="12.0" y="468.3" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">You have 1 minute to start. If you go AFK, another player can take over. Only world PvP killing blows count.</text>
 <rect x="152.0" y="150.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
@@ -177,53 +177,29 @@
 <rect x="152.0" y="352.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="331.0" y="352.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="223.6" y="370.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
-<rect x="152.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="152.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="152.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="152.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="232.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="176.7" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Human</text>
-<rect x="239.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="239.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="239.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="239.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="319.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="266.1" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Dwarf</text>
-<rect x="326.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="326.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="326.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="326.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="406.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="346.8" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Night Elf</text>
-<rect x="413.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="413.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="413.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="413.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="493.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="413.0" y="206.0" width="81.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="437.7" y="199.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Gnome</text>
-<rect x="500.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="500.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="500.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="500.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="580.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="532.9" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Orc</text>
-<rect x="587.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="587.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="587.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="587.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="667.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="611.8" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
-<rect x="674.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="674.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="674.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="674.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="754.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="703.9" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Troll</text>
-<rect x="761.0" y="184.0" width="81.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="761.0" y="184.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="761.0" y="207.0" width="81.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="761.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="841.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="784.6" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
+<rect x="247.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="206.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="192.4" y="199.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Orc</text>
+<rect x="254.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="254.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="254.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="254.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="349.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="285.1" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
+<rect x="356.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="356.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="451.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="388.3" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
+<rect x="458.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="458.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="458.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="458.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="553.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="495.4" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Troll</text>
 </svg>

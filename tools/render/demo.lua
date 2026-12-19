@@ -18,12 +18,13 @@ local clock = NOW
 function time(t) if t then return os.time(t) end return clock end
 function GetTime() return clock - NOW + 5000 end
 
-local ME = { name = "Vex Marrow", class = "ROGUE", level = 60, guild = "Night Shift" }
+local ME = { name = "Vex Marrow", class = "ROGUE", level = 60, guild = "Night Shift", faction = "Alliance" } -- (the enemies are Horde)
 function UnitName(unit) if unit == "player" then return ME.name end end
 GetUnitName = UnitName
 function UnitClass(unit) if unit == "player" then return "Rogue", ME.class end end
 function UnitLevel(unit) if unit == "player" then return ME.level end end
 function GetGuildInfo(unit) if unit == "player" then return ME.guild end end
+function UnitFactionGroup(unit) if unit == "player" then return ME.faction, ME.faction end end
 function GetRealmName() return "Demo" end
 function UnitExists(unit) return unit == "player" end
 function UnitIsPlayer(unit) return unit == "player" end
@@ -277,16 +278,30 @@ if ns.Purge and ns.Purge.Build then
     ns.UI:Refresh()
     save("purge-signup", window)
     only(nil)
-    -- race hunts: the form (first to 10 gnomes), then one on
+    -- race hunts: the form (first to 10 orcs), then one on
     if wow.find("Race Hunt") then
-        ns.Purge.PickRace("Gnome")
+        ns.Purge.PickRace("Orc")
         ns.Purge.PickWin("goal", 10)
         view("hunt", "Race Hunt")
         local g = demoPurge(true)
-        g.id, g.race, g.rf, g.goal = "hunt", "Gnome", "Gnome", 10
+        g.id, g.race, g.rf, g.goal = "hunt", "Orc", "Orc", 10
         only(g)
         ns.UI:Refresh()
         save("hunt-running", window)
+        -- its target button (in it, two orcs in sight)
+        if ns.HuntTarget and MarkedForDeathHuntButton == nil then ns.HuntTarget:Init() end
+        if MarkedForDeathHuntButton then
+            g.me = true
+            only(g)
+            local was = {}
+            for k, v in pairs(ns.Track.recent) do was[k] = v end
+            ns.Track.recent["grim halloway"] = { name = "Grim Halloway", class = "WARRIOR", race = "Orc", raceFile = "Orc", t = GetTime() - 1 }
+            ns.Track.recent["otho brack"] = { name = "Otho Brack", class = "HUNTER", race = "Orc", raceFile = "Orc", t = GetTime() - 3 }
+            ns.HuntTarget:Refresh()
+            save("hunt-target", MarkedForDeathHuntButton, 28)
+            MarkedForDeathHuntButton:Hide()
+            for k in pairs(ns.Track.recent) do ns.Track.recent[k] = was[k] end
+        end
         only(nil)
         ns.Purge.PickWin("most")
         ns.Purge.PickRace(nil)
@@ -344,7 +359,7 @@ if ns.Purge and ns.Purge.ShowCheck then
     if MarkedForDeathPurgeCheck then save("purge-check", MarkedForDeathPurgeCheck, 28) end
     -- a race hunt's
     p = demoPurge(false, true)
-    p.race, p.rf, p.goal = "Gnome", "Gnome", 10
+    p.race, p.rf, p.goal = "Orc", "Orc", 10
     only(p)
     ns.Purge.ShowCheck(p, NOW)
     if MarkedForDeathPurgeCheck then save("hunt-check", MarkedForDeathPurgeCheck, 28) end
