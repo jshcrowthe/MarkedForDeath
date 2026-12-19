@@ -8,11 +8,17 @@ local function widget()
     function w:SetScript(k, f) self.scripts[k] = f end
     function w:SetAttribute(k, v) self.attrs[k] = v end
     function w:Show() self.shown = true end
-    function w:Hide() self.shown = false end
+    function w:Hide()
+        local was = self.shown
+        self.shown = false
+        if was and self.scripts.OnHide then self.scripts.OnHide(self) end
+    end
+    function w:SetAlpha(a) self.alpha = a end
     function w:IsShown() return self.shown end
     function w:CreateTexture() return widget() end
     function w:CreateFontString() return widget() end
     function w:SetText(t) self.text = t end
+    function w:SetTexture(t) self._tex = t end
     function w:GetChecked() return self.checked end
     function w:GetFrameLevel() return 1 end
     function w:GetText() return self.text end
@@ -58,7 +64,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -2239,6 +2245,704 @@ end)()
     me.guild, me.faction = nil, nil
     IsInGuild = nil
     Data.db.wanted = {}
+end)()
+
+-- the leaderboard meter under the compact tracker, and The Purge
+;(function()
+    local C, P, S = ns.Compact, ns.Purge, ns.Settings
+    local set = Data:Settings()
+    check("the meter is off by default", set.meter, false)
+    function IsInGuild() return true end
+    me.guild, me.class = "Good Guys", "ROGUE"
+    Data.db.board = {
+        ["top dog"] = { name = "Top Dog", class = "MAGE", w = { k = 400, d = 1, kb = 1, bs = 1, o = 0, u = 1, rk = 400, dk = 0 }, b = { k = 9, d = 0, kb = 9, bs = 0, o = 0, u = 0, rk = 9, dk = 0 }, t = time(), g = "Good Guys" },
+    }
+    for i = 1, 6 do
+        Data.db.board["filler " .. i] = { name = "Filler " .. i, w = { k = 300 + i, d = 1, kb = 0, bs = 0, o = 0, u = 0, rk = 300 + i, dk = 0 }, b = { k = 0, d = 0, kb = 0, bs = 0, o = 0, u = 0, rk = 0, dk = 0 }, t = time(), g = "Good Guys" }
+    end
+    local m = C.Meter(time())
+    check("meter: world kills by default", m.title:find("World kills", 1, true) ~= nil, true)
+    check("meter: five bars", #m.rows, 5)
+    check("meter: the best first, a full bar", m.rows[1].name .. " " .. m.rows[1].frac, "Top Dog 1")
+    check("meter: a shorter bar for fewer kills", m.rows[2].frac < 1 and m.rows[2].frac > 0.7, true)
+    check("meter: I am in the last place, with my own rank", m.rows[5].me and m.rows[5].rank > 5, true)
+    check("meter: the class colour comes along", m.rows[1].class, "MAGE")
+    set.compact = false
+    S.Set("meter", true)
+    check("turning the meter on brings the tracker up", set.compact and set.meter, true)
+    local frame = frames.MarkedForDeathCompact
+    check("the tracker is shown", frame and frame:IsShown(), true)
+    SlashCmdList.MARKEDFORDEATH("meter")
+    check("/mfd meter turns it off again", set.meter, false)
+    check("the tracker stays", set.compact, true)
+    set.meterScope = "b"
+    check("meter: battleground killing blows", C.Meter(time()).rows[1].name, "Top Dog")
+    set.meterScope = "w"
+
+    -- The Purge: messages
+    local function prop(id, by, at, len, sc, s) -- a start message: proposed (at: when), or (with s) final
+        local t = ("P1;a=start;id=%s;by=%s;sc=%s;len=%d;at=%d"):format(id, by, sc or "guild", len or 60, at)
+        if s then t = t .. (";s=%d;e=%d"):format(s, s + (len or 60) * 60) end
+        return t
+    end
+    check("purge: a proposal decodes", P.Decode(prop("1-X", "X", 500, 60)).at, 500)
+    check("purge: a final one decodes", P.Decode(prop("1-X", "X", 500, 60, "guild", 600)).e, 4200)
+    check("purge: an end that does not match its length is refused", P.Decode("P1;a=start;id=1;by=X;sc=guild;len=60;su=5;s=10;e=20"), nil)
+    check("purge: too long is refused", P.Decode(prop("1-X", "X", 500, 9999)), nil)
+    check("purge: too short is refused", P.Decode(prop("1-X", "X", 500, 1)), nil)
+    check("purge: an unknown size is refused", P.Decode(prop("1-X", "X", 500, 60, "world")), nil)
+    check("purge: a count decodes", P.Decode("P1;a=in;id=1-X;kb=7").kb, 7)
+    check("purge: opting out decodes", P.Decode("P1;a=no;id=1-X").a, "no")
+    check("purge: a negative count is refused", P.Decode("P1;a=in;id=1-X;kb=-1"), nil)
+    check("purge: junk is refused", P.Decode("P1;a=nuke;id=1"), nil)
+    check("purge: not ours", P.Decode("S1;n=X"), nil)
+
+    -- step 1: somebody else proposes one
+    for _ = 1, 20 do pump() end -- what earlier checks left in the outbox
+    sent, printed = {}, {}
+    local t0 = time()
+    local id = t0 .. "-Guild Boss"
+    local proposal = prop(id, "Guild Boss", t0 + 120, 60)
+    P:OnMessage("MFD", proposal, "WHISPER", "Guild Boss")
+    check("purge: only from the guild channel", P.Current(), nil)
+    P:OnMessage("MFD", proposal, "GUILD", "Guild Boss-TestRealm")
+    check("purge: proposed", P.Phase(), "proposed")
+    check("purge: not running yet", P.Running(), nil)
+    P:Pump()
+    local popup
+    local chk = frames.MarkedForDeathPurgeCheck
+    check("purge: the sign-up check comes up", chk and chk:IsShown(), true)
+    check("purge: no invitation popup for one up for sign-up", frames.MarkedForDeathPurgeInvite, nil)
+    check("purge: it says for whom, how long, by whom", chk.sub.text:find("Guild Boss proposed a Purge for your guild (1 hour).", 1, true) ~= nil, true)
+    check("purge: and the time left for them to start it", chk.left.text:find("Waiting for Guild Boss to start (", 1, true) ~= nil, true)
+    check("purge: me first, not answered yet", chk.rows[1].name.text .. " " .. chk.rows[1].icon._tex, "Me Myself (you) Interface\\RaidFrame\\ReadyCheck-Waiting")
+    check("purge: Opt in / Opt out", chk.yes.label.text .. "/" .. chk.no.label.text, "Sign up/Decline")
+    check("purge: and a chat line", said("Guild Boss has proposed a Purge for your guild"), true)
+    check("purge: another can be proposed alongside it", P.Why("guild"), nil)
+    P:OnMessage("MFD", prop("x", "Rival", t0 + 60, 30), "GUILD", "Rival")
+    check("purge: someone else's is heard too", P.Get("x") ~= nil and P.OnCount(), 2)
+    check("purge: the check stays on the first", P.Current().id .. " " .. P.CheckShowing().id, id .. " " .. id)
+    check("purge: the second is told in chat", said("Rival's Purge for your guild is open for sign-up. Type /mfd purge to see it."), false)
+    P:Pump()
+    check("purge: the second is told in chat", said("Rival's Purge for your guild is open for sign-up. Type /mfd purge to see it."), true)
+    Data.db.purges.x = nil -- (the rest is about the first)
+
+    -- step 2: opting in and out
+    chk.yes.scripts.OnClick()
+    check("purge: Opt in", P.Current().me, true)
+    check("purge: the check stays, to see who else is in", chk:IsShown() and chk.yes.label.text, "Signed up")
+    check("purge: with my tick", chk.rows[1].icon._tex, "Interface\\RaidFrame\\ReadyCheck-Ready")
+    pump()
+    check("purge: the others hear I am in", sent[#sent] and sent[#sent].how .. " " .. sent[#sent].text, "GUILD P1;a=in;id=" .. id .. ";kb=0")
+    SlashCmdList.MARKEDFORDEATH("purge out")
+    check("purge: changed my mind: out", P.Current().no and not P.Current().me, true)
+    pump()
+    check("purge: they hear that too", sent[#sent].text, "P1;a=no;id=" .. id)
+    SlashCmdList.MARKEDFORDEATH("purge in")
+    check("purge: and in again", P.Current().me, true)
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=0", "GUILD", "Guild Boss-TestRealm")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=0", "GUILD", "Guild Two-TestRealm")
+    P:OnMessage("MFD", "P1;a=no;id=" .. id, "GUILD", "Opt Outer-TestRealm")
+    P:OnMessage("MFD", "P1;a=in;id=other;kb=0", "GUILD", "Cheater-TestRealm")
+    check("purge: three in", #P.Standings(), 3)
+    check("purge: one out", table.concat(P.Declined(), ","), "Opt Outer")
+    check("purge: an answer for another Purge is not kept", P.Current().board.cheater, nil)
+    check("purge: only its proposer starts it", select(2, P:Go()), "Only Guild Boss can start the Purge.")
+    local h = Data.db.history
+    h[#h + 1] = { t = time(), k = "k", n = "Too Early", w = "w", v = "blow" }
+    check("purge: kills during sign-up do not count", P.Count(), 0)
+    check("purge: the meter shows sign-up", C.Meter(time()).title:find("waiting to start (", 1, true) ~= nil, true)
+
+    -- step 3: the players are final, a countdown, then it runs
+    now = now + 30
+    local s0 = time() + 10
+    P:OnMessage("MFD", prop(id, "Guild Boss", t0 + 120, 60, "guild", s0), "GUILD", "Guild Two-TestRealm")
+    check("purge: only its proposer makes it final", P.Phase(), "proposed")
+    P:OnMessage("MFD", prop(id, "Guild Boss", t0 + 120, 60, "guild", s0), "GUILD", "Guild Boss-TestRealm")
+    check("purge: final: the countdown", P.Phase(), "countdown")
+    check("purge: I am told", said("The Purge starts in 10s"), true)
+    P:Pump()
+    local cd = frames.MarkedForDeathPurgeCountdown
+    check("purge: the countdown on screen", cd and cd:IsShown() and cd.big.text, "10")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=0", "GUILD", "Late Larry-TestRealm")
+    check("purge: someone can still join in the countdown", P.Current().board["late larry"] ~= nil, true)
+    P:OnMessage("MFD", "P1;a=out;id=" .. id, "GUILD", "Late Larry-TestRealm")
+    check("purge: and leave again", P.Current().board["late larry"], nil)
+    check("purge: the meter counts down", C.Meter(time()).title:find("starts in", 1, true) ~= nil, true)
+    now = now + 10
+    P:Pump()
+    check("purge: it has begun", P.Phase() .. " " .. cd.big.text, "running HAS BEGUN")
+    now = now + 5
+    P:Pump()
+    check("purge: then the countdown goes", cd:IsShown(), false)
+    h[#h + 1] = { t = time(), k = "k", n = "Purge One", w = "w", v = "blow" }
+    h[#h + 1] = { t = time(), k = "k", n = "Purge Two", w = "w", v = "blow" }
+    h[#h + 1] = { t = time(), k = "k", n = "Assist Only", w = "w" }
+    h[#h + 1] = { t = time(), k = "k", n = "In A BG", w = "b", v = "blow" }
+    check("purge: two killing blows count (not before, not the assist, not the battleground)", P.Count(), 2)
+    pump()
+    sent = {}
+    now = now + 6
+    P:Pump()
+    pump()
+    check("purge: my count goes out", sent[1] and sent[1].text, "P1;a=in;id=" .. id .. ";kb=2")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=5", "GUILD", "Guild Boss-TestRealm")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=1", "GUILD", "Guild Two-TestRealm")
+    local st = P.Standings()
+    check("purge: standings, most killing blows first", #st .. " " .. st[1].name .. " " .. st[2].name .. " " .. st[3].name, "3 Guild Boss Me Myself Guild Two")
+    local mm = C.Meter(time())
+    check("purge: the meter ranks killing blows", mm.rows[1].name .. " " .. mm.rows[1].value .. " / " .. mm.rows[2].value, "Guild Boss 5 / 2")
+    check("purge: the meter ranks 1, 2, 3", mm.rows[1].rank .. mm.rows[2].rank .. mm.rows[3].rank, "123")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=2", "GUILD", "Guild Two-TestRealm")
+    mm = C.Meter(time())
+    check("purge: the meter: a tie shares a place", mm.rows[2].rank .. mm.rows[3].rank, "22")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=1", "GUILD", "Guild Two-TestRealm")
+    P:OnMessage("MFD", "P1;a=stop;id=" .. id, "GUILD", "Guild Two-TestRealm")
+    check("purge: only its proposer ends it early", P.Running() ~= nil, true)
+
+    -- someone logs in and asks; one answer is enough
+    pump()
+    sent = {}
+    P:OnMessage("MFD", "P1;a=ask", "GUILD", "Late Comer-TestRealm")
+    P:OnMessage("MFD", prop(id, "Guild Boss", t0 + 120, 60, "guild", s0), "GUILD", "Guild Boss-TestRealm")
+    now = now + 10
+    P:Pump()
+    pump()
+    local function count(pat) local n = 0 for _, m in ipairs(sent) do if m.text:match(pat) then n = n + 1 end end return n end
+    check("purge: no second answer", count("^P1;a=start"), 0)
+    check("purge: but my count again, for the one who asked", count("^P1;a=in"), 1)
+    sent = {}
+    P:OnMessage("MFD", "P1;a=ask", "GUILD", "Late Comer-TestRealm")
+    now = now + 10
+    P:Pump()
+    pump()
+    check("purge: otherwise answered with it as it stands", sent[1] and sent[1].text, prop(id, "Guild Boss", t0 + 120, 60, "guild", s0))
+    check("purge: my count not again within the minute", count("^P1;a=in"), 1)
+
+    -- the end: the last counts, then the results
+    printed = {}
+    now = now + 3600
+    P:Pump()
+    check("purge: over", P.Phase(), "over")
+    check("purge: no results before the last counts are in", P.Tallying() ~= nil and P.Status(P.Current()), "tallying")
+    P:OnMessage("MFD", "P1;a=in;id=" .. id .. ";kb=6", "GUILD", "Guild Boss-TestRealm")
+    now = now + 11
+    P:Pump()
+    local fin = frames.MarkedForDeathPurgeResults
+    check("purge: the winner", fin and fin:IsShown() and fin.winner.text, "Guild Boss wins with 6 killing blows.")
+    check("purge: no standings dumped in chat (the popup has them)", said("The Purge is over"), false)
+    fin:Hide()
+    check("purge: the meter keeps the results", C.Meter(time()).title:find("final", 1, true) ~= nil, true)
+    now = now + 3600
+    check("purge: an hour later the meter is the leaderboard again", C.Meter(time()).title:find("Leaderboard", 1, true) ~= nil, true)
+
+    -- the wrap-up: the leader has gone, so those still in it post it, in turn by name
+    local function wrapScene(id2)
+        Data.db.purges = {}
+        local s2 = time() - 540
+        P:OnMessage("MFD", prop(id2, "Gone Lead", s2 - 30, 10, "guild", s2), "GUILD", "Gone Lead-TestRealm")
+        P:OptIn()
+        P:OnMessage("MFD", "P1;a=in;id=" .. id2 .. ";kb=2", "GUILD", "Zed Pal-TestRealm")
+        P:OnMessage("MFD", "P1;a=in;id=" .. id2 .. ";kb=1", "GUILD", "Abe Pal-TestRealm")
+        P:OnMessage("MFD", "P1;a=drop;id=" .. id2, "GUILD", "Gone Lead-TestRealm")
+        now = now + 61
+        P:Pump()
+        now = now + 11
+    end
+    local posted, sounds = {}, {}
+    local realSay, realSound = ns.Announce.GuildSay, PlaySound
+    ns.Announce.GuildSay = function(text) posted[#posted + 1] = text end
+    PlaySound = function(id) sounds[#sounds + 1] = id; return true end
+    set.sound = true
+    wrapScene("wr1")
+    pump()
+    sent = {}
+    P:Pump()
+    local res = frames.MarkedForDeathPurgeResults
+    check("wrap: the final standings pop up", res and res:IsShown(), true)
+    check("wrap: who won", res.winner.text, "Zed Pal wins with 2 killing blows.")
+    check("wrap: where I placed", res.mine.text, "You finished 3rd of 3 with 0 killing blows.")
+    check("wrap: ranked", res.rows[1].name.text .. "/" .. res.rows[2].name.text .. "/" .. res.rows[3].name.text, "Zed Pal/Abe Pal/Me Myself")
+    check("wrap: the wrap-up sound", sounds[#sounds], 50111)
+    check("wrap: the order to post it: the leader is gone, so by name", table.concat(P.Posters(), ","), "abe pal,me myself,zed pal")
+    check("wrap: not my turn yet", #posted, 0)
+    P:OnMessage("MFD", "P1;a=post;id=wr1", "GUILD", "Abe Pal-TestRealm")
+    now = now + 6
+    P:Pump()
+    check("wrap: Abe Pal posted it, so I do not", #posted, 0)
+    res.close.scripts.OnClick()
+    check("wrap: Close", res:IsShown(), false)
+    wrapScene("wr2")
+    P:Pump()
+    check("wrap: still waiting my turn", #posted, 0)
+    now = now + 6
+    P:Pump()
+    check("wrap: nobody before me posted: I do", table.concat(posted, " | "),
+        "The Purge is over. Zed Pal wins with 2 killing blows. | Runner-up: Abe Pal (1). 3 players, 3 killing blows total.")
+    pump()
+    check("wrap: and tell the others it is posted", sent[#sent] and sent[#sent].text, "P1;a=post;id=wr2")
+    now = now + 10
+    P:Pump()
+    check("wrap: only once", #posted, 2)
+    check("wrap: a guild one goes to guild chat", P.PostChannel(), "GUILD")
+    local realGuild, realGuildInfo = IsInGuild, GetGuildInfo
+    IsInGuild, GetGuildInfo = function() return false end, function() return nil end
+    check("wrap: out of the guild: not mine to post", select(2, P.PostChannel()), "not in the guild")
+    IsInGuild, GetGuildInfo = realGuild, realGuildInfo
+    check("wrap: ties share a place", (function()
+        local rows = { { kb = 7 }, { kb = 5 }, { kb = 5 }, { kb = 3 } }
+        return P.Place(rows, 1) .. P.Place(rows, 2) .. P.Place(rows, 3) .. P.Place(rows, 4)
+    end)(), "1224")
+    check("wrap: one player, not one players", P.Players(1) .. "/" .. P.Players(3), "1 player/3 players")
+    check("wrap: ordinals", P.Ordinal(1) .. P.Ordinal(2) .. P.Ordinal(3) .. P.Ordinal(11) .. P.Ordinal(22), "1st2nd3rd11th22nd")
+    res:Hide()
+    ns.Announce.GuildSay, PlaySound = realSay, realSound
+
+    -- my own: not enough players, then enough, sign-up closing by itself
+    pump()
+    sent, printed = {}, {}
+    check("purge: too long", select(2, P:Propose("guild", 9999)), "Pick a length from 5 minutes to 12 hours.")
+    local mine = P:Propose("guild", 30)
+    check("purge: mine, proposed, and I am in", mine and P.Phase() .. " " .. tostring(mine.me), "proposed true")
+    pump()
+    check("purge: the guild hears the proposal, then that I am in", sent[1].text:match("^P1;a=start") ~= nil and sent[1].text:match(";s=") == nil and sent[2].text:match("^P1;a=in") ~= nil, true)
+    check("purge: my own: the check, to start it", chk:IsShown() and chk.yes.label.text .. "/" .. chk.no.label.text, "Start/Cancel")
+    check("purge: and it says I need one more", chk.count.text:find("Needs 2 players", 1, true) ~= nil, true)
+    check("purge: Start dimmed until there are two", chk.yes.alpha or chk.yes._alpha, 0.5)
+    SlashCmdList.MARKEDFORDEATH("purge start")
+    check("purge: alone it does not start", P.Phase(), "proposed")
+    check("purge: and says why", said("Waiting for 1 more player."), true)
+    check("purge: and says it once", (function() local n = 0 for _, l in ipairs(printed) do if l:find("1 more player", 1, true) then n = n + 1 end end return n end)(), 1)
+    check("purge: no second Purge on top", (function() pump(); for _, m in ipairs(sent) do if m.text:match("^P1;a=stop") then return false end end return true end)(), true)
+
+    local two = P.Current()
+    P:OnMessage("MFD", "P1;a=in;id=" .. two.id .. ";kb=0", "GUILD", "Guild Two-TestRealm")
+    check("purge: two in", #P.Standings(), 2)
+    check("purge: no chat line for each sign-up (the check shows it)", said("Guild Two signed up"), false)
+    check("purge: Start lit", chk.yes.alpha or chk.yes._alpha, 1)
+    now = now + 30
+    P:Pump()
+    check("purge: half a minute on, still open for me to start", P.Phase(), "proposed")
+    pump()
+    sent = {}
+    SlashCmdList.MARKEDFORDEATH("purge go")
+    check("purge: started: the countdown", P.Phase(), "countdown")
+    pump()
+    check("purge: the guild hears it is final", sent[1] and sent[1].text:match(";s=%d+;e=%d+$") ~= nil, true)
+    SlashCmdList.MARKEDFORDEATH("purge stop")
+    check("purge: I can call it off in the countdown", P.Phase(), "off")
+
+    local three = P:Propose("guild", 30)
+    P:OnMessage("MFD", "P1;a=in;id=" .. three.id .. ";kb=0", "GUILD", "Guild Two-TestRealm")
+    P:Go()
+    now = now + 11
+    check("purge: a tie", (function()
+        P:OnMessage("MFD", "P1;a=in;id=" .. three.id .. ";kb=1", "GUILD", "Guild Two-TestRealm")
+        h[#h + 1] = { t = time(), k = "k", n = "Tie One", w = "w", v = "blow" }
+        return P.Result()
+    end)(), "The Purge is over. Guild Two, Me Myself tied for first with 1 killing blow each.")
+    SlashCmdList.MARKEDFORDEATH("purge stop")
+    check("purge: I end mine early", P.Phase(), "over")
+    check("purge: and the guild hears it", (function() pump(); for _, m in ipairs(sent) do if m.text:match("^P1;a=stop") then return true end end return false end)(), true)
+    now = now + 11
+    P:Pump()
+
+    -- a proposal whose proposer never starts it lapses
+    Data.db.purges = {}
+    P:OnMessage("MFD", prop("gone", "Gone Guy", time(), 30), "GUILD", "Gone Guy-TestRealm")
+    check("lapse: proposed", P.Phase(), "proposed")
+    now = now + 70
+    check("lapse: a little past the minute, the proposer's word is waited for", P.Phase(), "proposed")
+    P:OnMessage("MFD", "P1;a=stop;id=gone;r=time", "GUILD", "Gone Guy-TestRealm")
+    check("lapse: not started in time: off", P.Phase(), "off")
+    check("lapse: and why", P.Current().off, "Gone Guy didn't start the Purge within 1 minute.")
+    Data.db.purges = {}
+    P:OnMessage("MFD", prop("gone2", "Gone Guy", time(), 30), "GUILD", "Gone Guy-TestRealm")
+    now = now + 76
+    check("lapse: logged off (nothing heard): off all the same", P.Phase() .. " " .. tostring(P.Shown()), "off nil")
+    Data.db.purges = {}
+    P:OnMessage("MFD", prop("gone3", "Gone Guy", time(), 30), "GUILD", "Gone Guy-TestRealm")
+    P:OnMessage("MFD", "P1;a=drop;id=gone3", "GUILD", "Gone Guy-TestRealm")
+    check("lapse: the proposer went away: still on, for someone to take over", P.Phase() .. " " .. tostring(P.DriverGone()), "proposed true")
+    -- mine: closed after a minute without a start; stepping down when I go AFK
+    Data.db.purges = {}
+    pump()
+    sent, printed = {}, {}
+    local slow = P:Propose("guild", 30)
+    now = now + 59
+    P:Pump()
+    check("mine: still open at 59 seconds", P.Phase(), "proposed")
+    now = now + 1
+    P:Pump()
+    check("mine: closed at a minute, alone", P.Phase() .. " " .. tostring(slow.off), "off Not enough players signed up (1 of 2).")
+    check("mine: and told", said("The Purge was cancelled. Not enough players signed up (1 of 2)."), true)
+    pump()
+    check("mine: the others hear why", sent[#sent].text, "P1;a=stop;id=" .. slow.id .. ";r=few")
+    check("few: decodes", P.Decode("P1;a=stop;id=x;r=few").r, "few")
+    local slow2 = P:Propose("guild", 30)
+    P:OnMessage("MFD", "P1;a=in;id=" .. slow2.id .. ";kb=0", "GUILD", "Guild Two-TestRealm")
+    now = now + 60
+    P:Pump()
+    check("mine: two in, not started: closed at a minute", tostring(slow2.off), "You didn't start the Purge within 1 minute.")
+    pump()
+    check("mine: the others hear that", sent[#sent].text, "P1;a=stop;id=" .. slow2.id .. ";r=time")
+    local afk = false
+    UnitIsAFK = function() return afk end
+    local away = P:Propose("guild", 30)
+    pump()
+    sent = {}
+    now = now + 10
+    P:Pump()
+    pump()
+    check("mine: during sign-up I say I am here every 10s", sent[1] and sent[1].text, "P1;a=in;id=" .. away.id .. ";kb=0")
+    P:Pump()
+    check("mine: open while I am here", P.Phase(), "proposed")
+    afk = true
+    P:Pump()
+    check("mine: AFK, I stop driving it, and it stays on", P.Phase() .. " " .. tostring(away.gone), "proposed true")
+    pump()
+    check("mine: the others hear I stepped down", sent[#sent].text, "P1;a=drop;id=" .. away.id)
+    UnitIsAFK = nil
+
+    -- taking over: the proposer has left; someone in it drives it
+    Data.db.purges = {}
+    pump()
+    sent, printed = {}, {}
+    P:OnMessage("MFD", prop("to", "Gone Guy", time(), 60), "GUILD", "Gone Guy-TestRealm")
+    P:OnMessage("MFD", "P1;a=in;id=to;kb=0", "GUILD", "Gone Guy-TestRealm")
+    check("takeover: not while the driver is here", select(2, P:TakeOver()), "Sign up to take over.")
+    P:OptIn()
+    check("takeover: nor when they are", select(2, P:TakeOver()), "Gone Guy is still leading the Purge.")
+    now = now + 40
+    P:OnMessage("MFD", "P1;a=out;id=to", "GUILD", "Gone Guy-TestRealm") -- the proposer leaves
+    check("takeover: the driver left", P.DriverGone(), true)
+    SlashCmdList.MARKEDFORDEATH("purge takeover")
+    local to = P.Current()
+    check("takeover: I drive it now", P.Driver(to) .. " " .. tostring(to.gone), "Me Myself nil")
+    pump()
+    check("takeover: the others hear it", sent[#sent].text, "P1;a=lead;id=to;dt=" .. time())
+    now = now + 50
+    P:Pump()
+    check("takeover: a fresh minute to start it", P.Phase(), "proposed")
+    P:OnMessage("MFD", "P1;a=in;id=to;kb=0", "GUILD", "Guild Two-TestRealm")
+    check("takeover: I can start it", P:Go() ~= nil and P.Phase(), "countdown")
+    -- the driver goes silent while it runs: taken over by someone else
+    now = now + 11
+    P:Pump()
+    Data.db.purges = {}
+    local s1 = time() - 60
+    P:OnMessage("MFD", prop("run", "Quiet Guy", s1 - 30, 60, "guild", s1), "GUILD", "Quiet Guy-TestRealm")
+    check("join: heard while it runs", P.Phase(), "running")
+    check("join: no sign-up check for one on", chk:IsShown(), false)
+    P:Pump()
+    popup = frames.MarkedForDeathPurgeInvite
+    check("join: an invitation to join one on", popup:IsShown() and popup.join.label.text .. "/" .. popup.later.label.text, "Join/Not now")
+    check("join: says it is on", popup.text.text:find("Quiet Guy's Purge for your guild is running (", 1, true) ~= nil, true)
+    h[#h + 1] = { t = time(), k = "k", n = "Before I Joined", w = "w", v = "blow" }
+    now = now + 1
+    popup.join.scripts.OnClick()
+    check("join: joined", P.Current().me, true)
+    check("join: told my kills count from now", said("You joined the Purge."), true)
+    h[#h + 1] = { t = time(), k = "k", n = "After I Joined", w = "w", v = "blow" }
+    check("join: only kills from joining count", P.Count(), 1)
+    P:OnMessage("MFD", "P1;a=in;id=run;kb=3", "GUILD", "Pal A-TestRealm")
+    P:OnMessage("MFD", "P1;a=in;id=run;kb=2", "GUILD", "Pal B-TestRealm")
+    check("join: the driver is here", P.DriverGone(), false)
+    now = now + 80
+    check("join: silent for over a minute: gone", P.DriverGone(), true)
+    P:OnMessage("MFD", "P1;a=lead;id=run;dt=" .. time(), "GUILD", "Pal B-TestRealm")
+    P:OnMessage("MFD", "P1;a=lead;id=run;dt=" .. time(), "GUILD", "Pal A-TestRealm")
+    check("join: two take over at once: the first by name drives", P.Driver(), "Pal A")
+    P:OnMessage("MFD", "P1;a=lead;id=run;dt=" .. time(), "GUILD", "Pal C-TestRealm")
+    check("join: only those in it can take over", P.Driver(), "Pal A")
+    P:OnMessage("MFD", "P1;a=stop;id=run", "GUILD", "Quiet Guy-TestRealm")
+    check("join: the old driver cannot end it", P.Phase(), "running")
+    P:OnMessage("MFD", "P1;a=stop;id=run", "GUILD", "Pal A-TestRealm")
+    check("join: the new one can", P.Phase(), "over")
+    now = now + 11
+    P:Pump()
+
+    -- invitations: the setting
+    local function propose(id2)
+        Data.db.purges = {}
+        P:OnMessage("MFD", prop(id2, "Guild Boss", time(), 30), "GUILD", "Guild Boss-TestRealm")
+        P:Pump()
+    end
+    popup:Hide()
+    set.purgeInvites = "off"
+    propose("i1")
+    check("invites off: none comes up", chk:IsShown(), false)
+    check("invites off: but I can still opt in", P:OptIn() ~= nil, true)
+    set.purgeInvites = "world"
+    local inside = true
+    IsInInstance = function() return inside end
+    propose("i2")
+    check("invites not inside: none in a dungeon", chk:IsShown(), false)
+    inside = false
+    P:Pump()
+    check("invites not inside: it comes up on leaving", chk:IsShown(), true)
+    chk.no.scripts.OnClick()
+    check("invites: Decline on it: out, and the check goes away", P.Current().no and not chk:IsShown(), true)
+    check("invites: and that I can change my mind", said("You can still join later from the Purge tab."), true)
+    check("invites: with my cross", table.concat(P.Declined(), ","), "Me Myself")
+    -- popups off: one line in chat instead
+    printed = {}
+    set.purgeInvites = "off"
+    propose("i3")
+    check("invites off: a line in chat instead", said("Guild Boss's Purge for your guild is open for sign-up. Type /mfd purge to see it."), true)
+    P:Pump()
+    check("invites off: only once", (function() local n = 0 for _, l in ipairs(printed) do if l:find("open for sign-up", 1, true) then n = n + 1 end end return n end)(), 1)
+    SlashCmdList.MARKEDFORDEATH("purge")
+    check("invites off: /mfd purge brings up the check", chk:IsShown(), true)
+    chk:Hide() -- Escape
+    check("Escape closes the check, and it stays closed", P.Current().hid and said("Sign-up hidden."), true)
+    IsInInstance = nil
+    set.purgeInvites = "on"
+    check("settings: the invitations setting is a choice", ns.Settings.Get("purgeInvites"), true)
+
+    -- a party Purge: on the group's channel, not the guild's
+    Data.db.purges = {}
+    pump()
+    sent, printed = {}, {}
+    check("party: not in a group", select(2, P:Propose("party", 30)), "You're not in a party.")
+    check("raid: not in a raid", select(2, P:Propose("raid", 30)), "You're not in a raid.")
+    check("by default, the guild when not in a group", P.DefaultScope(), "guild")
+    local grouped, raided = true, false
+    IsInGroup = function() return grouped end
+    IsInRaid = function() return raided end
+    local mates = { ["Party Pal"] = true }
+    UnitInParty = function(n) return mates[n] or false end
+    check("by default, my party when I am in one", P.DefaultScope(), "party")
+    SlashCmdList.MARKEDFORDEATH("purge propose 20")
+    local party = P.Current()
+    check("party: proposed for my party, 20 minutes", party.sc .. " " .. party.len, "party 20")
+    pump()
+    check("party: sent to the party", sent[1] and sent[1].how .. " " .. tostring(sent[1].text:match(";sc=party") ~= nil), "PARTY true")
+    P:OnMessage("MFD", "P1;a=in;id=" .. party.id .. ";kb=0", "GUILD", "Guild Two-TestRealm")
+    check("party: an answer on the guild channel is not taken", party.board["guild two"], nil)
+    P:OnMessage("MFD", "P1;a=in;id=" .. party.id .. ";kb=0", "PARTY", "Party Pal-TestRealm")
+    check("party: a party member's is", party.board["party pal"] ~= nil, true)
+    P:Go()
+    now = now + 11
+    raided = true -- the party became a raid
+    P:OnMessage("MFD", "P1;a=in;id=" .. party.id .. ";kb=4", "RAID", "Party Pal-TestRealm")
+    check("party: once a raid, its channel still counts", party.board["party pal"].kb, 4)
+    pump()
+    sent = {}
+    h[#h + 1] = { t = time(), k = "k", n = "Party Kill", w = "w", v = "blow" }
+    now = now + 6
+    P:Pump()
+    pump()
+    check("party: my count goes on the raid channel now", sent[1] and sent[1].how, "RAID")
+    pump()
+    sent = {}
+    P:OnMessage("MFD", "P1;a=ask", "GUILD", "Guild Two-TestRealm")
+    now = now + 10
+    P:Pump()
+    pump()
+    check("party: a guild ask is not answered", #sent, 0)
+    P:OnMessage("MFD", "P1;a=ask", "RAID", "New Pal-TestRealm")
+    now = now + 10
+    P:Pump()
+    pump()
+    check("party: a group ask is, on the group's channel", (function() for _, m in ipairs(sent) do if m.text:match("^P1;a=start") then return m.how end end end)(), "RAID")
+    local said_ = {}
+    SendChatMessage = function(text, kind) said_[#said_ + 1] = kind .. ": " .. text end
+    now = now + 1200
+    P:Pump()
+    now = now + 11
+    P:Pump()
+    check("party: the wrap-up goes to the raid the party became", said_[1], "RAID: [Marked for Death] The Purge is over. Party Pal wins with 4 killing blows.")
+    check("party: where it goes", P.PostChannel(), "RAID")
+    mates = {}
+    check("party: in another group now: not there", select(2, P.PostChannel()), "not in the same group")
+    mates = { ["Party Pal"] = true }
+    local realBg = ns.Match.InBattleground
+    ns.Match.InBattleground = function() return true end
+    check("party: in a battleground: not its chat", select(2, P.PostChannel()), "in a battleground")
+    ns.Match.InBattleground = realBg
+    raided = false
+    check("party: a raid down to a party: the party", P.PostChannel(), "PARTY")
+    grouped = false
+    check("party: no group: nowhere", select(2, P.PostChannel()), "not in a group")
+    grouped, raided = true, true
+    SendChatMessage = nil
+    UnitInParty = nil
+    Data.db.purges = {}
+    local ps = prop("p2", "Party Pal", time() + 120, 10, "party")
+    P:OnMessage("MFD", ps, "GUILD", "Party Pal-TestRealm")
+    check("party: its proposal on the guild channel is ignored", P.Current(), nil)
+    P:OnMessage("MFD", ps, "PARTY", "Party Pal-TestRealm")
+    check("party: on the party channel it is heard", P.Phase() .. " " .. P.Current().sc, "proposed party")
+    check("party: in a raid I cannot propose a party one", (function() Data.db.purges = {}; return select(2, P:Propose("party", 30)) end)(), "You're in a raid. Pick Raid instead.")
+    IsInGroup, IsInRaid = nil, nil
+    popup:Hide()
+
+    -- the Purge view: the form, sign-up, the one that is on
+    Data.db.purges = {}
+    pump()
+    sent, printed = {}, {}
+    SlashCmdList.MARKEDFORDEATH("purge")
+    local pane = P.Pane()
+    check("view: /mfd purge opens it", pane and pane:IsShown(), true)
+    check("view: the form, with nothing on", pane.form:IsShown() and not pane.run:IsShown(), true)
+    check("view: for the guild when not in a group", P.Picked(), "guild")
+    pane.form.sizes.party.scripts.OnClick()
+    check("view: picking a party I am not in says so", pane.form.who.text, "|cffff5c5cYou're not in a party.|r")
+    check("view: Propose dimmed", pane.form.start.alpha, 0.5)
+    pane.form.start.scripts.OnClick()
+    check("view: and does not propose", P.Current(), nil)
+    check("view: the reason not said twice", pane.form.why.text, "")
+    pane.form.sizes.guild.scripts.OnClick()
+    pane.form.lengths[30].scripts.OnClick()
+    check("view: who is asked, and that I start it", pane.form.who.text, "Everyone in your guild with the addon gets a sign-up check. The Purge lasts 30 min.")
+    pane.form.start.scripts.OnClick()
+    local proposed = P.Current()
+    check("view: Propose proposes it: 30 minutes", proposed and proposed.len, 30)
+    check("view: now sign-up", pane.run:IsShown() and not pane.form:IsShown(), true)
+    check("view: mine: the check comes up, Start and Call it off", chk:IsShown() and chk.yes.label.text .. " / " .. chk.no.label.text, "Start / Cancel")
+    check("view: the tab only brings it back", pane.run.main.label.text .. " " .. tostring(pane.run.second:IsShown()), "Show sign-up false")
+    P:OnMessage("MFD", "P1;a=in;id=" .. proposed.id .. ";kb=0", "GUILD", "Guild Two-TestRealm")
+    P:OnMessage("MFD", "P1;a=no;id=" .. proposed.id, "GUILD", "Opt Outer-TestRealm")
+    check("view: who is in and out", pane.run.line.text:find("2 in, 1 out", 1, true) ~= nil, true)
+    check("view: the tab lists them", pane.run.rows[3]:IsShown() and pane.run.rows[3].name.text .. " " .. pane.run.rows[3].kb.text, "Opt Outer |cff8c8c94Out|r")
+    check("view: and when to start", pane.run.line.text:find("Start within 1m.", 1, true) ~= nil, true)
+    check("view: the check too", chk.count.text:find("2 in", 1, true) ~= nil and chk.rows[1].name.text .. "/" .. chk.rows[2].name.text .. "/" .. chk.rows[3].name.text, "Guild Two/Me Myself (you)/Opt Outer")
+    chk.close.scripts.OnClick()
+    check("view: closing the check", chk:IsShown(), false)
+    P:Pump()
+    check("view: it stays closed", chk:IsShown(), false)
+    pane.run.main.scripts.OnClick()
+    check("view: Show the sign-up brings it back", chk:IsShown(), true)
+    chk.yes.scripts.OnClick()
+    check("view: Start: the countdown", P.Phase(), "countdown")
+    check("view: the check gives way to it", chk:IsShown(), false)
+    now = now + 11
+    P:Refresh()
+    check("view: running, mine: Leave and End it early", pane.run.main.label.text .. " / " .. pane.run.second.label.text, "Leave / End early")
+    pane.run.second.scripts.OnClick()
+    check("view: ending it says so", said("You ended the Purge early."), true)
+    P:Pump()
+    check("view: tallying", pane.run.line.text .. " " .. tostring(pane.run.main:IsShown()), "Tallying final scores... false")
+    now = now + 11
+    P:Pump()
+    check("view: ended early, the results", pane.run.main:IsShown() and pane.run.main.label.text, "New Purge")
+    check("view: ended just now", pane.run.line.text:find("Ended just now.", 1, true) ~= nil, true)
+    check("view: and Show results, for those in it", pane.run.second:IsShown() and pane.run.second.label.text, "Show results")
+    frames.MarkedForDeathPurgeResults:Hide()
+    pane.run.second.scripts.OnClick()
+    check("view: Show results brings the standings back", frames.MarkedForDeathPurgeResults:IsShown(), true)
+    check("view: ended early: the footer says how long it ran", frames.MarkedForDeathPurgeResults.foot.text:find("1 min, your guild.", 1, true) ~= nil, true)
+    frames.MarkedForDeathPurgeResults:Hide()
+    pane.run.main.scripts.OnClick()
+    check("view: back to the form for a new one", pane.form:IsShown() and pane.form.cancel:IsShown(), true)
+    pane.form.cancel.scripts.OnClick()
+    check("view: and back to the results", pane.run:IsShown(), true)
+    -- somebody else's, from their side: Opt in / Opt out
+    Data.db.purges = {}
+    P:OnMessage("MFD", prop("v2", "Guild Boss", time() + 120, 60), "GUILD", "Guild Boss-TestRealm")
+    P:Refresh()
+    P:Pump()
+    check("view: theirs: Opt in and Opt out", chk.yes.label.text .. " / " .. chk.no.label.text, "Sign up / Decline")
+    chk.no.scripts.OnClick()
+    check("view: Decline: the check goes", P.Current().no and chk:IsShown(), false)
+    pane.run.main.scripts.OnClick()
+    check("view: Show sign-up brings it back, declined", chk:IsShown() and chk.no.label.text, "Declined")
+    chk.yes.scripts.OnClick()
+    check("view: Opt in", P.Current().me and chk.yes.label.text, "Signed up")
+    check("view: no Take over while they are here", chk.take:IsShown(), false)
+    P:OnMessage("MFD", "P1;a=drop;id=v2", "GUILD", "Guild Boss-TestRealm")
+    P:Refresh()
+    check("view: the driver left: Take over", chk.take:IsShown(), true)
+    check("view: and says so", chk.left.text:find("Guild Boss is no longer leading. You can take over.", 1, true) ~= nil, true)
+    check("view: the tab says so too", pane.run.line.text:find("Guild Boss is no longer leading. You can take over.", 1, true) ~= nil, true)
+    chk.take.scripts.OnClick()
+    check("view: taken over: Start is mine", chk.yes.label.text .. " / " .. P.Driver(), "Start / Me Myself")
+    check("view: the check says I start it now", chk.left.text:find("Start within", 1, true) ~= nil, true)
+    check("view: the title says who drives it", pane.run.title.text:find("Proposed by Guild Boss, led by you", 1, true) ~= nil, true)
+    -- one on that I am not in: Join
+    Data.db.purges = {}
+    P:OnMessage("MFD", prop("v3", "Guild Boss", time() - 120, 60, "guild", time() - 60), "GUILD", "Guild Boss-TestRealm")
+    P:Refresh()
+    check("view: one on I am not in: Join", pane.run.main.label.text, "Join")
+    pane.run.main.scripts.OnClick()
+    check("view: Join joins", P.Current().me and pane.run.main.label.text, "Leave")
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("purge status")
+    check("status: where it stands", said("Guild Boss's Purge for your guild - ") and said("You're signed up."), true)
+    check("status: without the command list", said("/mfd purge propose"), false)
+    h[#h + 1] = { t = time(), k = "k", n = "Kept", w = "w", v = "blow" }
+    check("leave: one killing blow", P.Count(), 1)
+    SlashCmdList.MARKEDFORDEATH("purge out")
+    check("leave: out, after the start, is Leave", P.Current().me == nil and said("You left the Purge."), true)
+    now = now + 1
+    SlashCmdList.MARKEDFORDEATH("purge join")
+    check("leave: back in, the killing blow from before still counts", P.Count(), 1)
+    popup:Hide()
+
+    -- several at once: a short one and a long one in the same guild; I am in at most one
+    Data.db.purges = {}
+    popup:Hide()
+    pump()
+    sent, printed = {}, {}
+    local st2 = time() + 5
+    P:OnMessage("MFD", prop("long", "Guild Boss", time() - 5, 120, "guild", st2), "GUILD", "Guild Boss-TestRealm")
+    P:OnMessage("MFD", prop("short", "Quick Draw", time(), 15), "GUILD", "Quick Draw-TestRealm")
+    check("multi: both kept", P.OnCount(), 2)
+    P:Pump()
+    check("multi: the check for the one up for sign-up", chk:IsShown() and P.CheckShowing().id, "short")
+    chk.yes.scripts.OnClick()
+    check("multi: signed up for the short one", P.Mine().id, "short")
+    check("multi: no second event at once", select(2, P:OptIn(P.Get("long"))), "You're in Quick Draw's Purge. Leave it first.")
+    check("multi: nor proposing one", P.Why("guild"), "You're in Quick Draw's Purge. Leave it first.")
+    now = now + 6
+    P:Pump()
+    check("multi: the invitation to the long one went when I signed up for the short one", popup:IsShown(), false)
+    check("multi: no stray chat line", said("function:"), false)
+    P:OnMessage("MFD", prop("third", "Late Starter", time() - 60, 30, "guild", time() - 30), "GUILD", "Late Starter-TestRealm")
+    P:Pump()
+    check("multi: one I can't join now is told in chat", said("Late Starter's Purge for your guild is running") and said("You're in Quick Draw's Purge."), true)
+    check("multi: without a popup", popup:IsShown(), false)
+    Data.db.purges.third = nil
+    SlashCmdList.MARKEDFORDEATH("purge decline")
+    check("multi: out of the short one", P.Mine(), nil)
+    check("multi: the long one is mine to join now", P:OptIn(P.Get("long")) ~= nil and P.Mine().id, "long")
+    P:OnMessage("MFD", "P1;a=in;id=short;kb=0", "GUILD", "Pal A-TestRealm")
+    P:OnMessage("MFD", "P1;a=in;id=long;kb=0", "GUILD", "Pal A-TestRealm")
+    check("multi: in one means out of the other", (P.Get("short").board["pal a"] == nil) and (P.Get("long").board["pal a"] ~= nil), true)
+    -- an ask: each one on gets its answer
+    pump()
+    sent = {}
+    P:OnMessage("MFD", "P1;a=ask", "GUILD", "Late Comer-TestRealm")
+    now = now + 10
+    P:Pump()
+    pump()
+    local answered = {}
+    for _, m in ipairs(sent) do local i = m.text:match("^P1;a=start;id=([^;]+)") if i then answered[#answered + 1] = i end end
+    table.sort(answered)
+    check("multi: an ask is answered for each", table.concat(answered, ","), "long,short")
+    -- the view: one button each, and New Purge
+    SlashCmdList.MARKEDFORDEATH("purge")
+    P:Refresh()
+    local chips = pane.chips
+    check("multi: a button for each, mine first", chips[1]:IsShown() and chips[2]:IsShown() and not chips[3]:IsShown() and chips[1].p.id .. "/" .. chips[2].p.id, "long/short")
+    check("multi: and New Purge", pane.new:IsShown(), true)
+    check("multi: the view shows mine", pane.p.id, "long")
+    chips[2].scripts.OnClick()
+    check("multi: a click shows the other", pane.p.id, "short")
+    check("multi: in the other one: no Show sign-up", pane.run.main:IsShown(), false)
+    check("multi: and it says why", pane.run.line.text:find("You're in Guild Boss's Purge.", 1, true) ~= nil, true)
+    pane.new.scripts.OnClick()
+    check("multi: New Purge: the form, and why not now", pane.form:IsShown() and pane.form.who.text:find("Leave it first", 1, true) ~= nil, true)
+    printed = {}
+    SlashCmdList.MARKEDFORDEATH("purge status")
+    check("multi: status lists both", said("Guild Boss's Purge for your guild") and said("Quick Draw's Purge for your guild"), true)
+    popup:Hide()
+
+    Data.db.purges, Data.db.board = {}, {}
+    set.meter = false
+    me.guild = nil
+    IsInGuild = nil
 end)()
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
