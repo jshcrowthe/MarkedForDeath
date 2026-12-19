@@ -14,6 +14,8 @@ local function widget()
         if was and self.scripts.OnHide then self.scripts.OnHide(self) end
     end
     function w:SetAlpha(a) self.alpha = a end
+    function w:SetHeight(h) self.height = h end
+    function w:GetHeight() return self.height or 0 end
     function w:IsShown() return self.shown end
     function w:CreateTexture() return widget() end
     function w:CreateFontString() return widget() end
@@ -1655,6 +1657,27 @@ do
     check("a click on it turns Kill on Sight on", set.kos and sw.label.text:find("ON", 1, true) ~= nil, true)
     SlashCmdList.MARKEDFORDEATH("kos")
     check("/mfd kos moves the switch back", not set.kos and sw.label.text:find("off", 1, true) ~= nil, true)
+    -- the leaderboard line under it: where I stand; a click opens the bars
+    local lb, was, scWas = frames.MarkedForDeathCompactMeter, set.meter, set.meterScope
+    local cf = frames.MarkedForDeathCompact
+    set.meter = false
+    ns.Compact:Refresh()
+    check("the leaderboard line is there by default", cf.meter:IsShown() and lb.label.text:find("Leaderboard", 1, true) ~= nil, true)
+    check("with no bars", cf.meter.bars[1]:IsShown(), false)
+    check("and a plus to open them", lb.v:IsShown(), true)
+    local closedH = cf:GetHeight()
+    lb.scripts.OnClick(lb, "LeftButton")
+    check("a click opens the bars", set.meter == true and cf.meter.bars[1]:IsShown(), true)
+    check("the plus turns into a minus", lb.v:IsShown(), false)
+    check("the tracker grows to hold them", cf:GetHeight() > closedH, true)
+    lb.scripts.OnClick(lb, "LeftButton")
+    check("another closes them", set.meter == false and not cf.meter.bars[1]:IsShown() and cf:GetHeight() == closedH, true)
+    set.meterScope = "w"
+    lb.scripts.OnClick(lb, "RightButton")
+    check("a right-click shows the next view", set.meterScope == "b" and lb.label.text:find("BG killing blows", 1, true) ~= nil, true)
+    SlashCmdList.MARKEDFORDEATH("meter")
+    check("/mfd meter opens the bars too", set.meter == true and cf.meter.bars[1]:IsShown(), true)
+    set.meter, set.meterScope = was, scWas
     ns.Compact:Show(false)
     Track:Tick()
     check("off: the macros are as before", (btn.attrs.macrotext or ""):find("targetenemyplayer", 1, true), nil)
@@ -2288,6 +2311,7 @@ end)()
     end
     local m = C.Meter(time())
     check("meter: world kills by default", m.title:find("World kills", 1, true) ~= nil, true)
+    check("meter: the line says where I stand", m.title:match("#(%d+)|r of (%d+)") ~= nil and m.mine.rank > 5 and m.title:find(("#%d|r of %d"):format(m.mine.rank, m.total), 1, true) ~= nil, true)
     check("meter: five bars", #m.rows, 5)
     check("meter: the best first, a full bar", m.rows[1].name .. " " .. m.rows[1].frac, "Top Dog 1")
     check("meter: a shorter bar for fewer kills", m.rows[2].frac < 1 and m.rows[2].frac > 0.7, true)
