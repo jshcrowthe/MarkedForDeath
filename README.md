@@ -60,13 +60,17 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Final standings](docs/images/purge-results.svg)
 
-**Race Hunt**: a Purge against one race. Each race has its own hunt, such as Gnomageddon. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25.
+**Race Hunt**: a Purge against one race. Each race has its own hunt, such as Gnomageddon. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
 
 ![Propose a Race Hunt](docs/images/hunt.svg)
 
 ![Race Hunt sign-up check](docs/images/hunt-check.svg)
 
-![Gnomageddon in progress](docs/images/hunt-running.svg)
+![The Green Mile in progress](docs/images/hunt-running.svg)
+
+**Race Hunt target button**: during a hunt, each click targets the next player of that race, and no one else.
+
+![Race Hunt target button](docs/images/hunt-target.svg)
 
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
@@ -262,9 +266,9 @@ Drawn from demo data (the players and numbers are made up).
   - **Taking over.** If the leader leaves, goes AFK or disconnects, any participant can take over. If
     two players take over at the same time, the first name alphabetically wins.
   - Only world PvP killing blows count. Assists and BGs don't.
-  - **Purge invites** (Settings > Alert): **Always**, **World only** (no popups in dungeons, raids,
-    BGs or arenas; it shows after you leave) or **Never** (join from the Purge tab). Without a
-    popup you get one line in chat instead.
+  - **Event invites** (Settings > Alert, for Purges and race hunts alike): **Always**, **World only**
+    (no popups in dungeons, raids, BGs or arenas; it shows after you leave) or **Never** (join from
+    the Events tab). Without a popup you get one line in chat instead.
   - The Purge tab and the leaderboard meter show the standings while it runs and for an hour after
     (the meter shows the one you're in). Players who log in or join the group during a Purge are
     told about it.
@@ -279,16 +283,25 @@ Drawn from demo data (the players and numbers are made up).
 - **Race Hunt** (Events > Race Hunt, or `/mfd hunt`): a Purge where only killing blows on one race
   count. It works like the Purge (sign-up check, countdown, results, taking over, one event at a
   time), with two more choices:
-  - **Race.** The other faction's races, plus any other race you have met in world PvP. Each has its
+  - **Race.** The other faction's races, plus any other race you have met among enemies in world PvP
+    (never your own faction's). Each has its
     own hunt: Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
     (dwarves), Space Goat Season (draenei), Dog Days (worgen), Skyfall (High Order Skyborne), The
     Green Mile (orcs), Rest in Pieces (undead), Running of the Bulls (tauren), Troll Toll, Blood Bath
     (blood elves), Hostile Takeover (goblins) and Bamboozled (pandaren).
-  - **Win.** **Most in the time**, like a Purge, or **First to** 5, 10, 15 or 25 killing blows: the
-    hunt ends as soon as someone gets there, or when the time limit runs out (then the most wins).
+  - **Win.** **Most in the time**, like a Purge (then pick its duration), or **First to** 5, 10, 15 or
+    25 killing blows (then pick how many): the hunt ends as soon as someone gets there. If nobody
+    has after 3 hours, it ends there and the most wins. (`/mfd hunt propose` takes another limit in
+    minutes.)
+  - **Target button.** While you're in a hunt that has started, a button comes up with the race on it
+    (shift-drag to move it). Each click targets the next player of that race in sight, and only
+    that race. With none in sight, it scans further out for the players of that race you have met,
+    the way the marked-player button does. Bind a key under Key Bindings > AddOns > Marked for
+    Death ("Race hunt: target that race"), or put `/mfd hunt macro` on an action bar.
   - Chat commands: `/mfd hunt propose <race> [first <n>] [party | raid | guild] [minutes]`, for
     example `/mfd hunt propose gnome first 10 guild 60`, and the same `signup`, `leave` and so on as
-    the Purge. `/mfd test hunt` tries one alone.
+    the Purge (each acts on hunts only, as `/mfd purge` acts on Purges only). `/mfd hunt macro` makes
+    the target macro. `/mfd test hunt` tries one alone.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up, so what happened before the addon
