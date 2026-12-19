@@ -47,7 +47,7 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Propose a Purge](docs/images/purge.svg)
 
-![Sign-up check](docs/images/purge-check.svg) ![Leader's sign-up check](docs/images/purge-check-driver.svg)
+![Sign-up check](docs/images/purge-check.svg) ![Signed up: Withdraw](docs/images/purge-check-signed.svg) ![Leader's sign-up check](docs/images/purge-check-driver.svg)
 
 ![Invitation to a Purge in progress](docs/images/purge-invite.svg)
 
@@ -231,7 +231,9 @@ Drawn from demo data (the players and numbers are made up).
      members don't have to be guildies.
   2. **Sign up.** Everyone with the addon gets a sign-up check, like a ready check, with a check mark
      or an X for each answer. Click **Sign up** or **Decline**. Declining closes the check; you can
-     still sign up from the Purge tab until the countdown starts. The Purge tab also lists who is in
+     still sign up from the Purge tab until the countdown starts. Once signed up, **Withdraw** (on the
+     check or the Purge tab, or `/mfd purge withdraw`) takes you back out, and you can sign up again
+     until it starts. After the start, **Leave** does the same. The Purge tab also lists who is in
      and out. If you close the check (or press Escape), `/mfd purge` or the Purge tab brings it back.
   3. **Start.** The leader's **Start** lights up once two players have signed up, and they have 1
      minute to press it. If nobody else signs up in that minute, the Purge is cancelled. After a

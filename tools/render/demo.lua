@@ -327,6 +327,11 @@ if ns.Purge and ns.Purge.ShowCheck then
     only(p)
     ns.Purge.ShowCheck(p, NOW)
     if MarkedForDeathPurgeCheck then save("purge-check", MarkedForDeathPurgeCheck, 28) end
+    -- signed up: Withdraw instead of Decline
+    p = demoPurge(true, true)
+    only(p)
+    ns.Purge.ShowCheck(p, NOW)
+    if MarkedForDeathPurgeCheck then save("purge-check-signed", MarkedForDeathPurgeCheck, 28) end
     p = demoPurge(true, true)
     p.by = ns.Social.MyName()
     p.board[p.by:lower()] = { name = p.by, kb = 0, t = NOW }
