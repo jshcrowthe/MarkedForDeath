@@ -27,16 +27,15 @@ local COLS = {
     { key = "kb", title = "Killing blows", x = 414, w = 86, sort = "kb", tip = "Kills where the last hit was theirs, since the addon was installed (the game's own count for the world includes mobs)." },
     { key = "bs", title = "Best streak", x = 504, w = 76, sort = "bs", tip = "Most kills in a row without dying." },
     { key = "o", title = "Outnumbered", x = 584, w = 88, sort = "o", tip = "Fights won against more enemy players than they had on their side." },
-    { key = "u", title = "Players killed", x = 676, w = 84, sort = "u", tip = "Different players killed." },
-    { key = "dk", title = "Crimes", x = 764, w = 70, sort = "dk", tip = "Crimes are dishonorable kills: of players so far below their level that the kill gave no honor. Counted since the addon was installed, and only when the killing blow was theirs." },
+    { key = "dk", title = "Crimes", x = 676, w = 70, sort = "dk", tip = "Crimes are dishonorable kills: of players so far below their level that the kill gave no honor. Counted since the addon was installed, and only when the killing blow was theirs." },
 }
 local ROWS, ROW_H, TOP = 13, 22, 62
 local POST_ROWS = 5 -- players in a post to chat
 local POST_GAP = 0.4 -- seconds between the lines of a post, so they arrive in order
 local CLICK_ONLY = { SAY = true, YELL = true, CHANNEL = true }
 local posting = false
-local EXTRA = { dk = "%d crimes", bs = "best streak %d", o = "%d won outnumbered", u = "%d players killed", kb = "%d killing blows" }
-local SORT_NAMES = { k = "kills", d = "deaths", kd = "kills per death", kb = "killing blows", bs = "best streak", o = "fights won outnumbered", u = "players killed", dk = "crimes", name = "name", level = "level" }
+local EXTRA = { dk = "%d crimes", bs = "best streak %d", o = "%d won outnumbered", kb = "%d killing blows" }
+local SORT_NAMES = { k = "kills", d = "deaths", kd = "kills per death", kb = "killing blows", bs = "best streak", o = "fights won outnumbered", dk = "crimes", name = "name", level = "level" }
 -- where a post may go: the kind of chat the chat box is set to
 local CHATS = { SAY = "say", YELL = "yell", PARTY = "party", RAID = "raid", GUILD = "guild chat", OFFICER = "officer chat", INSTANCE_CHAT = "instance chat", WHISPER = "a whisper", CHANNEL = "a channel" }
 
@@ -186,7 +185,7 @@ function Board.Cells(p, rank, sc)
     local s = p[sc]
     return {
         rank = tostring(rank), name = p.name, level = p.level and tostring(p.level) or "?",
-        k = tostring(s.k), d = tostring(s.d), kb = tostring(s.kb), bs = tostring(s.bs), o = tostring(s.o), u = tostring(s.u),
+        k = tostring(s.k), d = tostring(s.d), kb = tostring(s.kb), bs = tostring(s.bs), o = tostring(s.o),
         dk = tostring(s.dk or 0),
         kd = s.d > 0 and ("%.2f"):format((s.rk or s.k) / s.d) or ((s.rk or s.k) > 0 and "flawless" or "-"),
     }
