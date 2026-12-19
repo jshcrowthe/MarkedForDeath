@@ -179,8 +179,7 @@ Drawn from demo data (the players and numbers are made up).
 - **Leaderboard** tab (`/mfd board`): you against the friends and guild members who also run the addon.
   World PvP and battlegrounds are separate boards (buttons switch), so a battleground grinder
   does not bury the world PvP ranking; a third, Total, adds the two together. Each shows kills, deaths, kills per death, killing blows, best
-  streak (kills in a row without dying), fights won outnumbered, different players killed and
-  crimes; click a
+  streak (kills in a row without dying), fights won outnumbered and crimes; click a
   column to rank by it. Buttons narrow it to friends or to the guild; a search keeps everyone's rank as it is on the whole board.
   **Post to chat** sends the top five of the board as it is ranked now, each with their crimes (so
   nobody shows off kills of players far below them), to wherever your chat box is set
