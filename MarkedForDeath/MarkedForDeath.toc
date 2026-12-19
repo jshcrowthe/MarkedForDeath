@@ -27,6 +27,7 @@ Watch.lua
 Guilds.lua
 Events.lua
 Purge.lua
+HuntTarget.lua
 Settings.lua
 Compact.lua
 Core.lua

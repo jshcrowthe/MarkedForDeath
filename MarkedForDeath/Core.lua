@@ -5,6 +5,7 @@ local U, Data, Track, Alert, UI, Verify = ns.U, ns.Data, ns.Track, ns.Alert, ns.
 
 _G.BINDING_HEADER_MARKEDFORDEATH = "Marked for Death"
 _G["BINDING_NAME_CLICK MarkedForDeathTargetButton:LeftButton"] = "Target marked player / scan for one"
+_G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"] = "Race hunt: target that race"
 _G.BINDING_NAME_MARKEDFORDEATH_KOS = "Kill on Sight on / off"
 
 local frame = CreateFrame("Frame")
@@ -24,6 +25,7 @@ end
 
 function handlers.PLAYER_LOGIN()
     Alert:Init()
+    ns.HuntTarget:Init()
     ns.Compact:Init()
     Data:Backfill(U.Num(U.Call(_G.UnitLevel, "player")))
     frame:RegisterEvent("PLAYER_LOGOUT")
@@ -108,8 +110,12 @@ function handlers.PLAYER_DEAD() Track:OnPlayerDead() end
 function handlers.PLAYER_REGEN_DISABLED()
     Track:CombatStart()
     Alert:OnCombatStart()
+    ns.HuntTarget:OnCombatStart()
 end
-function handlers.PLAYER_REGEN_ENABLED() Alert:Refresh() end
+function handlers.PLAYER_REGEN_ENABLED()
+    Alert:Refresh()
+    ns.HuntTarget:Refresh()
+end
 
 frame:SetScript("OnEvent", function(_, event, ...)
     local h = handlers[event]

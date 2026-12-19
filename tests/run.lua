@@ -2941,7 +2941,7 @@ end)()
     check("view: Join joins", P.Current().me and pane.run.main.label.text, "Leave")
     printed = {}
     SlashCmdList.MARKEDFORDEATH("purge status")
-    check("status: where it stands", said("Guild Boss's Purge for your guild - ") and said("You're signed up."), true)
+    check("status: where it stands", said("Guild Boss's Purge for your guild (") and said(") - ") and said("You're signed up."), true)
     check("status: without the command list", said("/mfd purge propose"), false)
     h[#h + 1] = { t = time(), k = "k", n = "Kept", w = "w", v = "blow" }
     check("leave: one killing blow", P.Count(), 1)

@@ -20,24 +20,24 @@ local SECTIONS = {
         { "chat", "Chat line", "Says in chat who is nearby and what they did to you." },
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
         { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
-        { "purgeInvites", "Purge invites", choices = {
-            { "on", "Always", "Show Purge invites from your party, raid or guild." },
+        { "purgeInvites", "Event invites", choices = {
+            { "on", "Always", "Show Purge and race hunt invites from your party, raid or guild." },
             { "world", "World only", "No popups in dungeons, raids, BGs or arenas. Shows after you leave." },
-            { "off", "Never", "No popups. You can still join from the Purge tab." },
+            { "off", "Never", "No popups. You can still join from the Events tab." },
         } },
     } },
     { "Kills", {
         { "brag", "Kill announcements", "The banner for a world PvP kill and the small one for a battleground streak." },
-        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and guild Purge wrap-ups." },
+        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and guild event wrap-ups (Purges, race hunts)." },
         { "partyPosts", "Post to group chat", choices = {
-            { "auto", "Auto", "Your kills, if another group member runs the addon, and Purge wrap-ups." },
-            { "on", "Always", "Each of your kills in any party or raid, and Purge wrap-ups." },
-            { "off", "Never", "Nothing in party or raid chat, not even Purge wrap-ups." },
+            { "auto", "Auto", "Your kills, if another group member runs the addon, and event wrap-ups." },
+            { "on", "Always", "Each of your kills in any party or raid, and event wrap-ups." },
+            { "off", "Never", "Nothing in party or raid chat, not even event wrap-ups." },
         } },
     } },
     { "Tracker", {
         { "compact", "Compact tracker", "The small on-screen tracker: kills and deaths this session and today." },
-        { "meter", "Leaderboard bars", "Open the tracker's leaderboard line into bars, like a damage meter. Purge standings too." },
+        { "meter", "Leaderboard bars", "Open the tracker's leaderboard line into bars, like a damage meter. Event standings too." },
     } },
 }
 local ROW_H = 20

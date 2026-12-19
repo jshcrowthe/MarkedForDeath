@@ -128,6 +128,7 @@ function Track:Scan(unit, now)
 
     local e = Data:Get(key)
     local alive = not U.True(U.Call(_G.UnitIsDeadOrGhost, unit))
+    rec.dead = not alive or nil -- (the race hunt's button passes over a corpse)
     if e then
         local unverified = not e.verified
         Data:Seen(key, rec, Track.Zone())
@@ -231,6 +232,7 @@ function Track:Tick()
         end
     end
     ns.Alert:Refresh()
+    if ns.HuntTarget then ns.HuntTarget:Refresh() end
 end
 
 -- /mfd scan: what the addon can see right now, to check that scanning works.

@@ -79,10 +79,9 @@
 <text x="12.0" y="201.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Race</text>
 <text x="12.0" y="235.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Win</text>
 <text x="12.0" y="269.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Killing blows</text>
-<text x="12.0" y="303.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Time limit</text>
-<text x="152.0" y="335.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Everyone in your guild with the addon gets a sign-up check. The Green Mile ends when someone gets there, or after 1 hour.</text>
-<text x="12.0" y="455.8" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Once 2 or more players sign up, click Start to begin the 10-second countdown.</text>
-<text x="12.0" y="468.3" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">You have 1 minute to start. If you go AFK, another player can take over. Only world PvP killing blows count.</text>
+<text x="152.0" y="301.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Everyone in your guild with the addon gets a sign-up check. The Green Mile ends when someone gets there, or after 3 hours.</text>
+<text x="12.0" y="421.8" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Once 2 or more players sign up, click Start to begin the 10-second countdown.</text>
+<text x="12.0" y="434.3" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">You have 1 minute to start. If you go AFK, another player can take over. Only world PvP killing blows count.</text>
 <rect x="152.0" y="150.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="152.0" y="150.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="152.0" y="173.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -140,43 +139,12 @@
 <rect x="350.0" y="252.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="409.0" y="252.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="374.2" y="267.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">25</text>
-<rect x="152.0" y="286.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="152.0" y="286.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="309.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="247.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="184.2" y="301.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">15 min</text>
-<rect x="254.0" y="286.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="254.0" y="286.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="254.0" y="309.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="254.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="349.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="286.2" y="301.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">30 min</text>
-<rect x="356.0" y="286.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="356.0" y="286.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="309.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="451.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="308.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="390.0" y="301.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1 hour</text>
-<rect x="458.0" y="286.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="458.0" y="286.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="458.0" y="309.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="458.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="553.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="489.3" y="301.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2 hours</text>
-<rect x="560.0" y="286.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="560.0" y="286.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="560.0" y="309.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="560.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="655.0" y="286.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="591.3" y="301.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">3 hours</text>
-<rect x="152.0" y="352.0" width="180.0" height="30.0" fill="rgb(204,31,31)" fill-opacity="0.850"/>
-<rect x="152.0" y="352.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="381.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="352.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="331.0" y="352.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="223.6" y="370.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
+<rect x="152.0" y="318.0" width="180.0" height="30.0" fill="rgb(204,31,31)" fill-opacity="0.850"/>
+<rect x="152.0" y="318.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="347.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="318.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="331.0" y="318.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="223.6" y="336.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
 <rect x="152.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="152.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="152.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>

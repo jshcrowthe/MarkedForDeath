@@ -1,4 +1,5 @@
 <Bindings>
 	<Binding name="CLICK MarkedForDeathTargetButton:LeftButton" header="MARKEDFORDEATH" category="ADDONS" />
+	<Binding name="CLICK MarkedForDeathHuntButton:LeftButton" category="ADDONS" />
 	<Binding name="MARKEDFORDEATH_KOS" category="ADDONS">MarkedForDeath_ToggleKoS()</Binding>
 </Bindings>

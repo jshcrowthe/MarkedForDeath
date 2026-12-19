@@ -135,8 +135,8 @@
 <rect x="22.0" y="253.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="37.0" y="253.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="25.0" y="256.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="48.0" y="285.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Purge invites</text>
-<text x="460.0" y="284.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Show Purge invites from your party, raid or guild.</text>
+<text x="48.0" y="285.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Event invites</text>
+<text x="460.0" y="284.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Show Purge and race hunt invites from your party, raid or guild.</text>
 <rect x="232.0" y="271.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="232.0" y="271.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="232.0" y="290.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -165,7 +165,7 @@
 <rect x="37.0" y="320.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="25.0" y="323.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="48.0" y="352.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Post to guild chat</text>
-<text x="232.0" y="351.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Penta kills or more, once the chain ends, and guild Purge wrap-ups.</text>
+<text x="232.0" y="351.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Penta kills or more, once the chain ends, and guild event wrap-ups (Purges, race hunts).</text>
 <rect x="22.0" y="340.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="22.0" y="340.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="22.0" y="355.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
@@ -173,7 +173,7 @@
 <rect x="37.0" y="340.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="25.0" y="343.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="48.0" y="372.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Post to group chat</text>
-<text x="460.0" y="371.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Your kills, if another group member runs the addon, and Purge wrap-ups.</text>
+<text x="460.0" y="371.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Your kills, if another group member runs the addon, and event wrap-ups.</text>
 <rect x="232.0" y="358.0" width="70.0" height="20.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="232.0" y="358.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="232.0" y="377.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -201,7 +201,7 @@
 <rect x="22.0" y="407.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="37.0" y="407.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <text x="48.0" y="439.3" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Leaderboard bars</text>
-<text x="232.0" y="438.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Open the tracker's leaderboard line into bars, like a damage meter. Purge standings too.</text>
+<text x="232.0" y="438.6" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Open the tracker's leaderboard line into bars, like a damage meter. Event standings too.</text>
 <rect x="22.0" y="427.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="22.0" y="427.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="22.0" y="442.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
