@@ -66,7 +66,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -3134,6 +3134,105 @@ end)()
         local mine = P.Mine()
         check("hunt: proposed from the form", mine and mine.race .. " " .. mine.goal, "Gnome 10")
         check("hunt: the view shows it", pane.run.title.text:find("Gnomageddon", 1, true) ~= nil and pane.new.label.text, "New Hunt")
+        SlashCmdList.MARKEDFORDEATH("hunt cancel")
+        P.SetKind("purge")
+        P.PickWin("most")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        if P.ResultsFrame() then P.ResultsFrame():Hide() end
+        me.faction = factionWas
+    end
+
+    -- the Purge and race hunts read alike, each in its own words; and the race
+    -- hunt's target button
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local factionWas = me.faction
+        me.faction = "Horde"
+        -- never my own side's races, even one met without a faction on record
+        Data.db.players["orc met"] = { name = "Orc Met", race = "Orc", raceFile = "Orc", kills = 1, deaths = 0, log = {} }
+        Data.db.players["horde sky"] = { name = "Horde Sky", race = "High Order Skyborne", faction = "Horde", kills = 1, deaths = 0, log = {} }
+        local names = {}
+        for _, r in ipairs(P.Races()) do names[#names + 1] = r[2] end
+        check("kinds: only the other side's races", table.concat(names, ","), "Human,Dwarf,Night Elf,Gnome")
+        Data.db.players["orc met"], Data.db.players["horde sky"] = nil, nil
+        me.faction = nil
+        check("kinds: no faction known, no races to hunt", #P.Races(), 0)
+        me.faction = "Horde"
+        -- each kind in its own words
+        check("kinds: no hunt on", (function() printed = {}; SlashCmdList.MARKEDFORDEATH("hunt leave"); return said("No race hunt is on.") end)(), true)
+        check("kinds: no Purge on", (function() printed = {}; SlashCmdList.MARKEDFORDEATH("purge leave"); return said("No Purge is on.") end)(), true)
+        check("kinds: the terms", P.Terms({ len = 60, goal = 10 }) .. " / " .. P.Terms({ len = 90 }), "1 hour, first to 10 / 90 min")
+        -- a command for one kind leaves the other kind's alone
+        SlashCmdList.MARKEDFORDEATH("purge propose guild 30")
+        local pp = P.Mine()
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("hunt cancel")
+        check("kinds: /mfd hunt cancel does not touch my Purge", P.Phase(pp) == "proposed" and said("No race hunt is on."), true)
+        check("kinds: a hunt while in a Purge", P.Why("guild", "hunt"), "You're in your Purge. Leave it first.")
+        SlashCmdList.MARKEDFORDEATH("purge cancel")
+        Data.db.purges = {}
+        -- someone's hunt I'm told of in chat points to /mfd hunt
+        printed = {}
+        P:OnMessage("MFD", "P1;a=start;id=k1;by=Hunt Boss;sc=guild;len=60;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=10", "GUILD", "Hunt Boss-TestRealm")
+        P:Pump()
+        check("kinds: the proposal says its terms", said("Hunt Boss has proposed Gnomageddon for your guild (1 hour, first to 10)."), true)
+        chk.close.scripts.OnClick()
+        check("kinds: closing the check points to its own command", said("Type /mfd hunt to reopen it."), true)
+        -- the goal reached, heard only from the leader: the same line as when the count comes
+        chk.yes.scripts.OnClick()
+        local k1 = P.Get("k1")
+        P:OnMessage("MFD", "P1;a=in;id=k1;kb=0", "GUILD", "Hunt Boss-TestRealm")
+        P:OnMessage("MFD", "P1;a=start;id=k1;by=Hunt Boss;sc=guild;len=60;at=" .. k1.at .. ";race=Gnome;rf=Gnome;goal=10;s=" .. (time() + 10) .. ";e=" .. (time() + 10 + 3600), "GUILD", "Hunt Boss-TestRealm")
+        now = now + 11
+        P:Pump()
+
+        -- the target button: up while I'm in a running hunt, gnomes only
+        local HT = ns.HuntTarget
+        HT:Init()
+        local hb = HT.Button()
+        check("target: up during the hunt", hb.shown and hb.alpha, 1)
+        Track.recent["gnome near"] = { name = "Gnome Near", race = "Gnome", raceFile = "Gnome", class = "ROGUE", t = GetTime() }
+        Track.recent["gnome far"] = { name = "Gnome Far", race = "Gnome", raceFile = "Gnome", t = GetTime() - 100 }
+        Track.recent["gnome corpse"] = { name = "Gnome Corpse", race = "Gnome", raceFile = "Gnome", t = GetTime(), dead = true }
+        Track.recent["human near"] = { name = "Human Near", race = "Human", raceFile = "Human", t = GetTime() }
+        Data.db.players["gnome known"] = { name = "Gnome Known", race = "Gnome", raceFile = "Gnome", kills = 2, deaths = 0, lastKill = time() - 999, log = {} }
+        HT:Refresh()
+        local all = table.concat(hb.steps or {}, "\n")
+        check("target: press 1 goes to the gnome in sight", hb.attrs["macro-1"]:match("\n/targetexact ([^\n]+)"), "Gnome Near")
+        check("target: the others of that race follow", all:find("Gnome Far", 1, true) ~= nil and all:find("Gnome Known", 1, true) ~= nil, true)
+        check("target: never another race", all:find("Human Near", 1, true), nil)
+        check("target: never just the nearest enemy", all:find("/targetenemyplayer", 1, true), nil)
+        check("target: a corpse is not in sight", hb.text.text, "|cffff4040GNOME|r  Gnome Near")
+        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Race hunt: target that race")
+        Track.recent["gnome near"].t = GetTime() - 60
+        HT:Refresh()
+        check("target: none in sight: it scans", hb.text.text, "|cffff4040GNOME|r  No gnomes in sight: click to scan")
+        -- the leader says someone got there
+        printed = {}
+        P:OnMessage("MFD", "P1;a=stop;id=k1;r=goal", "GUILD", "Hunt Boss-TestRealm")
+        check("kinds: the goal reached, said one way", said("Someone got 10 killing blows on gnomes first. Gnomageddon is over."), true)
+        HT:Refresh()
+        check("target: gone once it is over", hb.shown, false)
+        for _, k in ipairs({ "gnome near", "gnome far", "gnome corpse", "human near" }) do Track.recent[k] = nil end
+        Data.db.players["gnome known"] = nil
+
+        -- the form: only the row for how it is won
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("hunt")
+        P:Refresh()
+        local f = pane.form
+        f.wins.most.scripts.OnClick()
+        check("form: most in the time: its duration, no count", f.lengths[60]:IsShown() and not f.goals[10]:IsShown(), true)
+        f.wins.goal.scripts.OnClick()
+        check("form: first to: its count, no duration", f.goals[10]:IsShown() and not f.lengths[60]:IsShown() and not f.labels.length:IsShown(), true)
+        check("form: first to says when it ends", f.who.text:find("ends when someone gets there, or after 3 hours", 1, true) ~= nil, true)
+        f.start.scripts.OnClick()
+        check("form: first to runs at most 3 hours", P.Mine() and P.Mine().len, 180)
         SlashCmdList.MARKEDFORDEATH("hunt cancel")
         P.SetKind("purge")
         P.PickWin("most")
