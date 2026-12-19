@@ -149,37 +149,34 @@ end
 -------------------------------------------------------------------------------
 -- Target button
 -------------------------------------------------------------------------------
-local function savePos()
-    local point, _, rel, x, y = btn:GetPoint(1)
-    if U.Str(point) and U.Num(x) and U.Num(y) then
-        Data:Settings().buttonPos = { point, rel, x, y }
-    end
-end
-
-local function buildButton()
-    btn = CreateFrame("Button", "MarkedForDeathTargetButton", UIParent, "SecureActionButtonTemplate")
-    btn:SetSize(250, 36)
-    local pos = Data:Settings().buttonPos
+-- A target button: a secure button that steps through macros, one per press
+-- (in combat too), styled like the alert's: dark, a red edge, an icon and a
+-- line of text. Shift-drag moves it; its place is kept in Settings[posKey].
+-- Shared by the alert's button and the race hunt's (ns.HuntTarget).
+function Alert.TargetButton(name, posKey, y, icon)
+    local b = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
+    b:SetSize(250, 36)
+    local pos = Data:Settings()[posKey]
     if type(pos) == "table" and pos[1] then
-        btn:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
+        b:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
     else
-        btn:SetPoint("TOP", UIParent, "TOP", 0, -250)
+        b:SetPoint("TOP", UIParent, "TOP", 0, y)
     end
-    btn:SetFrameStrata("HIGH")
-    btn:SetClampedToScreen(true)
+    b:SetFrameStrata("HIGH")
+    b:SetClampedToScreen(true)
     -- the game clicks on key down or key up depending on a setting: take both
     -- (targeting twice is harmless)
-    btn:RegisterForClicks("AnyUp", "AnyDown")
-    btn:SetAttribute("type", "macro")
-    btn:SetAttribute("macrotext", "")
-    btn:SetAttribute("steps", 0)
-    btn:SetAttribute("step", 0)
-    btn.covered = {}
+    b:RegisterForClicks("AnyUp", "AnyDown")
+    b:SetAttribute("type", "macro")
+    b:SetAttribute("macrotext", "")
+    b:SetAttribute("steps", 0)
+    b:SetAttribute("step", 0)
+    b.covered = {}
     -- Runs before every click, in combat too: picks the next macro. A press is a
     -- down click and an up click (the game acts on one of them, by a setting):
     -- step on the down click and let its up click reuse the same macro.
     local header = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
-    local ok = pcall(SecureHandlerWrapScript, btn, "OnClick", header, [[
+    local ok = pcall(SecureHandlerWrapScript, b, "OnClick", header, [[
         local n = self:GetAttribute("steps") or 0
         if n < 1 then return end
         if down then
@@ -194,45 +191,87 @@ local function buildButton()
     ]])
     if not ok then ns.Debug("no secure click wrapper: the button will not cycle") end
 
-    local bg = btn:CreateTexture(nil, "BACKGROUND")
+    local bg = b:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(0.10, 0.03, 0.03, 0.92)
-    local left = btn:CreateTexture(nil, "BORDER")
+    local left = b:CreateTexture(nil, "BORDER")
     left:SetPoint("TOPLEFT")
     left:SetPoint("BOTTOMLEFT")
     left:SetWidth(3)
     left:SetColorTexture(0.80, 0.12, 0.12, 1)
-    local hl = btn:CreateTexture(nil, "HIGHLIGHT")
+    local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
     hl:SetColorTexture(1, 0.3, 0.3, 0.25)
 
-    local icon = btn:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(26, 26)
-    icon:SetPoint("LEFT", 9, 0)
-    icon:SetTexture(SKULL)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetSize(26, 26)
+    b.icon:SetPoint("LEFT", 9, 0)
+    b.icon:SetTexture(icon or SKULL)
 
-    btn.text = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    btn.text:SetPoint("LEFT", icon, "RIGHT", 6, 0)
-    btn.text:SetPoint("RIGHT", -6, 0)
-    btn.text:SetJustifyH("LEFT")
-    btn.text:SetWordWrap(false)
+    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    b.text:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
+    b.text:SetPoint("RIGHT", -6, 0)
+    b.text:SetJustifyH("LEFT")
+    b.text:SetWordWrap(false)
 
-    btn:SetMovable(true)
-    btn:RegisterForDrag("LeftButton")
+    b:SetMovable(true)
+    b:RegisterForDrag("LeftButton")
     -- Moving a secure button is not allowed in combat, and OnDragStop runs after
     -- any drag, also one that never started moving it: only stop what was started.
-    btn:SetScript("OnDragStart", function(self)
+    b:SetScript("OnDragStart", function(self)
         if IsShiftKeyDown() and not inCombat() then
             self.moving = true
             self:StartMoving()
         end
     end)
-    btn:SetScript("OnDragStop", function(self)
-        if not self.moving or inCombat() then return end
-        self.moving = false
-        self:StopMovingOrSizing()
-        savePos()
-    end)
+    b:SetScript("OnDragStop", function(self) Alert.LetGo(self) end)
+    b.posKey = posKey
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    b:Hide()
+    return b
+end
+
+-- stop a drag that was started, and keep where it was left (not in combat)
+function Alert.LetGo(b)
+    if not b.moving or inCombat() then return end
+    b.moving = false
+    b:StopMovingOrSizing()
+    local point, _, rel, x, y = b:GetPoint(1)
+    if U.Str(point) and U.Num(x) and U.Num(y) then
+        Data:Settings()[b.posKey] = { point, rel, x, y }
+    end
+end
+
+-- load a target button's macros, one per press (out of combat only); the next
+-- press starts with the first
+function Alert.SetCycle(b, steps)
+    for i, macro in ipairs(steps) do b:SetAttribute("macro-" .. i, macro) end
+    b:SetAttribute("steps", #steps)
+    b:SetAttribute("step", 0)
+    b:SetAttribute("macrotext", steps[1] or "")
+    b.steps = steps
+end
+
+-- an action bar macro that presses a target button (name: the button's frame)
+function Alert.ButtonMacro(macro, name, icon, said)
+    if inCombat() then ns.Print("Not in combat: try again after the fight.") return end
+    -- a down click and an up click, like a key press (the button steps on the first)
+    local body = ("/click %s LeftButton 1\n/click %s LeftButton 0"):format(name, name)
+    local index = U.Num(U.Call(_G.GetMacroIndexByName, macro))
+    if index and index > 0 then
+        U.Call(_G.EditMacro, index, macro, nil, body)
+    else
+        index = U.Num(U.Call(_G.CreateMacro, macro, icon, body, false))
+    end
+    if index and index > 0 then
+        ns.Print("Macro \"" .. macro .. "\" is in your general macros (/macro): drag it to an action bar. " .. said)
+    else
+        ns.Print("Could not make the macro (no free macro slot?). The key binding does the same: Key Bindings > AddOns > Marked for Death.")
+    end
+end
+
+local function buildButton()
+    btn = Alert.TargetButton("MarkedForDeathTargetButton", "buttonPos", -250)
     btn:SetScript("OnEnter", function(self)
         if not self.lit then return end
         U.TipFor(self)
@@ -293,11 +332,8 @@ function Alert:Refresh(combatStart)
                 if not isNear[U.Key(n)] then rest[#rest + 1] = n end
             end
             local steps, kept = U.BuildCycle(nearNames, rest, force, nil, kos)
-            for i, macro in ipairs(steps) do btn:SetAttribute("macro-" .. i, macro) end
-            btn:SetAttribute("steps", #steps)
-            btn:SetAttribute("step", 0) -- the next press starts with the latest arrival
-            btn:SetAttribute("macrotext", steps[1] or "")
-            btn.sig, btn.steps, btn.covered = sig, steps, kept
+            Alert.SetCycle(btn, steps) -- the next press starts with the latest arrival
+            btn.sig, btn.covered = sig, kept
         end
         if top or now < testUntil then btn:Show() else btn:Hide() end
     end
@@ -326,11 +362,7 @@ end
 -- extra press for players who arrive during the fight.
 function Alert:OnCombatStart()
     if not btn then return end
-    if btn.moving then -- a fight began mid drag: let go while that is still allowed
-        btn.moving = false
-        btn:StopMovingOrSizing()
-        savePos()
-    end
+    if btn.moving then Alert.LetGo(btn) end -- a fight began mid drag: let go while that is still allowed
     local marked = Data:Totals()
     if marked > 0 then
         self:Refresh(true)
@@ -685,21 +717,8 @@ end
 -- sight is the long range scan, see U.BuildCycle.
 local MACRO = "MfD Scan"
 function Alert:MakeMacro()
-    if inCombat() then ns.Print("Not in combat: try again after the fight.") return end
-    -- a down click and an up click, like a key press (the button steps on the first)
-    local body = "/click MarkedForDeathTargetButton LeftButton 1\n/click MarkedForDeathTargetButton LeftButton 0"
-    local index = U.Num(U.Call(_G.GetMacroIndexByName, MACRO))
-    if index and index > 0 then
-        U.Call(_G.EditMacro, index, MACRO, nil, body)
-    else
-        index = U.Num(U.Call(_G.CreateMacro, MACRO, "INV_Misc_Bone_HumanSkull_01", body, false))
-    end
-    if index and index > 0 then
-        ns.Print("Macro \"" .. MACRO .. "\" is in your general macros (/macro): drag it to an action bar. Each press targets the next "
-            .. "marked player nearby, or with none in sight scans further out for the players on your list.")
-    else
-        ns.Print("Could not make the macro (no free macro slot?). The key binding does the same: Key Bindings > AddOns > Marked for Death.")
-    end
+    Alert.ButtonMacro(MACRO, "MarkedForDeathTargetButton", "INV_Misc_Bone_HumanSkull_01",
+        "Each press targets the next marked player nearby, or with none in sight scans further out for the players on your list.")
 end
 
 -- /mfd test kill [n]: a kill announcement, as the n-th kill in quick succession
