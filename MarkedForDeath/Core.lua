@@ -43,12 +43,14 @@ function handlers.PLAYER_LOGIN()
     C_Timer.After(8, function()
         ns.Social:Hello()
         ns.Bounty:Hello() -- and what bounties and kill on sight are up
+        ns.Purge:Hello() -- and whether The Purge is on
     end)
     C_Timer.NewTicker(30, function() ns.Social:Tick() end)
     C_Timer.NewTicker(0.25, function() ns.Social:Pump() end)
     C_Timer.NewTicker(0.5, function()
         ns.Announce:Pump()
         ns.Bounty:Pump()
+        ns.Purge:Pump()
     end)
     ns.Announce:RosterChanged() -- after a /reload in a group
     -- the game's statistics are not there yet at login
@@ -83,8 +85,12 @@ function handlers.CHAT_MSG_ADDON(...)
     ns.Social:OnMessage(...)
     ns.Announce:OnMessage(...)
     ns.Bounty:OnMessage(...)
+    ns.Purge:OnMessage(...)
 end
-function handlers.GROUP_ROSTER_UPDATE() ns.Announce:RosterChanged() end
+function handlers.GROUP_ROSTER_UPDATE()
+    ns.Announce:RosterChanged()
+    ns.Purge:RosterChanged()
+end
 handlers.PARTY_MEMBERS_CHANGED = handlers.GROUP_ROSTER_UPDATE -- older clients' names for it
 handlers.RAID_ROSTER_UPDATE = handlers.GROUP_ROSTER_UPDATE
 function handlers.BN_CHAT_MSG_ADDON(...)
@@ -125,6 +131,8 @@ local function help()
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
     print("  /mfd meter - show or hide the leaderboard meter under the tracker")
+    print("  /mfd purge - open the Purge tab, or the sign-up check")
+    print("  /mfd purge help - list the Purge commands")
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
     print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
@@ -206,7 +214,9 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "meter" then
         ns.Compact:SetMeter(not Data:Settings().meter)
         ns.Settings:Refresh()
-        ns.Print("Leaderboard meter " .. (Data:Settings().meter and "on, under the compact tracker. Click its title for world PvP, battlegrounds or both." or "off."))
+        ns.Print("Leaderboard meter " .. (Data:Settings().meter and "on. Click the title to change views." or "off."))
+    elseif cmd == "purge" then
+        ns.Purge:Command(arg)
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         UI:ShowSettings()
     elseif cmd == "board" or cmd == "leaderboard" then

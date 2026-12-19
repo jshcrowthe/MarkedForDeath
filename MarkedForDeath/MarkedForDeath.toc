@@ -25,6 +25,8 @@ Board.lua
 Bounty.lua
 Watch.lua
 Guilds.lua
+Events.lua
+Purge.lua
 Settings.lua
 Compact.lua
 Core.lua

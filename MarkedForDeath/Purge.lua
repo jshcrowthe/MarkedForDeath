@@ -1,0 +1,1970 @@
+-- Marked for Death - Purge.lua
+-- The Purge: an event for a party, a raid or a whole guild, where the most
+-- killing blows on enemy players in world PvP wins. In three steps:
+--   1. Proposed: someone picks who it is for and how long it lasts
+--      (Events > The Purge, or /mfd purge propose).
+--   2. Sign-up: everyone it is for who runs the addon gets a sign-up check, and
+--      signs up or declines. The driver (the proposer, to begin with) sees who
+--      has, and starts it once two have signed up. It closes instead when the
+--      driver cancels it or has not started it within a minute.
+--   3. Started: a countdown, then it runs.
+--      Anyone it is for can still join while it runs; their killing blows
+--      count from then.
+-- Several can be on at once in the same guild or group (a few players who
+-- want a short one, others a long one), but a player is in at most one event
+-- at a time (ns.Events): to join another, leave the one you are in.
+-- When the driver leaves (opts out, leaves, goes AFK, or is not heard from:
+-- they send a word at least every half minute, every 10s during sign-up), anyone in it can take over
+-- and drive: start it, call it off, end it early. A new driver of one not yet
+-- started has a minute from then. Only the killing blows of those in it count. Invitations follow a setting: always, not inside dungeons,
+-- raids, battlegrounds and arenas (shown on leaving, if sign-up is still open),
+-- or never. The leaderboard meter on the compact tracker shows the standings.
+--
+-- Over the wire (addon messages, prefix "MFD"): a guild Purge on the guild
+-- channel, a party or raid one on the group's (party or raid, whichever the
+-- group is now, so a party that becomes a raid keeps its Purge). Each message
+-- names its Purge by id:
+--   P1;a=start;id=..;by=Name;sc=party|raid|guild;len=minutes;at=proposed when[;s=start;e=end][;dr=driver;dt=since]
+--       the Purge as it stands: s and e once started; dr when someone else drives it now
+--   P1;a=in;id=..;kb=N   I am in, with my killing blows so far (and so in no other)
+--   P1;a=no;id=..        I opted out
+--   P1;a=out;id=..       I have left it (after opting in)
+--   P1;a=stop;id=..[;r=time|few]  called off (r: not started in time, too few signed up), or ended
+--                        early (only its driver can)
+--   P1;a=lead;id=..;dt=N I drive it now (the driver had left)
+--   P1;a=drop;id=..      I stop driving it (gone AFK)
+--   P1;a=post;id=..      I posted the wrap-up
+--   P1;a=ask             at login, or on joining a group: which Purges are on?
+-- Answers to an ask wait a few seconds, a different time for everyone, and are
+-- not sent when somebody else has answered meanwhile.
+--   db.purges = { [id] = { id, by, sc, len, at, s, e, dr = driver (when not by), dt = driving since,
+--                gone = true (the driver has left), jt = when I joined,
+--                me = true (in), no = true (opted out),
+--                stop = true (called off or ended early), off = why it never ran, endAt = when it stopped,
+--                done = true (results shown), seen = true (invitation shown or not needed),
+--                asked = true (sign-up check shown), told = true (told in chat instead),
+--                hid = true / pull = true (sign-up check closed / reopened), was = true (took part),
+--                bank = killing blows from before I left,
+--                board = { [key] = { name =, kb =, no = true, t = } } } }
+local _, ns = ...
+local U, Data = ns.U, ns.Data
+
+local Purge = {}
+ns.Purge = Purge
+
+local DEFAULT_MIN, MIN_MIN, MAX_MIN = 60, 5, 720
+local COUNTDOWN = 10         -- seconds from final to the start
+local LAPSE = 60             -- seconds the driver has to start it, else it closes
+local GRACE = 15             -- more for the others, so the driver's word that it closed comes first
+local BEAT = 30              -- seconds between the driver's words while it is on
+local SILENT = 75            -- seconds without a word from the driver: they have left
+local BEAT_SIGNUP = 10       -- the same during sign-up, which lasts only a minute,
+local SILENT_SIGNUP = 25     -- so a leader who drops can be taken over from in time
+local RESEND_EVERY = 60      -- seconds between resending my count when someone asks
+local TIE = 10               -- seconds in which two takeovers are settled by name
+local MIN_PLAYERS = 2
+local MAX_KB = 9999
+local MAX_ON = 8             -- Purges on at once that are kept track of (more are ignored)
+local KEEP_OFF = 120         -- seconds one that never ran is kept (to say why)
+local SEND_EVERY = 5         -- seconds between my count going out
+local RESULTS_WAIT = 10      -- seconds after the end for the last counts to arrive
+local SHOW_AFTER = 3600      -- the meter and the view keep the results this long after the end
+local ANSWER_WAIT = { 1, 8 } -- seconds before answering an ask (a random time between)
+local SCOPES = { party = "your party", raid = "your raid", guild = "your guild" }
+local ASK_EVERY = 30         -- seconds between asks to a group
+local POST_GAP = 5           -- seconds between turns to post the wrap-up, when the one before has not
+local WRAP_SOUND = 50111     -- SOUNDKIT.UI_RAID_BOSS_DEFEATED: the wrap-up fanfare
+local TAG = "[Marked for Death] "
+
+local lastSent, sentAt = nil, 0 -- my count, as last sent
+local resendAt, resentAt = nil, -math.huge -- my count again, for someone who asked
+local askedAt = -math.huge
+local drawnAt = 0 -- when the meter and view were last redrawn for the time left
+local focus -- the id of the one commands act on (when I am in none): the one on screen, or last picked
+-- what each Purge needs only while the game runs: id -> { heard = { key -> GetTime() of their last
+-- word }, from = since when I have listened, resultsAt, postAt, answerAt (to an ask), ledAt (last takeover) }
+local rt = {}
+
+local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
+local function inGuild() return U.True(U.Call(_G.IsInGuild)) or myGuild() ~= nil end
+local function me() return ns.Social.MyName() or "Me" end
+local function inRaid() return U.True(U.Call(_G.IsInRaid)) end
+local function inGroup() return inRaid() or U.True(U.Call(_G.IsInGroup)) end
+local function inBattleground() return ns.Match and ns.Match.InBattleground() end
+local function driver(p) return p and (p.dr or p.by) end
+-- I drive it (and have not stepped down)
+local function mine(p) return p and U.Key(driver(p)) == U.Key(me()) and not p.gone end
+local function since(p) return p.dt or p.at end
+
+-- every Purge I know of: id -> Purge
+local function all()
+    local db = Data.db
+    if not db then return {} end
+    if type(db.purges) ~= "table" then db.purges = {} end
+    db.purge = nil -- (one at a time, before)
+    return db.purges
+end
+local function R(p)
+    local r = rt[p.id]
+    if not r then
+        r = { heard = {}, from = GetTime(), ledAt = -math.huge }
+        rt[p.id] = r
+    end
+    return r
+end
+
+-- the channels a Purge talks on: "guild", or "group" for a party or raid
+local function family(sc) return sc == "guild" and "guild" or "group" end
+local function heardOn(channel)
+    if channel == "GUILD" then return "guild" end
+    if channel == "PARTY" or channel == "RAID" then return "group" end
+    return nil
+end
+-- where to send for this family now, or nil (not in one; in a battleground
+-- the group channels are the match's)
+local function channelFor(fam)
+    if fam == "guild" then return inGuild() and "GUILD" or nil end
+    if inBattleground() then return nil end
+    return inRaid() and "RAID" or (inGroup() and "PARTY") or nil
+end
+
+-- "your party", "your raid", "your guild"
+function Purge.Who(p) return SCOPES[p and p.sc or "guild"] or SCOPES.guild end
+
+-- "proposed" (sign-up), "countdown", "running", "over" (it ran), "off" (it never did), or nil
+local cur
+function Purge.Phase(p, now)
+    p = p or cur()
+    if not p then return nil end
+    now = now or time()
+    if p.off then return "off" end
+    if not p.s then
+        if p.stop or now > since(p) + LAPSE + (mine(p) and 0 or GRACE) then return "off" end
+        return "proposed"
+    end
+    if p.stop and now < p.s then return "off" end
+    if p.stop or now >= p.e then return "over" end
+    if now < p.s then return "countdown" end
+    return "running"
+end
+local phase = Purge.Phase
+
+local function active(p, now)
+    local ph = phase(p, now)
+    return ph == "proposed" or ph == "countdown" or ph == "running"
+end
+local function over(p, now)
+    local ph = phase(p, now)
+    return ph == "over" or ph == "off"
+end
+-- on, or over within the last hour: the view and the meter show it
+local function shown(p, now)
+    local ph = phase(p, now)
+    if not ph or ph == "off" then return false end
+    return ph ~= "over" or (now or time()) < p.e + SHOW_AFTER
+end
+
+-- every Purge I know of, newest first
+function Purge.List()
+    local list = {}
+    for _, p in pairs(all()) do list[#list + 1] = p end
+    table.sort(list, function(a, b)
+        if a.at ~= b.at then return a.at > b.at end
+        return a.id > b.id
+    end)
+    return list
+end
+
+-- the one I'm in, while it is on (at most one)
+function Purge.Mine(now)
+    for _, p in pairs(all()) do
+        if p.me and active(p, now) then return p end
+    end
+    return nil
+end
+
+-- the one commands act on: mine, else the one on screen or last picked (while on), else the newest on
+cur = function(now)
+    local m = Purge.Mine(now)
+    if m then return m end
+    local t = all()
+    local f = focus and t[focus]
+    if f and active(f, now) then return f end
+    local list = Purge.List()
+    for _, p in ipairs(list) do if active(p, now) then return p end end
+    if f then return f end -- (just over, or called off: still the one in question)
+    for _, p in ipairs(list) do if shown(p, now) then return p end end
+    return list[1]
+end
+function Purge.Current() return cur() end
+function Purge.Get(id) return id and all()[id] end
+-- point commands (and the view) at this one
+function Purge.Focus(p) focus = p and p.id or nil end
+
+-- who drives it now (starts it, calls it off, ends it early)
+function Purge.Driver(p) return driver(p or cur()) end
+
+-- the driver has left: stepped down, opted out or left, or not heard from for a while
+function Purge.DriverGone(p)
+    p = p or cur()
+    if not p then return false end
+    if p.gone then return true end
+    local key = U.Key(driver(p))
+    if key == U.Key(me()) then return false end
+    local r = R(p)
+    return GetTime() - (r.heard[key] or r.from) > (p.s and SILENT or SILENT_SIGNUP)
+end
+
+-- running: started, not yet over
+function Purge.Running(now)
+    local p = cur(now)
+    return phase(p, now) == "running" and p or nil
+end
+
+-- the one commands act on, when it is on in any way: proposed, counting down or running
+function Purge.Active(now)
+    local p = cur(now)
+    return p and active(p, now) and p or nil
+end
+
+-- how many are on
+function Purge.OnCount(now)
+    local n = 0
+    for _, p in pairs(all()) do if active(p, now) then n = n + 1 end end
+    return n
+end
+
+-- one I took part in is over, and the final scores are not in yet (or my wrap-up post is still due)
+function Purge.Tallying(now)
+    for _, p in pairs(all()) do
+        if (p.me or p.was) and phase(p, now) == "over" and (not p.done or R(p).postAt ~= nil) then return p end
+    end
+    return nil
+end
+
+-- the one that never ran that I was in or proposed, last: why it did not (for the view)
+function Purge.LastOff(now)
+    for _, p in ipairs(Purge.List()) do
+        if phase(p, now) == "off" and p.off and (p.me or U.Key(p.by) == U.Key(me())) then return p end
+    end
+    return nil
+end
+
+local function span(s)
+    s = math.max(0, s)
+    if s < 60 then return s .. "s" end
+    local m = math.floor(s / 60)
+    if m < 60 then return m .. "m" end
+    if m % 60 == 0 then return math.floor(m / 60) .. "h" end
+    return ("%dh %dm"):format(math.floor(m / 60), m % 60)
+end
+Purge.Span = span
+
+-- "42m left", "1h 5m left"
+function Purge.Left(p, now) return span((p.e or 0) - (now or time())) .. " left" end
+
+-- a few words on where it stands, for the meter: "waiting to start (42s)", "starts in 7s", "42m left", "final"
+function Purge.Status(p, now)
+    now = now or time()
+    local ph = phase(p, now)
+    if ph == "proposed" then
+        local left = since(p) + LAPSE - now
+        return left > 0 and ("waiting to start (" .. span(left) .. ")") or "waiting to start"
+    end
+    if ph == "countdown" then return "starts in " .. span(p.s - now) end
+    if ph == "running" then return Purge.Left(p, now) end
+    return p.done and "final" or "tallying"
+end
+
+-- "1 hour", "90 min"
+local function length(minutes)
+    if minutes % 60 == 0 then return minutes == 60 and "1 hour" or (minutes / 60 .. " hours") end
+    return minutes .. " min"
+end
+Purge.Length = length
+
+-- "Dara Quill's Purge", "your Purge"
+local function whose(p) return U.Key(p.by) == U.Key(me()) and "your Purge" or (p.by .. "'s Purge") end
+Purge.Whose = whose
+
+-- My killing blows on players in world PvP since it started, or I joined
+function Purge.Count(p)
+    p = p or cur()
+    if not p or not p.me or not p.s then return 0 end
+    local from, to, n, h = math.max(p.s, p.jt or p.s), p.e, 0, Data.db.history
+    for i = #h, 1, -1 do
+        local ev = h[i]
+        if ev.t < from then break end
+        if ev.t < to and ev.k == "k" and ev.v == "blow" and (ev.w or "w") == "w" then n = n + 1 end
+    end
+    return math.min(n + (p.bank or 0), MAX_KB)
+end
+
+-- the event I'm in, for ns.Events: at most one at a time, of any kind
+if ns.Events then
+    ns.Events.Register({ name = "The Purge", Mine = function()
+        local p = Purge.Mine()
+        if p then return p, whose(p) end
+    end })
+end
+
+-------------------------------------------------------------------------------
+-- Messages
+-------------------------------------------------------------------------------
+function Purge.Encode(a, p, kb)
+    if a == "ask" then return "P1;a=ask" end
+    local text = "P1;a=" .. a .. ";id=" .. p.id
+    if a == "start" then
+        text = text .. (";by=%s;sc=%s;len=%d;at=%d"):format(p.by, p.sc or "guild", p.len, p.at)
+        if p.s then text = text .. (";s=%d;e=%d"):format(p.s, p.s + p.len * 60) end
+        if p.dr then text = text .. (";dr=%s;dt=%d"):format(p.dr, since(p)) end
+    end
+    if a == "lead" then text = text .. ";dt=" .. since(p) end
+    if a == "in" then text = text .. ";kb=" .. (kb or 0) end
+    if a == "stop" and kb then text = text .. ";r=" .. kb end -- why it was called off
+    return text
+end
+
+local function int(v)
+    v = tonumber(v)
+    return v and v == math.floor(v) and v or nil
+end
+
+function Purge.Decode(text)
+    if type(text) ~= "string" or text:sub(1, 3) ~= "P1;" then return nil end
+    local f = {}
+    for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
+    local a = f.a
+    if a == "ask" then return { a = a } end
+    if a ~= "start" and a ~= "in" and a ~= "no" and a ~= "out" and a ~= "stop" and a ~= "lead" and a ~= "drop" and a ~= "post" then return nil end
+    if not f.id or f.id == "" or #f.id > 64 then return nil end
+    local m = { a = a, id = f.id }
+    if a == "start" then
+        local len, at, s, e, by = int(f.len), int(f.at), int(f.s), int(f.e), f.by and U.Trim(f.by)
+        if not len or len < MIN_MIN or len > MAX_MIN or not at then return nil end
+        if not by or by == "" or #by > 48 then return nil end
+        if (s == nil) ~= (e == nil) or (s and e - s ~= len * 60) then return nil end
+        m.by, m.len, m.at, m.s, m.e = by, len, at, s, e
+        local dr, dt = f.dr and U.Trim(f.dr), int(f.dt)
+        if dr and dr ~= "" and #dr <= 48 and dt then m.dr, m.dt = dr, dt end
+        m.sc = f.sc or "guild"
+        if not SCOPES[m.sc] then return nil end
+    elseif a == "stop" then
+        m.r = (f.r == "time" or f.r == "few") and f.r or nil
+    elseif a == "lead" then
+        m.dt = int(f.dt)
+        if not m.dt then return nil end
+    elseif a == "in" then
+        local kb = int(f.kb)
+        if not kb or kb < 0 or kb > MAX_KB then return nil end
+        m.kb = kb
+    end
+    return m
+end
+
+-- to everyone in this family of channels ("guild" or "group"); false when there is no way now
+local function send(text, fam)
+    local channel = channelFor(fam)
+    if not channel then return false end
+    ns.Social.Queue(channel, nil, text)
+    return true
+end
+-- this message about this Purge, to everyone it is for
+local function tell(p, a, extra) return send(Purge.Encode(a, p, extra), family(p.sc)) end
+
+local function changed()
+    Purge.rev = (Purge.rev or 0) + 1
+    if ns.Compact then ns.Compact:Refresh() end
+    if Purge.Refresh then Purge:Refresh() end -- the Purge view
+    if Purge.KeepInvite then Purge.KeepInvite() end -- the invitation, while it still fits
+    if Purge.ShowCheck then Purge.ShowCheck() end -- the sign-up check
+end
+
+-- my count (or my opting in) in this one to the others: now, or at the next pump once SEND_EVERY has passed
+local function sendMine(p, force)
+    if not p or not p.me or p.done then return end
+    local kb = Purge.Count(p)
+    local key = p.id .. ":" .. kb
+    if not force and (key == lastSent or GetTime() - sentAt < SEND_EVERY) then return end
+    if not tell(p, "in", kb) then return end -- again once it can go
+    lastSent, sentAt = key, GetTime()
+    changed() -- my own bar
+end
+
+-------------------------------------------------------------------------------
+-- What the player does
+-------------------------------------------------------------------------------
+-- Which a Purge proposed now is for when nobody says: the group I am in, else the guild
+function Purge.DefaultScope()
+    if inRaid() then return "raid" end
+    if inGroup() then return "party" end
+    return "guild"
+end
+
+-- the event I'm in, other than this one: "You're in Dara Quill's Purge. Leave it first."
+local function busyWhy(except)
+    if not ns.Events then return nil end
+    local e, label = ns.Events.Busy(except) -- (both values: not through an `and`)
+    if e then return ("You're in %s. Leave it first."):format(label) end
+    return nil
+end
+
+-- why a Purge for this many cannot be proposed now, or nil when it can
+function Purge.Why(sc)
+    if not SCOPES[sc] then return "Pick party, raid or guild." end
+    if sc == "guild" and not inGuild() then return "You're not in a guild." end
+    if sc == "raid" and not inRaid() then return "You're not in a raid." end
+    if sc == "party" and not inGroup() then return "You're not in a party." end
+    if sc == "party" and inRaid() then return "You're in a raid. Pick Raid instead." end
+    if sc ~= "guild" and inBattleground() then return "You can't propose a party or raid Purge in a battleground." end
+    local busy = busyWhy()
+    if busy then return busy end
+    if Purge.Tallying() then return "Wait for the last Purge's results." end
+    if Purge.OnCount() >= MAX_ON then return "Too many Purges are on. Wait for one to end." end
+    return nil
+end
+
+-- Step 1: propose one for my party, raid or guild, and opt in. Returns the
+-- Purge, or nil and why not. minutes: how long it runs.
+function Purge:Propose(sc, minutes)
+    sc = sc or Purge.DefaultScope()
+    local no = Purge.Why(sc)
+    if no then return nil, no end
+    minutes = math.floor(tonumber(minutes) or DEFAULT_MIN)
+    if minutes < MIN_MIN or minutes > MAX_MIN then
+        return nil, ("Pick a length from %d minutes to %d hours."):format(MIN_MIN, MAX_MIN / 60)
+    end
+    local now = time()
+    local p = { id = ("%d-%s"):format(now, me()), by = me(), sc = sc, len = minutes, at = now,
+        board = {}, me = true, seen = true, asked = true }
+    all()[p.id] = p
+    rt[p.id] = nil
+    focus, lastSent = p.id, nil
+    tell(p, "start")
+    sendMine(p, true)
+    changed()
+    return p
+end
+Purge.Start = Purge.Propose -- (the old name)
+
+-- Step 2: opt in (or, once it has started, join: my killing blows count from now)
+function Purge:OptIn(p)
+    p = p or cur()
+    if not p or not active(p) then return nil, "No Purge is active." end
+    if p.me then return nil, "You're already signed up." end
+    local busy = busyWhy(p)
+    if busy then return nil, busy end
+    p.me, p.no, p.seen = true, nil, true
+    if p.s then p.jt, p.was = time(), true end -- joined one on: it counts from now (on top of any from before)
+    focus, lastSent = p.id, nil
+    sendMine(p, true)
+    changed()
+    return p
+end
+Purge.Join = Purge.OptIn -- (the old name)
+
+-- stop driving it, so someone else can (opting out, leaving, going AFK)
+local function stepDown(p)
+    if not mine(p) then return end
+    p.gone = true
+    tell(p, "drop")
+end
+
+function Purge:OptOut(p)
+    p = p or cur()
+    if phase(p) ~= "proposed" then return nil, "Sign-up is closed." end
+    if p.no then return nil, "You've already declined." end
+    stepDown(p)
+    p.me, p.no, p.seen, p.pull = nil, true, true, nil
+    tell(p, "no")
+    changed()
+    return p
+end
+
+-- after the start: drop out (my killing blows stop counting)
+function Purge:Leave(p)
+    p = p or Purge.Mine() or cur()
+    local ph = phase(p)
+    if ph == "proposed" then
+        local q, why = self:OptOut(p)
+        return q, why, "declined"
+    end
+    if (ph ~= "countdown" and ph ~= "running") or not p.me then return nil, "You're not in a Purge." end
+    stepDown(p)
+    p.bank, p.was = Purge.Count(p), true -- kept if I join again
+    p.me = nil
+    tell(p, "out")
+    changed()
+    return p, nil, "left"
+end
+
+-- Step 3: the countdown begins (the driver, when they are ready)
+function Purge:Go(p)
+    p = p or cur()
+    if phase(p) ~= "proposed" then return nil, "There's no Purge waiting to start." end
+    if not mine(p) then return nil, ("Only %s can start the Purge."):format(driver(p)) end
+    local n = #Purge.Standings(p)
+    if n < MIN_PLAYERS then -- not yet: sign-up stays open
+        local more = MIN_PLAYERS - n
+        return nil, ("Waiting for %d more %s."):format(more, more == 1 and "player" or "players")
+    end
+    p.s = time() + COUNTDOWN
+    p.e = p.s + p.len * 60
+    tell(p, "start")
+    Purge.SayCountdown(p)
+    changed()
+    return p
+end
+
+-- call it off before it starts, or end it early (the driver)
+function Purge:Stop(p)
+    p = p or Purge.Mine() or cur()
+    if not p or not active(p) then return nil, "No Purge is active." end
+    if not mine(p) then return nil, ("Only %s can cancel or end the Purge."):format(driver(p)) end
+    tell(p, "stop")
+    local ph = phase(p)
+    p.stop, p.endAt = true, time()
+    if ph == "running" then
+        p.e = time()
+        sendMine(p, true)
+    else
+        p.off = "You cancelled the Purge."
+    end
+    changed()
+    return p, nil, ph == "running" and "ended" or "cancelled"
+end
+
+-- the driver has left: drive it myself (anyone in it). One not yet started
+-- then has a minute from now.
+function Purge:TakeOver(p)
+    p = p or Purge.Mine() or cur()
+    if not p or not active(p) then return nil, "No Purge is active." end
+    if mine(p) then return nil, "You're already leading the Purge." end
+    if not p.me then return nil, p.s and "Join the Purge to take over." or "Sign up to take over." end
+    if not Purge.DriverGone(p) then return nil, ("%s is still leading the Purge."):format(driver(p)) end
+    p.dr, p.dt, p.gone = me(), time(), nil
+    R(p).ledAt = GetTime()
+    tell(p, "lead")
+    changed()
+    return p
+end
+
+-------------------------------------------------------------------------------
+-- What the others send
+-------------------------------------------------------------------------------
+local function heardStart(m, sender, fam)
+    if family(m.sc) ~= fam then return end -- a group's Purge on the guild channel, or the other way
+    local now = time()
+    local p = all()[m.id]
+    if p then
+        local r = R(p)
+        r.answerAt = nil -- somebody answered the ask already
+        if m.dr and m.dt and m.dt > since(p) then p.dr, p.dt, p.gone = m.dr, m.dt, nil end -- a newer driver
+        if m.s and not p.s and not p.stop and U.Key(sender) == U.Key(driver(p)) then -- started: the countdown begins
+            p.s, p.e = m.s, m.e
+            if p.me then Purge.SayCountdown(p) end
+            changed()
+        end
+        return
+    end
+    if m.e and m.e <= now then return end -- over
+    if not m.s and (now > (m.dt or m.at) + LAPSE + GRACE or m.at > now + 300) then return end -- a proposal nobody started
+    if Purge.OnCount(now) >= MAX_ON then return end -- (enough to keep track of)
+    p = { id = m.id, by = m.by, sc = m.sc, len = m.len, at = m.at, s = m.s, e = m.e, dr = m.dr, dt = m.dt, board = {} }
+    all()[m.id] = p
+    rt[m.id] = nil
+    R(p).heard[U.Key(sender)] = GetTime()
+    changed()
+end
+
+-- CHAT_MSG_ADDON
+function Purge:OnMessage(prefix, text, channel, sender)
+    local fam = heardOn(U.Str(channel))
+    if U.Str(prefix) ~= "MFD" or not fam then return end
+    local m = Purge.Decode(U.Str(text))
+    sender = ns.Social.Short(sender)
+    if not m or not sender or ns.Social.IsMe(U.Key(sender)) then return end
+    if m.a == "ask" then
+        -- each one on for the channel it came on gets an answer (from whoever is first)
+        for _, on in pairs(all()) do
+            local r = R(on)
+            if active(on) and family(on.sc) == fam and not r.answerAt then
+                r.answerAt = GetTime() + ANSWER_WAIT[1] + math.random() * (ANSWER_WAIT[2] - ANSWER_WAIT[1])
+            end
+        end
+        -- and my count, so they have it too (not more than once a minute)
+        local my = Purge.Mine()
+        if my and family(my.sc) == fam and not resendAt and GetTime() - resentAt >= RESEND_EVERY then
+            resendAt = GetTime() + ANSWER_WAIT[1] + math.random() * (ANSWER_WAIT[2] - ANSWER_WAIT[1])
+        end
+        return
+    end
+    if m.a == "start" then return heardStart(m, sender, fam) end
+    local p = all()[m.id]
+    if not p or family(p.sc) ~= fam then return end
+    local key = U.Key(sender)
+    local ph = phase(p)
+    local r = R(p)
+    r.heard[key] = GetTime()
+    local drv = key == U.Key(driver(p))
+    if m.a == "in" then
+        if p.done or ph == "off" then return end -- too late: the results are out
+        local had = p.board[key]
+        p.board[key] = { name = sender, kb = m.kb, t = time() }
+        if (not had or had.no) and mine(p) and p.s and not over(p) then
+            ns.Print(("%s joined the Purge."):format(sender))
+        end
+        -- in this one, so no longer in any other (in case their word that they left went missing)
+        for _, q in pairs(all()) do
+            local e = q ~= p and q.board[key]
+            if e and not e.no and active(q) then
+                q.board[key] = nil
+                if key == U.Key(driver(q)) then q.gone = true end
+            end
+        end
+    elseif m.a == "no" then
+        if ph ~= "proposed" then return end
+        p.board[key] = { name = sender, no = true, t = time() }
+        if drv then p.gone = true end
+    elseif m.a == "out" then
+        p.board[key] = nil
+        if drv then p.gone = true end
+    elseif m.a == "drop" then
+        if not drv or over(p) then return end
+        p.gone = true
+        if p.me then ns.Print(("%s is no longer leading the Purge. You can take over."):format(sender)) end
+    elseif m.a == "lead" then
+        if over(p) then return end
+        local had = p.board[key]
+        if not had or had.no then return end -- only those in it
+        -- two at once: the one first by name drives, the same for everyone
+        if GetTime() - r.ledAt < TIE and p.dr and key > U.Key(p.dr) then return end
+        p.dr, p.dt, p.gone = sender, m.dt, nil
+        r.ledAt = GetTime()
+        if p.me then ns.Print(("%s is now leading the Purge."):format(sender)) end
+    elseif m.a == "post" then
+        p.posted = true -- somebody posted the wrap-up: not me as well
+        r.postAt = nil
+        return
+    elseif m.a == "stop" then
+        if not drv or over(p) then return end
+        p.stop, p.endAt = true, time()
+        if ph == "running" then
+            p.e = time()
+            if p.me or p.was then ns.Print(("%s ended the Purge early."):format(sender)) end
+            sendMine(p, true)
+        else
+            p.off = m.r == "few" and "Not enough players signed up."
+                or m.r == "time" and (sender .. " didn't start the Purge within 1 minute.")
+                or (sender .. " cancelled the Purge.")
+            if p.me or p.asked then ns.Print(m.r and ("The Purge was cancelled. " .. p.off) or p.off) end
+        end
+    end
+    changed()
+end
+
+-------------------------------------------------------------------------------
+-- The standings
+-------------------------------------------------------------------------------
+-- Everybody in it (opted in), most killing blows first: { { name, kb, me } }
+function Purge.Standings(p)
+    p = p or cur()
+    if not p then return {} end
+    local rows = {}
+    local my = U.Key(me())
+    for key, e in pairs(p.board) do
+        if key ~= my and not e.no then rows[#rows + 1] = { name = e.name, kb = e.kb or 0 } end
+    end
+    if p.me then rows[#rows + 1] = { name = me(), kb = Purge.Count(p), me = true } end
+    table.sort(rows, function(a, b)
+        if a.kb ~= b.kb then return a.kb > b.kb end
+        return a.name:lower() < b.name:lower()
+    end)
+    return rows
+end
+
+-- Those who opted out: { names }
+function Purge.Declined(p)
+    p = p or cur()
+    local out = {}
+    if not p then return out end
+    for _, e in pairs(p.board) do if e.no then out[#out + 1] = e.name end end
+    if p.no then out[#out + 1] = me() end
+    table.sort(out)
+    return out
+end
+
+-- The Purges the view shows: on, or over within the last hour. The one I'm in
+-- (or last took part in) first, then the newest.
+function Purge.ShownList(now)
+    local list, first = {}, nil
+    for _, p in ipairs(Purge.List()) do
+        if shown(p, now) then
+            if not first and (p.me or p.was) then first = p else list[#list + 1] = p end
+        end
+    end
+    if first then table.insert(list, 1, first) end
+    return list
+end
+
+-- The Purge the meter shows: the one I'm in (or last took part in), else the newest on
+function Purge.Shown(now)
+    local list = Purge.ShownList(now)
+    local p = list[1]
+    if p and (p.me or p.was) then return p end
+    for _, q in ipairs(list) do if active(q, now) then return q end end
+    return p
+end
+
+local function blows(n) return n == 1 and "killing blow" or "killing blows" end
+function Purge.Players(n) return n == 1 and "1 player" or (n .. " players") end
+
+-- a place in the standings: ties share it ("2 2 4"), as on a scoreboard
+function Purge.Place(rows, i)
+    local place = i
+    while place > 1 and rows[place - 1].kb == rows[i].kb do place = place - 1 end
+    return place
+end
+
+-- the countdown has begun: one line, the same for the leader and the others
+function Purge.SayCountdown(p)
+    ns.Print(("|cffff4040The Purge starts in %s (%s).|r"):format(span(p.s - time()), Purge.Players(#Purge.Standings(p))))
+end
+
+-- "Kill Er wins with 12 killing blows."
+function Purge.Winner(p)
+    local rows = Purge.Standings(p)
+    local top = rows[1]
+    if not top or top.kb == 0 then return "Nobody got a killing blow." end
+    local tied = {}
+    for _, r in ipairs(rows) do if r.kb == top.kb then tied[#tied + 1] = r.name end end
+    if #tied > 4 then tied = { tied[1], tied[2], tied[3], (#tied - 3) .. " more" } end -- (fits the popup)
+    if #tied > 1 then
+        return ("%s tied for first with %d %s each."):format(table.concat(tied, ", "), top.kb, blows(top.kb))
+    end
+    return ("%s wins with %d %s."):format(top.name, top.kb, blows(top.kb))
+end
+
+-- "The Purge is over. Kill Er wins with 12 killing blows." (also for the tests)
+function Purge.Result(p) return "The Purge is over. " .. Purge.Winner(p) end
+
+-- the wrap-up post: the result, then the runners-up and how many took part
+function Purge.WrapUp(p)
+    local rows = Purge.Standings(p)
+    local lines = { Purge.Result(p) }
+    local top = rows[1]
+    if not top then return lines end
+    local runners = {}
+    for _, r in ipairs(rows) do
+        if r.kb < top.kb and r.kb > 0 and #runners < 2 then runners[#runners + 1] = ("%s (%d)"):format(r.name, r.kb) end
+    end
+    local total = 0
+    for _, r in ipairs(rows) do total = total + r.kb end
+    local took = ("%s, %d %s total."):format(Purge.Players(#rows), total, blows(total))
+    lines[2] = #runners > 0 and (("Runner%s-up: %s. "):format(#runners > 1 and "s" or "", table.concat(runners, ", ")) .. took) or took
+    return lines
+end
+
+-- who posts the wrap-up, in turn: the leader if still here, then everyone in it
+-- who is still around, by name. Each waits POST_GAP for the one before.
+function Purge.Posters(p)
+    p = p or cur()
+    local heard = R(p).heard
+    local list, seen = {}, {}
+    local function add(key) if key and not seen[key] then seen[key] = true; list[#list + 1] = key end end
+    if not Purge.DriverGone(p) then add(U.Key(driver(p))) end
+    local keys = {}
+    for key, e in pairs(p.board) do
+        if not e.no and heard[key] and GetTime() - heard[key] < SILENT then keys[#keys + 1] = key end
+    end
+    if p.me then keys[#keys + 1] = U.Key(me()) end
+    table.sort(keys)
+    for _, k in ipairs(keys) do add(k) end
+    return list
+end
+
+-- Where the wrap-up goes: back where the Purge came from. Guild chat for a
+-- guild one; for a party or raid one, the chat of that same group (a party that
+-- grew into a raid: the raid). Nil and why when I can't reach it from here: then
+-- the next in line posts it.
+function Purge.PostChannel(p)
+    p = p or cur()
+    if family(p.sc) == "guild" then
+        if not inGuild() then return nil, "not in the guild" end
+        return "GUILD"
+    end
+    if inBattleground() then return nil, "in a battleground" end -- its chat is the battleground's
+    if not inGroup() then return nil, "not in a group" end
+    -- the same group still: somebody else who was in it is in mine
+    local my = U.Key(me())
+    for key, e in pairs(p.board) do
+        if key ~= my and not e.no and (U.True(U.Call(_G.UnitInParty, e.name)) or U.True(U.Call(_G.UnitInRaid, e.name))) then
+            return inRaid() and "RAID" or "PARTY"
+        end
+    end
+    return nil, "not in the same group"
+end
+
+local function wrapUp(p)
+    if p.posted then return end
+    local channel = Purge.PostChannel(p)
+    local said = false
+    if channel == "GUILD" then
+        if Data:Settings().guildPosts then
+            for _, line in ipairs(Purge.WrapUp(p)) do ns.Announce.GuildSay(line) end
+            said = true
+        end
+    elseif channel and Data:Settings().partyPosts ~= "off" then
+        for _, line in ipairs(Purge.WrapUp(p)) do U.Call(_G.SendChatMessage, TAG .. line, channel) end
+        said = true
+    end
+    if said then
+        p.posted = true
+        tell(p, "post") -- so nobody else posts it too
+    end
+end
+
+local function results(p)
+    p.done = true
+    local r = R(p)
+    local rows = Purge.Standings(p)
+    if (p.me or p.was) and #rows > 0 and Purge.ShowResults then Purge.ShowResults(p, true) end
+    -- my turn to post the wrap-up, if nobody before me has
+    local my = U.Key(me())
+    for i, key in ipairs(Purge.Posters(p)) do
+        if key == my then r.postAt = GetTime() + (i - 1) * POST_GAP end
+    end
+    if r.postAt and r.postAt <= GetTime() then -- first in line: now
+        r.postAt = nil
+        wrapUp(p)
+    end
+    changed()
+end
+
+-------------------------------------------------------------------------------
+-- Invitations: shown when allowed, now or (not inside an instance) on leaving it
+-------------------------------------------------------------------------------
+-- may an invitation come up now? (the setting: "on", "world" or "off")
+function Purge.InviteAllowed()
+    local mode = Data:Settings().purgeInvites or "on"
+    if mode == "off" then return false end
+    if mode == "world" and U.True(U.Call(_G.IsInInstance)) then return false end
+    return true
+end
+
+-- the driver's part, for one I drive: step down when AFK, close it when not
+-- started in time, and a word now and then to say I'm still here
+local function drive(p, now)
+    if U.True(U.Call(_G.UnitIsAFK, "player")) then
+        -- gone AFK: somebody else may drive it
+        stepDown(p)
+        ns.Print("You're AFK and no longer leading the Purge.")
+        changed()
+    elseif not p.s and now >= since(p) + LAPSE then
+        -- not started within a minute: it closes
+        local n = #Purge.Standings(p)
+        p.stop, p.endAt = true, now
+        if n < MIN_PLAYERS then
+            p.off = ("Not enough players signed up (%d of %d)."):format(n, MIN_PLAYERS)
+            tell(p, "stop", "few")
+        else
+            p.off = "You didn't start the Purge within 1 minute."
+            tell(p, "stop", "time")
+        end
+        ns.Print("The Purge was cancelled. " .. p.off)
+        changed()
+    elseif p.me and GetTime() - sentAt >= (p.s and BEAT or BEAT_SIGNUP) then
+        sendMine(p, true) -- still here
+    end
+end
+
+-- one Purge's turn of the ticker: answers, the end, the results and the wrap-up
+local function tick(p, now)
+    local r = R(p)
+    if mine(p) and active(p, now) then drive(p, now) end
+    local ph = phase(p, now)
+    if r.answerAt and GetTime() >= r.answerAt then
+        r.answerAt = nil
+        if active(p) then
+            tell(p, "start")
+            if p.me then sendMine(p, true) end
+        end
+    end
+    -- told in chat instead of a popup: popups off, inside an instance, or I'm in another event
+    local live = ph == "proposed" or ph == "countdown" or ph == "running"
+    if live and not p.told and not p.me and not p.no and not mine(p)
+        and not (ph == "proposed" and p.asked) and not (ph ~= "proposed" and p.seen) then
+        local busy = busyWhy(p)
+        local showing = Purge.CheckShowing and Purge.CheckShowing()
+        if busy or not Purge.InviteAllowed() or (ph == "proposed" and showing and showing ~= p) then
+            p.told = true
+            local label
+            if ns.Events then label = select(2, ns.Events.Busy(p)) end
+            ns.Print(Purge.OnLine(p, now) .. (label and (". You're in " .. label .. ".")
+                or (ph == "proposed" and ". Type /mfd purge to see it." or ". Type /mfd purge to join.")))
+        end
+    end
+    if ph == "running" and p.me then sendMine(p) end
+    if ph ~= "over" then return end
+    if p.done then
+        if r.postAt and GetTime() >= r.postAt then
+            r.postAt = nil
+            wrapUp(p)
+        end
+        return
+    end
+    if not r.resultsAt then
+        r.resultsAt = GetTime() + RESULTS_WAIT
+        if p.me then sendMine(p, true) end -- the final count
+        changed()
+    elseif GetTime() >= r.resultsAt then
+        r.resultsAt = nil
+        results(p)
+    end
+end
+
+-- the ones that are gone: never ran (after a while), or over for an hour
+local function prune(now)
+    local t = all()
+    for id, p in pairs(t) do
+        local ph = phase(p, now)
+        local gone = (ph == "off" and now - (p.endAt or (since(p) + LAPSE + GRACE)) > KEEP_OFF)
+            or (ph == "over" and p.done and now >= p.e + SHOW_AFTER and not (rt[id] and rt[id].postAt))
+        if gone then
+            t[id], rt[id] = nil, nil
+            if focus == id then focus = nil end
+        end
+    end
+end
+
+-- a ticker: invitations, the countdown, my count, answers, the end
+function Purge:Pump()
+    local now = time()
+    local list = Purge.List()
+    if #list == 0 then return end
+    for _, p in ipairs(list) do tick(p, now) end
+    prune(now)
+    local my = Purge.Mine(now)
+    if resendAt and GetTime() >= resendAt then
+        resendAt, resentAt = nil, GetTime()
+        if my then sendMine(my, true) end
+    end
+    -- up for sign-up: the sign-up check; on already: the invitation to join one (when I'm in none)
+    if Purge.ShowCheck then Purge.ShowCheck(nil, now) end
+    if not (ns.Events and ns.Events.Busy()) and Purge.InviteAllowed() then
+        for _, p in ipairs(Purge.List()) do
+            local ph = phase(p, now)
+            if (ph == "countdown" or ph == "running") and not p.seen and not p.me and not p.no then
+                p.seen = true
+                Purge.Invite(p)
+                break
+            end
+        end
+    end
+    if Purge.InviteTick then Purge.InviteTick(nil, now) end
+    if Purge.ShowCountdown then Purge.ShowCountdown(my, now) end
+    if Purge.OnCount(now) > 0 and GetTime() - drawnAt >= 1 then
+        drawnAt = GetTime()
+        changed() -- the time left
+    end
+end
+
+local function ask(fam)
+    if fam == "group" then
+        if GetTime() - askedAt < ASK_EVERY then return end
+        askedAt = GetTime()
+    end
+    send(Purge.Encode("ask"), fam)
+end
+
+-- at login: ask the guild and the group which Purges are on
+function Purge:Hello()
+    if inGuild() then ask("guild") end
+    if inGroup() then ask("group") end
+end
+
+-- GROUP_ROSTER_UPDATE: in a new group, ask what is on there
+function Purge:RosterChanged()
+    if inGroup() then ask("group") end
+end
+
+-- what declining says
+function Purge.SayDeclined() ns.Print("You declined the Purge. You can still join later from the Purge tab.") end
+
+-- where they stand, in chat: every one on, and the standings of mine
+local function sayStatus()
+    local any = false
+    for _, on in ipairs(Purge.ShownList()) do
+        if active(on) then
+            any = true
+            ns.Print(("%s's Purge for %s - %s. You're %s."):format(on.by, SCOPES[on.sc or "guild"], Purge.Status(on),
+                on.me and "signed up" or (on.no and "declined" or "not signed up")))
+            if on.me then
+                local rows = Purge.Standings(on)
+                for i, r in ipairs(rows) do
+                    if i > 5 then break end
+                    print(("  %d. %s - %d"):format(Purge.Place(rows, i), r.name, r.kb))
+                end
+            end
+        end
+    end
+    if not any then ns.Print("No Purge is active.") end
+end
+
+-- /mfd purge ...
+function Purge:Command(arg)
+    local verb, rest = U.Trim(arg or ""):lower():match("^(%S*)%s*(.-)$")
+    local p, why
+    local ph = phase(cur())
+    if verb == "propose" or (verb == "start" and not (ph == "proposed" and mine(cur()))) then
+        -- "propose", "propose raid", "propose 30", "propose guild 90"
+        local sc, minutes
+        for word in rest:gmatch("%S+") do
+            if tonumber(word) then minutes = word else sc = word end
+        end
+        p, why = self:Propose(sc, minutes)
+        if p then Purge.SayProposed(p) end
+    elseif verb == "start" or verb == "go" or verb == "now" then
+        p, why = self:Go()
+    elseif verb == "signup" or verb == "join" or verb == "in" then
+        p, why = self:OptIn()
+        if p then Purge.SayIn(p) end
+    elseif verb == "decline" or verb == "no" or verb == "optout" or (verb == "out" and ph == "proposed") then
+        p, why = self:OptOut()
+        if p then Purge.SayDeclined() end
+    elseif verb == "leave" or verb == "out" then
+        local how
+        p, why, how = self:Leave()
+        if p then ns.Print(how == "declined" and "You declined the Purge." or "You left the Purge.") end
+    elseif verb == "lead" or verb == "takeover" or verb == "drive" then
+        p, why = self:TakeOver()
+        if p then ns.Print("You're now leading the Purge.") end
+    elseif verb == "stop" or verb == "end" or verb == "cancel" then
+        local how
+        p, why, how = self:Stop()
+        if p then ns.Print(how == "ended" and "You ended the Purge early." or "You cancelled the Purge.") end
+    elseif verb == "" then
+        local c = cur()
+        if ph == "proposed" and Purge.CheckDue(c, nil, true) then Purge.PullCheck(c) else ns.UI:ShowPurge(c and c.id) end
+    elseif verb == "status" then
+        sayStatus()
+    else
+        sayStatus()
+        print("  /mfd purge - open the Purge tab, or the sign-up check")
+        print("  /mfd purge propose [party | raid | guild] [minutes] - propose a Purge for your group or, if solo, your guild")
+        print("  /mfd purge signup | decline - answer the sign-up check")
+        print("  /mfd purge join | leave - join or leave once it has started")
+        print("  /mfd purge start | cancel | end - start it, cancel it, or end it early (leader only)")
+        print("  /mfd purge takeover - take over if the leader leaves or goes AFK")
+        print("  /mfd purge status - where they stand")
+    end
+    if why then ns.Print(why) end
+end
+
+-------------------------------------------------------------------------------
+-- The Purge view (Events > The Purge)
+-------------------------------------------------------------------------------
+local W
+local LENGTHS = { { 15, "15 min" }, { 30, "30 min" }, { 60, "1 hour" }, { 120, "2 hours" }, { 180, "3 hours" } }
+local SIZES = { { "party", "Party" }, { "raid", "Raid" }, { "guild", "Guild" } }
+local ROWS, ROW_H, LIST_TOP = 10, 22, 112
+local pane
+local pickSize, pickLength, form, lastWhy = nil, 60, false, nil
+local sel -- the id of the one the view shows (else the one I'm in, or the newest)
+local CHIPS, CHIP_W = 4, 120 -- one button per Purge on, in the row under the tabs
+
+-- a row of buttons, one lit: { value, text } each
+local function options(parent, list, x, y, w, pick)
+    local bs = {}
+    for i, o in ipairs(list) do
+        local b = W.button(parent, o[2], w, 24)
+        b:SetPoint("TOPLEFT", x + (i - 1) * (w + 6), y)
+        b.under = W.fill(b, "ARTWORK", W.ACCENT)
+        b.under:SetPoint("BOTTOMLEFT")
+        b.under:SetPoint("BOTTOMRIGHT")
+        b.under:SetHeight(2)
+        b:SetScript("OnClick", function() pick(o[1]) end)
+        bs[o[1]] = b
+    end
+    return bs
+end
+
+local function light(bs, value)
+    for v, b in pairs(bs) do
+        local on = v == value
+        if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]) end
+        if on then b.under:Show() else b.under:Hide() end
+    end
+end
+
+-- a red button
+local function redButton(parent, text, w, h)
+    local b = W.button(parent, text, w, h)
+    b.bg:SetColorTexture(W.ACCENT[1], W.ACCENT[2], W.ACCENT[3], 0.85)
+    b.label:SetTextColor(1, 1, 1)
+    b.hover = function(on) b.bg:SetColorTexture(W.ACCENT[1], W.ACCENT[2], W.ACCENT[3], on and 1 or 0.85) end
+    return b
+end
+
+-- a button red (the thing to do) or grey (the rest)
+local function tint(b, red)
+    local c = red and W.ACCENT or W.PANEL
+    local a = red and 0.85 or 1
+    b.bg:SetColorTexture(c[1], c[2], c[3], a)
+    b.hover = function(on)
+        if red then b.bg:SetColorTexture(c[1], c[2], c[3], on and 1 or a)
+        elseif on then b.bg:SetColorTexture(0.20, 0.20, 0.23, 1)
+        else b.bg:SetColorTexture(c[1], c[2], c[3], 1) end
+    end
+end
+
+-- the time to start it: "Start within 42s." (the leader), "Waiting for Kill Er to start (42s)."
+local function waitText(p, now, own)
+    local left = math.max(0, since(p) + LAPSE - now)
+    if own then return left > 0 and ("Start within " .. span(left) .. ".") or "Start now." end
+    return left > 0 and ("Waiting for %s to start (%s)."):format(driver(p), span(left)) or ("Waiting for %s..."):format(driver(p))
+end
+
+-- the leader has left: what to say
+local function goneText(p)
+    local you = U.Key(driver(p)) == U.Key(me())
+    return (you and "You're no longer leading." or (driver(p) .. " is no longer leading.")) .. " "
+        .. (p.me and "You can take over." or (p.s and "Join to take over." or "Sign up to take over."))
+end
+
+-- what the form has picked: who for (the player's pick, else the group I am in, or the guild), and minutes
+function Purge.Picked() return pickSize or Purge.DefaultScope(), pickLength end
+
+function Purge.SayProposed(p)
+    ns.Print(("You proposed a Purge for %s (%s). You have 1 minute to start."):format(SCOPES[p.sc], length(p.len)))
+end
+
+-- the form's Propose button (also for the tests)
+function Purge:ProposePicked()
+    local sc, minutes = Purge.Picked()
+    local p, why = self:Propose(sc, minutes)
+    lastWhy = why
+    if p then
+        form, sel = false, p.id
+        Purge.SayProposed(p)
+    end
+    self:Refresh()
+    return p, why
+end
+Purge.StartPicked = Purge.ProposePicked
+
+-- show this one in the view (UI:ShowPurge, the meter)
+function Purge.Select(id)
+    if id and all()[id] then sel, form = id, false; focus = id end
+end
+
+local function act(fn, said, target)
+    return function()
+        local p, why = fn(Purge, target)
+        lastWhy = why
+        if p and said then ns.Print(said) end
+        Purge:Refresh()
+    end
+end
+
+function Purge.Pane() return pane end -- (for the tests)
+
+function Purge:Build(frame)
+    W = ns.W
+    pane = CreateFrame("Frame", nil, frame)
+    pane:SetPoint("TOPLEFT", 12, -80)
+    pane:SetPoint("BOTTOMRIGHT", -12, 44)
+    pane:Hide()
+
+    -- step 1: proposing one
+    local f = CreateFrame("Frame", nil, pane)
+    f:SetAllPoints()
+    pane.form = f
+    local intro = W.label(f, "GameFontHighlight")
+    intro:SetPoint("TOPLEFT", 0, -34)
+    intro:SetText("The player with the most killing blows on enemy players in world PvP wins.")
+    local function rowLabel(text, y)
+        local l = W.label(f, "GameFontNormal", W.DIM)
+        l:SetPoint("TOPLEFT", 0, y - 6)
+        l:SetText(text)
+    end
+    rowLabel("Group", -70)
+    f.sizes = options(f, SIZES, 140, -70, 96, function(v) pickSize, lastWhy = v, nil; Purge:Refresh() end)
+    W.tip(f.sizes.party, "Your party", "Everyone in your party who uses the addon, guildies or not.")
+    W.tip(f.sizes.raid, "Your raid", "Everyone in your raid who uses the addon, guildies or not.")
+    W.tip(f.sizes.guild, "Your guild", "Everyone online in your guild who uses the addon.")
+    rowLabel("Duration", -104)
+    f.lengths = options(f, LENGTHS, 140, -104, 96, function(v) pickLength = v; Purge:Refresh() end)
+    f.who = W.label(f, "GameFontDisable")
+    f.who:SetPoint("TOPLEFT", 140, -142)
+    f.start = redButton(f, "Propose", 180, 30)
+    f.start:SetPoint("TOPLEFT", 140, -170)
+    f.start:SetScript("OnClick", function() Purge:ProposePicked() end)
+    f.cancel = W.button(f, "Back", 160, 30)
+    f.cancel:SetPoint("LEFT", f.start, "RIGHT", 10, 0)
+    f.cancel:SetScript("OnClick", function() form, lastWhy = false, nil; Purge:Refresh() end)
+    f.why = W.label(f, "GameFontHighlight", { 1, 0.36, 0.36 })
+    f.why:SetPoint("TOPLEFT", 140, -212)
+    local steps = W.label(f, "GameFontDisableSmall")
+    steps:SetPoint("TOPLEFT", 0, -264)
+    steps:SetText("Once 2 or more players sign up, click Start to begin the " .. COUNTDOWN .. "-second countdown.\n"
+        .. "You have 1 minute to start. If you go AFK, another player can take over. Only world PvP killing blows count.")
+
+    -- a button for each one on (or just over), and one for a new one, under the tabs
+    pane.chips = {}
+    for i = 1, CHIPS + 1 do
+        local new = i > CHIPS
+        local b = W.button(pane, new and "New Purge" or "", new and 86 or CHIP_W, 22)
+        b.under = W.fill(b, "ARTWORK", W.ACCENT)
+        b.under:SetPoint("BOTTOMLEFT")
+        b.under:SetPoint("BOTTOMRIGHT")
+        b.under:SetHeight(2)
+        if new then
+            b:SetScript("OnClick", function() form, lastWhy = true, nil; Purge:Refresh() end)
+            pane.new = b
+        else
+            b:SetScript("OnClick", function()
+                if b.p then sel, form, lastWhy = b.p.id, false, nil; focus = b.p.id end
+                Purge:Refresh()
+            end)
+            pane.chips[i] = b
+        end
+    end
+
+    -- steps 2 and 3: the one that is up for sign-up, on, or just over
+    local r = CreateFrame("Frame", nil, pane)
+    r:SetAllPoints()
+    pane.run = r
+    r.title = W.label(r, "GameFontNormalLarge")
+    r.title:SetPoint("TOPLEFT", 0, -32)
+    r.line = W.label(r, "GameFontDisable")
+    r.line:SetPoint("TOPLEFT", 0, -58)
+    r.main = redButton(r, "", 140, 28)
+    r.main:SetPoint("TOPRIGHT", 0, -32)
+    r.main:SetScript("OnClick", function()
+        local p = pane.p
+        local ph = phase(p)
+        if ph == "over" then form, lastWhy = true, nil; Purge:Refresh() return end
+        if ph == "proposed" then
+            Purge.PullCheck(p)
+        elseif p and p.me then
+            act(Purge.Leave, "You left the Purge.", p)()
+        elseif p then
+            act(Purge.OptIn, "You joined the Purge.", p)()
+        end
+    end)
+    r.second = W.button(r, "", 120, 28)
+    r.second:SetPoint("RIGHT", r.main, "LEFT", -8, 0)
+    r.second:SetScript("OnClick", function()
+        local p = pane.p
+        if phase(p) == "over" then Purge.ShowResults(p) return end
+        if mine(p) then
+            local q, why, how = Purge:Stop(p)
+            lastWhy = why
+            if q then ns.Print(how == "ended" and "You ended the Purge early." or "You cancelled the Purge.") end
+            Purge:Refresh()
+        elseif p and p.me and Purge.DriverGone(p) then
+            act(Purge.TakeOver, "You're now leading the Purge.", p)()
+        end
+    end)
+    r.why = W.label(r, "GameFontHighlightSmall", { 1, 0.36, 0.36 })
+    r.why:SetPoint("TOPRIGHT", 0, -66)
+    r.why:SetJustifyH("RIGHT")
+    local head = CreateFrame("Frame", nil, r)
+    head:SetSize(W.WIDTH - 24, 20)
+    head:SetPoint("TOPLEFT", 0, -LIST_TOP + 22)
+    local rule = W.fill(head, "BORDER", W.LINE)
+    rule:SetPoint("BOTTOMLEFT")
+    rule:SetPoint("BOTTOMRIGHT")
+    rule:SetHeight(1)
+    for _, c in ipairs({ { "#", 4 }, { "Player", 36 } }) do
+        local l = W.label(head, "GameFontNormalSmall", W.DIM)
+        l:SetPoint("LEFT", c[2], 0)
+        l:SetText(c[1])
+    end
+    r.col = W.label(head, "GameFontNormalSmall", W.DIM)
+    r.col:SetPoint("LEFT", 240, 0)
+    r.rows = {}
+    for i = 1, ROWS do
+        local row = CreateFrame("Frame", nil, r)
+        row:SetSize(W.WIDTH - 24, ROW_H)
+        row:SetPoint("TOPLEFT", 0, -LIST_TOP - (i - 1) * ROW_H)
+        if i % 2 == 0 then
+            local stripe = W.fill(row, "BACKGROUND", { 1, 1, 1 }, 0.03)
+            stripe:SetAllPoints()
+        end
+        row.mine = W.fill(row, "BORDER", W.ACCENT, 0.22)
+        row.mine:SetAllPoints()
+        row.rank = W.label(row, "GameFontHighlightSmall")
+        row.rank:SetPoint("LEFT", 4, 0)
+        row.name = W.label(row, "GameFontHighlightSmall")
+        row.name:SetPoint("LEFT", 36, 0)
+        row.name:SetWidth(196)
+        row.kb = W.label(row, "GameFontHighlightSmall")
+        row.kb:SetPoint("LEFT", 240, 0)
+        row.bar = W.fill(row, "ARTWORK", { 0.5, 0.5, 0.5 }, 0.6)
+        row.bar:SetPoint("LEFT", 290, 0)
+        row.bar:SetHeight(ROW_H - 8)
+        r.rows[i] = row
+    end
+    r.empty = W.label(r, "GameFontDisable")
+    r.empty:SetPoint("TOPLEFT", 36, -LIST_TOP - 6)
+    return pane
+end
+
+local function classOf(e)
+    if e.me then return U.Str(select(2, U.Call(_G.UnitClass, "player"))) end
+    local board = Data.db.board and Data.db.board[U.Key(e.name) or ""]
+    return board and board.class
+end
+
+-- "Dara Quill  25m": who proposed it, and where it stands
+local function chipText(p, now)
+    local ph = phase(p, now)
+    local state = ph == "proposed" and "sign-up" or ph == "countdown" and "starting"
+        or ph == "running" and span(p.e - now) or "over"
+    local who = U.Key(p.by) == U.Key(me()) and "Yours" or p.by
+    return (p.me and ("|cff6be67a" .. who .. "|r") or who) .. "  |cff8c8c94" .. state .. "|r"
+end
+
+function Purge:Refresh()
+    if not pane or not pane:IsShown() then return end
+    local now = time()
+    local list = Purge.ShownList(now)
+    local p = sel and all()[sel]
+    if not p or not shown(p, now) then p, sel = list[1], nil end
+    if p and sel == nil then -- (the one shown comes first)
+        for i, q in ipairs(list) do if q == p and i > 1 then table.remove(list, i); table.insert(list, 1, p) end end
+    end
+    pane.p = p
+    -- the buttons under the tabs: one per Purge (mine first), and New Purge
+    local x = W.SUB
+    for i, b in ipairs(pane.chips) do
+        local q = list[i]
+        b.p = q
+        if q and #list > 0 then
+            b.label:SetText(chipText(q, now))
+            local on = q == p and not form
+            if not on then b.label:SetAlpha(0.7) else b.label:SetAlpha(1) end
+            if on then b.under:Show() else b.under:Hide() end
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", x, 8)
+            x = x + CHIP_W + 4
+            b:Show()
+        else
+            b:Hide()
+        end
+    end
+    if #list > 0 then
+        pane.new:ClearAllPoints()
+        pane.new:SetPoint("TOPLEFT", x, 8)
+        if form then pane.new.label:SetTextColor(1, 1, 1); pane.new.under:Show()
+        else pane.new.label:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]); pane.new.under:Hide() end
+        pane.new:Show()
+    else
+        pane.new:Hide()
+    end
+    if p and not form then
+        pane.form:Hide()
+        local r = pane.run
+        r:Show()
+        local ph = phase(p, now)
+        local own = mine(p)
+        local gone = Purge.DriverGone(p)
+        local runBy = driver(p) ~= p.by and (", led by " .. (own and "you" or driver(p))) or ""
+        r.title:SetText(("|cffff4040The Purge|r   |cffffffff%s, %s. Proposed by %s%s|r"):format((SCOPES[p.sc or "guild"]:gsub("^%l", string.upper)), length(p.len),
+            U.Key(p.by) == U.Key(me()) and "you" or p.by, runBy))
+        local rows = Purge.Standings(p)
+        local declined = Purge.Declined(p)
+        r.main:Show()
+        r.second:Hide()
+        tint(r.main, true)
+        -- the driver has left: anyone in it may take over
+        local canTake = gone and p.me and (ph == "proposed" or ph == "countdown" or ph == "running")
+        local left = gone and goneText(p) or nil
+        -- in another event: this one is only to look at
+        local _, busy = nil, nil
+        if not p.me and active(p, now) and ns.Events then _, busy = ns.Events.Busy(p) end
+        if busy then left = "You're in " .. busy .. "." end
+        if ph == "proposed" then
+            r.line:SetText(("%d in, %d out.   %s"):format(#rows, #declined,
+                left or ((p.no and "You declined. " or (p.me and not own and "You're signed up. " or "")) .. waitText(p, now, own))))
+            r.col:SetText("")
+            r.main.label:SetText("Show sign-up")
+            if busy then r.main:Hide() end
+        elseif ph == "countdown" or ph == "running" then
+            if ph == "countdown" then
+                r.line:SetText(("Starts in %s.   %s.   %s"):format(span(p.s - now), Purge.Players(#rows), left or (p.me and "Get ready." or "You can still join.")))
+            else
+                r.line:SetText(("%s, ends at %s.   %s.   %s"):format(Purge.Left(p, now), date("%H:%M", p.e), Purge.Players(#rows),
+                    left or (p.me and "" or "Only killing blows after you join count.")))
+            end
+            r.col:SetText("Killing blows")
+            r.main.label:SetText(p.me and "Leave" or "Join")
+            tint(r.main, not p.me)
+            if busy then r.main:Hide() end
+            if own then
+                r.second.label:SetText(ph == "countdown" and "Cancel" or "End early")
+                r.second:Show()
+            elseif canTake then
+                r.second.label:SetText("Take over")
+                r.second:Show()
+            end
+        elseif not p.done then
+            r.line:SetText("Tallying final scores...")
+            r.col:SetText("Killing blows")
+            r.main:Hide()
+        else
+            local ago = U.Ago(p.e, now)
+            r.line:SetText(Purge.Result(p) .. (ago == "now" and "   Ended just now." or ("   Ended %s ago."):format(ago)))
+            r.col:SetText("Killing blows")
+            r.main.label:SetText("New Purge")
+            if p.me or p.was then
+                r.second.label:SetText("Show results")
+                r.second:Show()
+            end
+        end
+        r.why:SetText(lastWhy or "")
+        local signup = ph == "proposed"
+        local list = {}
+        for _, e in ipairs(rows) do list[#list + 1] = e end
+        if signup then -- who has declined, after who is in
+            for _, n in ipairs(declined) do list[#list + 1] = { name = n, no = true, me = U.Key(n) == U.Key(me()) } end
+        end
+        local top = rows[1] and rows[1].kb or 0
+        for i, row in ipairs(r.rows) do
+            local e = list[i]
+            if e then
+                local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classOf(e) or ""]
+                row.rank:SetText(signup and "" or tostring(Purge.Place(list, i)))
+                row.name:SetText(e.name)
+                if e.no then row.name:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3])
+                elseif c then row.name:SetTextColor(c.r, c.g, c.b) else row.name:SetTextColor(1, 1, 1) end
+                if signup then
+                    row.kb:SetText(e.no and "|cff8c8c94Out|r" or "|cff6be67aIn|r")
+                    row.bar:Hide()
+                else
+                    row.kb:SetText(tostring(e.kb))
+                    local col = c and { c.r, c.g, c.b } or { 0.55, 0.55, 0.6 }
+                    row.bar:SetColorTexture(col[1] * 0.6, col[2] * 0.6, col[3] * 0.6, 0.95)
+                    row.bar:SetWidth(math.max(1, 500 * (top > 0 and e.kb / top or 0)))
+                    if top > 0 and e.kb > 0 then row.bar:Show() else row.bar:Hide() end
+                end
+                if e.me then row.mine:Show() else row.mine:Hide() end
+                row:Show()
+            else
+                row:Hide()
+            end
+        end
+        r.empty:SetText(#list == 0 and "No players yet." or "")
+        return
+    end
+    form = form and p ~= nil -- back to the results only while there are some
+    pane.run:Hide()
+    local f = pane.form
+    f:Show()
+    local sc = pickSize or Purge.DefaultScope()
+    light(f.sizes, sc)
+    light(f.lengths, pickLength)
+    local no = Purge.Why(sc)
+    f.start:SetAlpha(no and 0.5 or 1)
+    if no then
+        f.who:SetText("|cffff5c5c" .. no .. "|r")
+    else
+        f.who:SetText(("Everyone in %s with the addon gets a sign-up check. The Purge lasts %s."):format(
+            SCOPES[sc], length(pickLength)))
+    end
+    local last = Purge.LastOff(now)
+    local why = lastWhy ~= no and lastWhy or nil -- (said once, above)
+    f.why:SetText(why or (last and last.off or ""))
+    if p then f.cancel:Show() else f.cancel:Hide() end
+end
+
+-------------------------------------------------------------------------------
+-- On screen: the sign-up check, the invitation to join one on, and the countdown
+-------------------------------------------------------------------------------
+local invite, countdown
+
+local function buildInvite()
+    W = W or ns.W
+    invite = CreateFrame("Frame", "MarkedForDeathPurgeInvite", UIParent)
+    invite:SetSize(380, 124)
+    invite:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    invite:SetFrameStrata("DIALOG")
+    invite:EnableMouse(true)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeInvite") end -- Escape closes it
+    local bg = W.fill(invite, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
+    bg:SetAllPoints()
+    W.outline(invite, { 1, 1, 1 }, 0.14)
+    local edge = W.fill(invite, "BORDER", { 1, 0.25, 0.25 })
+    edge:SetPoint("TOPLEFT")
+    edge:SetPoint("TOPRIGHT")
+    edge:SetHeight(3)
+    invite.title = W.label(invite, "GameFontNormalLarge")
+    invite.title:SetPoint("TOP", 0, -14)
+    invite.title:SetJustifyH("CENTER")
+    invite.text = W.label(invite, "GameFontHighlightSmall")
+    invite.text:SetPoint("TOP", 0, -40)
+    invite.text:SetJustifyH("CENTER")
+    invite.close = W.button(invite, "x", 20, 20)
+    invite.close:SetPoint("TOPRIGHT", -6, -6)
+    invite.close:SetScript("OnClick", function() invite:Hide() end)
+    invite.join = redButton(invite, "Join", 110, 26)
+    invite.join:SetPoint("TOPRIGHT", invite, "TOP", -3, -84)
+    invite.join:SetScript("OnClick", function()
+        local p, why = Purge:OptIn(invite.p)
+        if p then Purge.SayIn(p) end
+        if why then ns.Print(why) end
+        invite:Hide()
+    end)
+    invite.later = W.button(invite, "Not now", 110, 26)
+    invite.later:SetPoint("TOPLEFT", invite, "TOP", 3, -84)
+    invite.later:SetScript("OnClick", function()
+        ns.Print("You can still join from the Purge tab.")
+        invite:Hide()
+    end)
+end
+
+-- what opting in says: in, to wait for the start, or joined one already on
+function Purge.SayIn(p)
+    if p.s then
+        ns.Print("You joined the Purge.")
+    else
+        ns.Print(("You signed up. Waiting for %s to start."):format(driver(p)))
+    end
+end
+
+-- show the invitation to this Purge: to opt in to one proposed, or to join one on
+function Purge.Invite(p)
+    local ph = phase(p)
+    if ph ~= "countdown" and ph ~= "running" then return end -- (up for sign-up: the sign-up check)
+    if not invite then buildInvite() end
+    invite.p = p
+    invite.title:SetText("|cffff4040THE PURGE|r")
+    Purge.InviteTick(p)
+    ns.Print(Purge.OnLine(p) .. ". Type /mfd purge to join.")
+    invite:Show()
+    if Data:Settings().sound then U.Call(_G.PlaySound, 8959, "Master") end -- the raid warning
+end
+
+-- "Kill Er's Purge for your guild starts in 8s", "... is running (42m left)", "... is open for sign-up"
+function Purge.OnLine(p, now)
+    now = now or time()
+    local ph = phase(p, now)
+    local state = ph == "proposed" and "is open for sign-up"
+        or ph == "countdown" and ("starts in " .. span(p.s - now))
+        or ("is running (" .. Purge.Left(p, now) .. ")")
+    return ("%s's Purge for %s %s"):format(p.by, SCOPES[p.sc or "guild"], state)
+end
+
+-- the invitation's text, kept up to date while it is up
+function Purge.InviteTick(p, now)
+    if not invite or (now and not invite:IsShown()) then return end -- (from the pump: only while it is up)
+    p = p or invite.p
+    if not p then return end
+    local ph = phase(p, now)
+    if ph ~= "countdown" and ph ~= "running" then return end
+    invite.text:SetText(Purge.OnLine(p, now) .. ".\nWhoever gets the most killing blows in world PvP wins.")
+end
+
+function Purge.Uninvite() if invite then invite:Hide() end end
+
+-- the invitation goes once it no longer fits: over, answered, or I'm in an event
+function Purge.KeepInvite()
+    if not invite or not invite:IsShown() then return end
+    local p = invite.p
+    if not p or all()[p.id] ~= p or not active(p) or p.me or p.no or (ns.Events and ns.Events.Busy()) then invite:Hide() end
+end
+
+-- the big countdown on screen, for those in it: the last seconds, then "has begun" for a moment
+local shownAt
+function Purge.ShowCountdown(p, now)
+    now = now or time()
+    local ph = p and phase(p, now)
+    local due = p and p.me and p.s and (ph == "countdown" or (ph == "running" and now < p.s + 3))
+    if not due then
+        if countdown and countdown:IsShown() then countdown:Hide() end
+        return
+    end
+    if not countdown then
+        W = W or ns.W
+        countdown = CreateFrame("Frame", "MarkedForDeathPurgeCountdown", UIParent)
+        countdown:SetSize(500, 80)
+        countdown:SetPoint("TOP", UIParent, "TOP", 0, -200)
+        countdown:SetFrameStrata("HIGH")
+        countdown.title = W.label(countdown, "GameFontNormal", { 1, 0.25, 0.25 })
+        countdown.title:SetPoint("TOP", 0, 0)
+        countdown.title:SetJustifyH("CENTER")
+        countdown.big = W.label(countdown, "GameFontNormalHuge", { 1, 1, 1 })
+        countdown.big:SetPoint("TOP", 0, -24)
+        countdown.big:SetJustifyH("CENTER")
+    end
+    local left = p.s - now
+    if left > 0 then
+        countdown.title:SetText("THE PURGE BEGINS IN")
+        countdown.big:SetText(tostring(left))
+    else
+        countdown.title:SetText("THE PURGE")
+        countdown.big:SetText("HAS BEGUN")
+    end
+    if shownAt ~= left then
+        shownAt = left
+        if left == 0 and Data:Settings().sound then U.Call(_G.PlaySound, 8959, "Master") end
+    end
+    countdown:Show()
+end
+
+-------------------------------------------------------------------------------
+-- The sign-up check: like a ready check, in the middle of the screen while one
+-- is up for sign-up. Who is in and out, the minute running down, and the
+-- buttons: Sign up / Decline, or (the driver) Start / Cancel.
+-------------------------------------------------------------------------------
+local CHECK_W, CHECK_COLS, CHECK_MAX = 380, 2, 12
+local check
+local quiet -- hiding it myself, not the player
+local READY = "Interface\\RaidFrame\\ReadyCheck-Ready"
+local NOT_READY = "Interface\\RaidFrame\\ReadyCheck-NotReady"
+local WAITING = "Interface\\RaidFrame\\ReadyCheck-Waiting"
+
+local function checkAct(fn, said)
+    return function()
+        local p, why = fn(Purge, check.p)
+        if p and said then
+            if type(said) == "function" then said(p) else ns.Print(said) end -- (a function says it itself)
+        end
+        if why then ns.Print(why) end
+        Purge.ShowCheck()
+    end
+end
+
+local function buildCheck()
+    W = W or ns.W
+    check = CreateFrame("Frame", "MarkedForDeathPurgeCheck", UIParent)
+    check:SetSize(CHECK_W, 200)
+    check:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    check:SetFrameStrata("DIALOG")
+    check:EnableMouse(true)
+    local bg = W.fill(check, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
+    bg:SetAllPoints()
+    W.outline(check, { 1, 1, 1 }, 0.14)
+    local edge = W.fill(check, "BORDER", { 1, 0.25, 0.25 })
+    edge:SetPoint("TOPLEFT")
+    edge:SetPoint("TOPRIGHT")
+    edge:SetHeight(3)
+    check.title = W.label(check, "GameFontNormalLarge")
+    check.title:SetPoint("TOP", 0, -14)
+    check.title:SetJustifyH("CENTER")
+    check.title:SetText("|cffff4040THE PURGE|r")
+    check.sub = W.label(check, "GameFontHighlightSmall")
+    check.sub:SetPoint("TOP", 0, -38)
+    check.sub:SetJustifyH("CENTER")
+    check.close = W.button(check, "x", 20, 20)
+    check.close:SetPoint("TOPRIGHT", -6, -6)
+    -- closed by the player (the x, or Escape): it stays closed until reopened
+    local function closed()
+        local p = check.p
+        if not p or p.hid or phase(p) ~= "proposed" then return end
+        p.hid, p.pull = true, nil
+        ns.Print("Sign-up hidden. Type /mfd purge to reopen it.")
+    end
+    check.close:SetScript("OnClick", function() closed(); check:Hide() end)
+    check:SetScript("OnHide", function()
+        if quiet or (UIParent and UIParent.IsShown and not UIParent:IsShown()) then return end -- (or the whole UI hidden)
+        closed()
+    end)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeCheck") end -- Escape closes it
+    W.tip(check.close, "Close", "Reopen the sign-up check from the Purge tab.")
+    -- the minute to start it, running down
+    check.track = W.fill(check, "ARTWORK", { 1, 1, 1 }, 0.08)
+    check.track:SetPoint("TOPLEFT", 16, -76)
+    check.track:SetSize(CHECK_W - 32, 6)
+    check.timer = W.fill(check, "OVERLAY", { 1, 0.25, 0.25 }, 0.9)
+    check.timer:SetPoint("TOPLEFT", check.track, "TOPLEFT")
+    check.timer:SetHeight(6)
+    check.left = W.label(check, "GameFontDisableSmall")
+    check.left:SetPoint("TOP", 0, -88)
+    check.left:SetJustifyH("CENTER")
+    check.rows = {}
+    local colW = (CHECK_W - 32) / CHECK_COLS
+    for i = 1, CHECK_MAX do
+        local row = CreateFrame("Frame", nil, check)
+        row:SetSize(colW, 18)
+        row:SetPoint("TOPLEFT", 16 + ((i - 1) % CHECK_COLS) * colW, -112 - math.floor((i - 1) / CHECK_COLS) * 18)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(14, 14)
+        row.icon:SetPoint("LEFT", 0, 0)
+        row.name = W.label(row, "GameFontHighlightSmall")
+        row.name:SetPoint("LEFT", 20, 0)
+        row.name:SetWidth(colW - 24)
+        check.rows[i] = row
+    end
+    check.more = W.label(check, "GameFontDisableSmall")
+    check.count = W.label(check, "GameFontHighlightSmall")
+    check.count:SetJustifyH("CENTER")
+    check.yes = redButton(check, "Sign up", 110, 26)
+    check.no = W.button(check, "Decline", 110, 26)
+    check.take = W.button(check, "Take over", 100, 26)
+    check.take:SetScript("OnClick", checkAct(Purge.TakeOver, "You're now leading the Purge."))
+end
+
+-- bring it back up (the Purge view's button)
+function Purge.PullCheck(p)
+    p = p or cur()
+    if not p or not Purge.CheckDue(p, nil, true) then return end
+    p.hid, p.pull = nil, true
+    Purge.ShowCheck(p)
+end
+
+-- is the sign-up check for this one due on my screen? (pulled: if asked for)
+function Purge.CheckDue(p, now, pulled)
+    if not p or phase(p, now) ~= "proposed" then return false end
+    if ns.Events and ns.Events.Busy(p) then return false end -- in another event: not for me now
+    if pulled then return true end
+    if p.hid then return false end
+    if p.no and not p.pull then return false end -- declined: out of the way (the Purge tab brings it back)
+    return mine(p) or p.me or p.pull or Purge.InviteAllowed()
+end
+
+-- which one the check shows: mine; else the one it shows already; else the newest due
+function Purge.CheckTarget(now)
+    local m = Purge.Mine(now)
+    if m then return Purge.CheckDue(m, now) and m or nil end
+    local p = check and check:IsShown() and check.p
+    if p and all()[p.id] == p and Purge.CheckDue(p, now) then return p end
+    for _, q in ipairs(Purge.List()) do
+        if Purge.CheckDue(q, now) then return q end
+    end
+    return nil
+end
+
+-- the one on the check now, if it is up
+function Purge.CheckShowing() return check and check:IsShown() and check.p or nil end
+
+-- show (or hide) and fill in the sign-up check: for p if it is due, else for whichever is
+function Purge.ShowCheck(p, now)
+    now = now or time()
+    if not (p and Purge.CheckDue(p, now)) then p = Purge.CheckTarget(now) end
+    if not p then
+        if check and check:IsShown() then
+            quiet = true
+            check:Hide()
+            quiet = nil
+        end
+        return
+    end
+    if not check then buildCheck() end
+    check.p = p
+    if not p.me then focus = p.id end -- (what commands act on: the one on screen)
+    local own = mine(p)
+    if not p.asked then
+        -- the first I hear of it
+        p.asked = true
+        ns.Print(("%s has proposed a Purge for %s (%s)."):format(p.by, SCOPES[p.sc or "guild"], length(p.len)))
+        if Data:Settings().sound then U.Call(_G.PlaySound, 8960, "Master") end -- the ready check
+    end
+    check.sub:SetText(("%s proposed a Purge for %s (%s).\nWhoever gets the most killing blows in world PvP wins."):format(
+        U.Key(p.by) == U.Key(me()) and "You" or p.by, SCOPES[p.sc or "guild"], length(p.len)))
+    local left = math.max(0, since(p) + LAPSE - now)
+    check.timer:SetWidth(math.max(1, (CHECK_W - 32) * left / LAPSE))
+    local gone = Purge.DriverGone(p)
+    if gone then
+        check.left:SetText("|cffff5c5c" .. goneText(p) .. "|r")
+    else
+        check.left:SetText(waitText(p, now, own))
+    end
+    -- who: in, out, and me if I have not answered
+    local list = {}
+    for _, e in ipairs(Purge.Standings(p)) do list[#list + 1] = { name = e.name, icon = READY, me = e.me, e = e } end
+    local declined = Purge.Declined(p)
+    for _, n in ipairs(declined) do list[#list + 1] = { name = n, icon = NOT_READY, no = true, me = U.Key(n) == U.Key(me()) } end
+    if not p.me and not p.no then table.insert(list, 1, { name = me(), icon = WAITING, me = true, wait = true }) end
+    local shown = math.min(#list, CHECK_MAX)
+    for i, row in ipairs(check.rows) do
+        local e = list[i]
+        if e then
+            row.icon:SetTexture(e.icon)
+            local c = not e.no and not e.wait and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classOf(e.e or e) or ""]
+            row.name:SetText(e.me and (e.name .. " (you)") or e.name)
+            if e.no or e.wait then row.name:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3])
+            elseif c then row.name:SetTextColor(c.r, c.g, c.b) else row.name:SetTextColor(1, 1, 1) end
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+    local lines = math.max(1, math.ceil(shown / CHECK_COLS))
+    local y = -112 - lines * 18 - 6
+    check.more:ClearAllPoints()
+    check.more:SetPoint("TOPLEFT", 16, y + 4)
+    if #list > CHECK_MAX then
+        check.more:SetText(("and %d more"):format(#list - CHECK_MAX))
+        y = y - 14
+    else
+        check.more:SetText("")
+    end
+    local ins = #Purge.Standings(p)
+    check.count:ClearAllPoints()
+    check.count:SetPoint("TOP", 0, y - 4)
+    check.count:SetText(("|cff6be67a%d in|r   |cff8c8c94%d out|r%s"):format(ins, #declined,
+        own and ins < MIN_PLAYERS and ("   Needs " .. MIN_PLAYERS .. " players") or ""))
+    -- the buttons
+    check.yes:ClearAllPoints()
+    check.no:ClearAllPoints()
+    check.take:Hide()
+    check.yes:SetAlpha(own and ins < MIN_PLAYERS and 0.5 or 1) -- (Start: not yet)
+    local by = y - 30
+    if own then
+        check.yes.label:SetText("Start")
+        check.yes:SetScript("OnClick", checkAct(Purge.Go))
+        check.no.label:SetText("Cancel")
+        check.no:SetScript("OnClick", checkAct(Purge.Stop, "You cancelled the Purge."))
+    else
+        check.yes.label:SetText(p.me and "Signed up" or "Sign up")
+        check.yes:SetScript("OnClick", function() if not p.me then checkAct(Purge.OptIn, Purge.SayIn)() end end)
+        check.no.label:SetText(p.no and "Declined" or "Decline")
+        check.no:SetScript("OnClick", function() if not p.no then checkAct(Purge.OptOut, Purge.SayDeclined)() end end)
+    end
+    if gone and p.me and not own then
+        check.yes:SetPoint("TOPRIGHT", check, "TOP", -56, by)
+        check.no:SetPoint("LEFT", check.yes, "RIGHT", 6, 0)
+        check.take:SetPoint("LEFT", check.no, "RIGHT", 6, 0)
+        check.take:Show()
+    else
+        check.yes:SetPoint("TOPRIGHT", check, "TOP", -3, by)
+        check.no:SetPoint("TOPLEFT", check, "TOP", 3, by)
+    end
+    check:SetHeight(-(by - 26 - 14))
+    check:Show()
+end
+
+function Purge.CheckFrame() return check end -- (for the tests)
+
+-------------------------------------------------------------------------------
+-- The results: the final standings pop up for everyone who took part, with a
+-- fanfare (or the announcer's "purge_over" line, if the chosen voice has one)
+-------------------------------------------------------------------------------
+local RES_W, RES_ROWS, RES_ROW_H = 400, 10, 20
+local board
+
+local function ordinal(n)
+    local tens = n % 100
+    if tens >= 11 and tens <= 13 then return n .. "th" end
+    local last = n % 10
+    return n .. (last == 1 and "st" or last == 2 and "nd" or last == 3 and "rd" or "th")
+end
+Purge.Ordinal = ordinal
+
+local function buildResults()
+    W = W or ns.W
+    board = CreateFrame("Frame", "MarkedForDeathPurgeResults", UIParent)
+    board:SetSize(RES_W, 300)
+    board:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+    board:SetFrameStrata("DIALOG")
+    board:EnableMouse(true)
+    if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeResults") end -- Escape closes it
+    local bg = W.fill(board, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
+    bg:SetAllPoints()
+    W.outline(board, { 1, 1, 1 }, 0.14)
+    local edge = W.fill(board, "BORDER", { 1, 0.25, 0.25 })
+    edge:SetPoint("TOPLEFT")
+    edge:SetPoint("TOPRIGHT")
+    edge:SetHeight(3)
+    board.title = W.label(board, "GameFontNormalLarge")
+    board.title:SetPoint("TOP", 0, -14)
+    board.title:SetJustifyH("CENTER")
+    board.title:SetText("|cffff4040THE PURGE IS OVER|r")
+    board.winner = W.label(board, "GameFontHighlight", { 1, 0.82, 0.1 })
+    board.winner:SetPoint("TOP", 0, -40)
+    board.winner:SetJustifyH("CENTER")
+    board.mine = W.label(board, "GameFontDisableSmall")
+    board.mine:SetPoint("TOP", 0, -60)
+    board.mine:SetJustifyH("CENTER")
+    board.rows = {}
+    for i = 1, RES_ROWS do
+        local row = CreateFrame("Frame", nil, board)
+        row:SetSize(RES_W - 32, RES_ROW_H)
+        row:SetPoint("TOPLEFT", 16, -84 - (i - 1) * RES_ROW_H)
+        if i % 2 == 0 then
+            local stripe = W.fill(row, "BACKGROUND", { 1, 1, 1 }, 0.03)
+            stripe:SetAllPoints()
+        end
+        row.me = W.fill(row, "BORDER", W.ACCENT, 0.22)
+        row.me:SetAllPoints()
+        row.bar = W.fill(row, "ARTWORK", { 0.5, 0.5, 0.5 }, 0.6)
+        row.bar:SetPoint("LEFT", 150, 0)
+        row.bar:SetHeight(RES_ROW_H - 8)
+        row.rank = W.label(row, "GameFontHighlightSmall")
+        row.rank:SetPoint("LEFT", 4, 0)
+        row.name = W.label(row, "GameFontHighlightSmall")
+        row.name:SetPoint("LEFT", 30, 0)
+        row.name:SetWidth(116)
+        row.kb = W.label(row, "GameFontHighlightSmall")
+        row.kb:SetPoint("RIGHT", -4, 0)
+        row.kb:SetJustifyH("RIGHT")
+        board.rows[i] = row
+    end
+    board.foot = W.label(board, "GameFontDisableSmall")
+    board.foot:SetJustifyH("CENTER")
+    board.close = W.button(board, "Close", 110, 26)
+    board.close:SetScript("OnClick", function() board:Hide() end)
+end
+
+-- the final standings on screen; wrap: the moment it ends (the sound plays)
+function Purge.ShowResults(p, wrap, now)
+    p = p or cur()
+    if not p or phase(p, now) ~= "over" then return end
+    if not board then buildResults() end
+    local rows = Purge.Standings(p)
+    board.winner:SetText(Purge.Winner(p))
+    local mineAt
+    for i, r in ipairs(rows) do if r.me then mineAt = i end end
+    if mineAt then
+        local place = Purge.Place(rows, mineAt)
+        local tie = (rows[mineAt - 1] and rows[mineAt - 1].kb == rows[mineAt].kb) or (rows[mineAt + 1] and rows[mineAt + 1].kb == rows[mineAt].kb)
+        board.mine:SetText(("You %s %s of %d with %d %s."):format(tie and "tied for" or "finished", ordinal(place), #rows, rows[mineAt].kb, blows(rows[mineAt].kb)))
+    else
+        board.mine:SetText("Final standings")
+    end
+    -- the top ten; when I am further down, I take the last row with my own rank
+    local list = {}
+    for i = 1, math.min(#rows, RES_ROWS) do list[i] = i end
+    if mineAt and mineAt > RES_ROWS then list[RES_ROWS] = mineAt end
+    local top = rows[1] and rows[1].kb or 0
+    local barW = RES_W - 32 - 150 - 40
+    for i, row in ipairs(board.rows) do
+        local at = list[i]
+        local e = at and rows[at]
+        if e then
+            local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[classOf(e) or ""]
+            row.rank:SetText(tostring(Purge.Place(rows, at)))
+            row.name:SetText(e.name)
+            if c then row.name:SetTextColor(c.r, c.g, c.b) else row.name:SetTextColor(1, 1, 1) end
+            row.kb:SetText(tostring(e.kb))
+            local col = c and { c.r, c.g, c.b } or { 0.55, 0.55, 0.6 }
+            row.bar:SetColorTexture(col[1] * 0.6, col[2] * 0.6, col[3] * 0.6, 0.95)
+            row.bar:SetWidth(math.max(1, barW * (top > 0 and e.kb / top or 0)))
+            if top > 0 and e.kb > 0 then row.bar:Show() else row.bar:Hide() end
+            if e.me then row.me:Show() else row.me:Hide() end
+            row:Show()
+        else
+            row:Hide()
+        end
+    end
+    local total = 0
+    for _, r in ipairs(rows) do total = total + r.kb end
+    local y = -84 - math.max(1, #list) * RES_ROW_H - 10
+    board.foot:ClearAllPoints()
+    board.foot:SetPoint("TOP", 0, y)
+    local ran = p.s and p.e and math.max(1, math.floor((p.e - p.s) / 60 + 0.5)) or p.len -- (ended early: how long it ran)
+    board.foot:SetText(("%s, %d %s total. %s, %s."):format(Purge.Players(#rows), total, blows(total), length(ran), SCOPES[p.sc or "guild"]))
+    board.close:ClearAllPoints()
+    board.close:SetPoint("TOP", 0, y - 22)
+    board:SetHeight(-(y - 22 - 26 - 14))
+    board:Show()
+    if wrap and Data:Settings().sound then
+        local voiced = ns.Alert and ns.Alert.Voice and ns.Alert:Voice("purge_over")
+        if not voiced and not U.True(U.Call(_G.PlaySound, WRAP_SOUND, "Master")) then U.Call(_G.PlaySound, 888, "Master") end
+    end
+end
+
+function Purge.ResultsFrame() return board end -- (for the tests)

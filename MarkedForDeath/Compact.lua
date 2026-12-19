@@ -56,14 +56,14 @@ function Compact.Meter(now)
     local all, title = {}, nil
     local P = ns.Purge and ns.Purge.Shown(now)
     if P then
-        local running = ns.Purge.Running(now)
-        title = "|cffff4040The Purge|r  |cff8c8c94" .. (running and ns.Purge.Left(P, now) or "over") .. "|r"
+        title = "|cffff4040The Purge|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
+            .. "  |cff8c8c94" .. ns.Purge.Status(P, now) .. "|r"
         for _, r in ipairs(ns.Purge.Standings(P)) do
             local board = Data.db.board and Data.db.board[U.Key(r.name) or ""]
             all[#all + 1] = { name = r.name, value = r.kb, me = r.me,
                 class = r.me and U.Str(select(2, U.Call(_G.UnitClass, "player"))) or (board and board.class) }
         end
-        if #all == 0 then title = title .. "\n|cff8c8c94Nobody in it yet. /mfd purge join|r" end
+        if #all == 0 then title = title .. "\n|cff8c8c94No players yet.|r" end
     else
         local sc = meterScope()
         title = "Leaderboard  |cff8c8c94" .. SCOPES[sc][1] .. "|r"
@@ -74,6 +74,7 @@ function Compact.Meter(now)
     local rows, top = {}, all[1] and all[1].value or 0
     for i, r in ipairs(all) do
         r.rank = i
+        if P and i > 1 and all[i - 1].value == r.value then r.rank = all[i - 1].rank end -- (the Purge: ties share a place)
         r.frac = top > 0 and r.value / top or 0
         if i <= METER_ROWS then rows[#rows + 1] = r end
         if r.me and i > METER_ROWS then rows[METER_ROWS] = r end
@@ -95,7 +96,8 @@ local function buildMeter()
     head.label = W.label(head, "GameFontHighlightSmall")
     head.label:SetPoint("TOPLEFT")
     head:SetScript("OnClick", function()
-        if ns.Purge and ns.Purge.Shown() then return end
+        local P = ns.Purge and ns.Purge.Shown()
+        if P then ns.UI:ShowPurge(P.id) return end
         Data:Settings().meterScope = SCOPES[meterScope()][2]
         Compact:Refresh()
     end)
@@ -103,11 +105,12 @@ local function buildMeter()
         U.TipFor(self)
         if ns.Purge and ns.Purge.Shown() then
             GameTooltip:AddLine("The Purge")
-            GameTooltip:AddLine("Killing blows on enemy players in world PvP, by everyone in the guild who joined. /mfd purge", 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine("Players ranked by world PvP killing blows.", 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine("Click to open the Purge tab.", 0.6, 0.6, 0.6)
         else
             GameTooltip:AddLine("Leaderboard")
-            GameTooltip:AddLine("You against the friends and guild members who run the addon.", 0.8, 0.8, 0.8, true)
-            GameTooltip:AddLine("Click: world PvP, battlegrounds or both.", 0.6, 0.6, 0.6)
+            GameTooltip:AddLine("You vs. friends and guildies with the addon.", 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine("Click to cycle world PvP, BGs and total.", 0.6, 0.6, 0.6)
         end
         GameTooltip:Show()
     end)
@@ -214,13 +217,17 @@ function Compact:Refresh()
         widest = math.max(widest, U.Num(frame.lines[i]:GetStringWidth()) or 190)
     end
     local meterOn = Data:Settings().meter and true or false
+    local m = meterOn and Compact.Meter(time())
+    if m then -- the meter's title counts too
+        frame.meter.head.label:SetText(m.title)
+        widest = math.max(widest, U.Num(frame.meter.head.label:GetStringWidth()) or 0)
+    end
     local width = math.max(meterOn and 210 or 180, widest + 24) -- as wide as its text
     frame:SetWidth(width)
     frame:SetHeight(BASE_H)
-    if meterOn then
-        local m = Compact.Meter(time())
+    if m then
         local mt = frame.meter
-        mt.head.label:SetText(m.title)
+        mt.head:SetWidth(width - 24)
         local lines = select(2, m.title:gsub("\n", "")) + 1
         local top = 6 + lines * 14
         for i, b in ipairs(mt.bars) do

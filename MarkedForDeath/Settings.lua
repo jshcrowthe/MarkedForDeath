@@ -20,22 +20,27 @@ local SECTIONS = {
         { "chat", "Chat line", "Says in chat who is nearby and what they did to you." },
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
         { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
+        { "purgeInvites", "Purge invites", choices = {
+            { "on", "Always", "Show Purge invites from your party, raid or guild." },
+            { "world", "World only", "No popups in dungeons, raids, BGs or arenas. Shows after you leave." },
+            { "off", "Never", "No popups. You can still join from the Purge tab." },
+        } },
     } },
     { "Kills", {
         { "brag", "Kill announcements", "The banner for a world PvP kill and the small one for a battleground streak." },
-        { "guildPosts", "Post to guild chat", "A penta kill or more: one line, once the kills stop chaining." },
+        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and guild Purge wrap-ups." },
         { "partyPosts", "Post to group chat", choices = {
-            { "auto", "Auto", "Each of your kills, while someone else in the party or raid runs the addon." },
-            { "on", "Always", "Each of your kills, in any party or raid." },
-            { "off", "Never", "Nothing in party or raid chat." },
+            { "auto", "Auto", "Your kills, if another group member runs the addon, and Purge wrap-ups." },
+            { "on", "Always", "Each of your kills in any party or raid, and Purge wrap-ups." },
+            { "off", "Never", "Nothing in party or raid chat, not even Purge wrap-ups." },
         } },
     } },
     { "Tracker", {
         { "compact", "Compact tracker", "The small on-screen tracker: kills and deaths this session and today." },
-        { "meter", "Leaderboard meter", "Bars under the tracker, like a damage meter: you against friends and guild. During The Purge, its killing blows." },
+        { "meter", "Leaderboard meter", "Leaderboard bars under the tracker, like a damage meter. Purge standings too." },
     } },
 }
-local ROW_H = 22
+local ROW_H = 20
 local VOICES_PER_ROW = 5
 local pane
 local boxes = {}

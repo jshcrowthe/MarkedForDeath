@@ -11,13 +11,14 @@ ns.UI = UI
 local ROWS, ROW_H, WIDTH = 13, 24, 860
 local TOP = 130                -- y of the first row below the frame's top
 local SUB = 220                -- the second row: a group's views switch here, the view's own buttons start after it
--- The tabs: four groups of views. A group with more than one view switches
--- between them in the second row, and the window comes back to the one last
--- shown in each group.
+-- The tabs: groups of views. A group with more than one view (or one marked
+-- always, like Events, which will have more) switches between them in the
+-- second row, and the window comes back to the one last shown in each group.
 local GROUPS = {
     { "players", "Enemies", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" }, { "guilds", "Guilds" } } },
     { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
     { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
+    { "events", "Events", { { "purge", "The Purge" } }, always = true }, -- world PvP events
     { "stats", "Stats", { { "stats", "Stats" } } },
 }
 local groupOf, lastView = {}, {}
@@ -486,8 +487,8 @@ local function build()
         UI:Refresh()
     end
     for i, g in ipairs(GROUPS) do
-        local b = button(frame, g[2], 140, 24)
-        b:SetPoint("TOPLEFT", 12 + (i - 1) * 144, -44)
+        local b = button(frame, g[2], 124, 24)
+        b:SetPoint("TOPLEFT", 12 + (i - 1) * 128, -44) -- (clear of the search box at the right)
         b.title = g[2]
         b.under = fill(b, "ARTWORK", ACCENT)
         b.under:SetPoint("BOTTOMLEFT")
@@ -495,8 +496,8 @@ local function build()
         b.under:SetHeight(2)
         b:SetScript("OnClick", function() show(lastView[g[1]]) end)
         tabs[g[1]] = b
-        -- its views, in the second row (only when there are two)
-        if #g[3] > 1 then
+        -- its views, in the second row (only when there are two, or always)
+        if #g[3] > 1 or g.always then
             for j, v in ipairs(g[3]) do
                 local vb = button(frame, v[2], 100, 22)
                 vb:SetPoint("TOPLEFT", 12 + (j - 1) * 104, -72)
@@ -627,6 +628,7 @@ local function build()
     frame.bounty = ns.Bounty:Build(frame)
     frame.watch = ns.Watch:Build(frame)
     frame.guilds = ns.Guilds:Build(frame)
+    frame.purge = ns.Purge:Build(frame)
     frame.settings = ns.Settings:Build(frame)
 
     -- footer: a player's name, on the Watching view (with the Watch button:
@@ -970,6 +972,14 @@ function UI:ShowBounties()
     self:Refresh()
 end
 
+function UI:ShowPurge(id)
+    if not frame then build() end
+    frame:Show()
+    if id then ns.Purge.Select(id) end
+    kind = "purge"
+    self:Refresh()
+end
+
 function UI:ShowBoard()
     if not frame then build() end
     frame:Show()
@@ -996,7 +1006,8 @@ function UI:Refresh()
     frame.summary:SetText(("%d alerting   |cffff5c5c%d %s|r   |cff6be67a%d %s|r"):format(marked,
         deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
 
-    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w"), guilds = #Data:Guilds() }
+    local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w"), guilds = #Data:Guilds(),
+        purge = ns.Purge.OnCount() > 0 and ns.Purge.OnCount() or nil }
     local group = groupOf[kind]
     if group then lastView[group] = kind end
     for k, b in pairs(tabs) do
@@ -1043,6 +1054,7 @@ function UI:Refresh()
     frame.bounty:Hide()
     frame.watch:Hide()
     frame.guilds:Hide()
+    frame.purge:Hide()
     frame.settings:Hide()
     if listing then frame.head:Show() else frame.head:Hide() end
     if kind == "stats" then
@@ -1082,6 +1094,9 @@ function UI:Refresh()
     elseif kind == "guilds" then
         frame.guilds:Show()
         ns.Guilds:Refresh()
+    elseif kind == "purge" then
+        frame.purge:Show()
+        ns.Purge:Refresh()
     end
 
     if listing and #list == 0 then

@@ -65,6 +65,7 @@ local VOICE = {
 }
 Brag.VOICES = {}
 for _, key in pairs(VOICE) do Brag.VOICES[#Brag.VOICES + 1] = key end
+Brag.VOICES[#Brag.VOICES + 1] = "purge_over" -- the end of The Purge (Purge.lua)
 table.sort(Brag.VOICES)
 
 -- e: the victim's entry AFTER the kill was recorded. ctx:
