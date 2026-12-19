@@ -102,6 +102,10 @@ local function all()
     if not db then return {} end
     if type(db.purges) ~= "table" then db.purges = {} end
     db.purge = nil -- (one at a time, before)
+    if not Purge.testsCleared then -- made-up ones (/mfd test purge) last one session
+        Purge.testsCleared = true
+        for id, p in pairs(db.purges) do if p.test then db.purges[id] = nil end end
+    end
     return db.purges
 end
 local function R(p)
@@ -370,7 +374,11 @@ local function send(text, fam)
     return true
 end
 -- this message about this Purge, to everyone it is for
-local function tell(p, a, extra) return send(Purge.Encode(a, p, extra), family(p.sc)) end
+-- (a made-up one, /mfd test purge, tells nobody)
+local function tell(p, a, extra)
+    if p.test then return true end
+    return send(Purge.Encode(a, p, extra), family(p.sc))
+end
 
 local function changed()
     Purge.rev = (Purge.rev or 0) + 1
@@ -807,6 +815,11 @@ end
 
 local function wrapUp(p)
     if p.posted then return end
+    if p.test then -- made up: shown to me only
+        for _, line in ipairs(Purge.WrapUp(p)) do ns.Print("(test, not posted) " .. line) end
+        p.posted = true
+        return
+    end
     local channel = Purge.PostChannel(p)
     local said = false
     if channel == "GUILD" then
@@ -942,6 +955,7 @@ function Purge:Pump()
     local now = time()
     local list = Purge.List()
     if #list == 0 then return end
+    if Purge.TestTick then Purge.TestTick(now) end
     for _, p in ipairs(list) do tick(p, now) end
     prune(now)
     local my = Purge.Mine(now)
@@ -1059,6 +1073,124 @@ function Purge:Command(arg)
         print("  /mfd purge status - where they stand")
     end
     if why then ns.Print(why) end
+end
+
+-------------------------------------------------------------------------------
+-- /mfd test purge: made-up Purges from made-up players, to try it all alone.
+-- They come in as if from the guild and nothing about them is sent: not my
+-- sign-up, my count, nor the wrap-up (that is printed to me). Gone at the
+-- next login, or with /mfd test purge off.
+-------------------------------------------------------------------------------
+local FAKES = { "Dara (test)", "Wren (test)", "Holt (test)", "Ivy (test)", "Brask (test)", "Sel (test)",
+    "Moss (test)", "Quill (test)", "Rook (test)", "Tamsin (test)", "Vale (test)", "Yarrow (test)" }
+local sims = {} -- id -> { names = { ... }, made = GetTime(), nextKill = }
+local simN = 0
+
+local function inject(a, p, sender, extra)
+    Purge:OnMessage("MFD", Purge.Encode(a, p, extra), "GUILD", sender)
+end
+
+-- a made-up one: by a made-up player, with two more signed up; on already when running
+local function simulate(running, minutes)
+    if Purge.OnCount() >= MAX_ON then return nil, "Too many Purges are on." end
+    simN = simN + 1
+    local now = time()
+    local names = {}
+    for i = 1, 3 do names[i] = FAKES[((simN - 1) * 3 + i - 1) % #FAKES + 1] end
+    local m = { id = ("test-%d-%d"):format(now, simN), by = names[1], sc = "guild", len = minutes, at = now }
+    if running then m.at, m.s = now - 90, now - 60 end
+    sims[m.id] = { names = names, made = GetTime(), nextKill = GetTime() + 8 }
+    inject("start", m, names[1])
+    local p = all()[m.id]
+    if not p then sims[m.id] = nil return nil, "It couldn't be made." end
+    p.test = true
+    for i, name in ipairs(names) do inject("in", p, name, running and (i * 2 - 1) or 0) end
+    return p
+end
+
+-- what the made-up players do: stay here, start one I signed up for (or after
+-- a while anyway), and now and then get a killing blow
+function Purge.TestTick(now)
+    for id, sim in pairs(sims) do
+        local p = all()[id]
+        if not p then
+            sims[id] = nil
+        else
+            local r = R(p)
+            for _, name in ipairs(sim.names) do
+                if p.board[U.Key(name)] then r.heard[U.Key(name)] = GetTime() end
+            end
+            local ph = phase(p, now)
+            if ph == "proposed" and not mine(p) then
+                if p.me and not sim.meAt then sim.meAt = GetTime() end
+                if (sim.meAt and GetTime() - sim.meAt >= 5) or GetTime() - sim.made >= 40 then
+                    local s = now + COUNTDOWN
+                    inject("start", { id = p.id, by = p.by, sc = p.sc, len = p.len, at = p.at, s = s }, driver(p))
+                end
+            elseif ph == "running" and GetTime() >= sim.nextKill then
+                sim.nextKill = GetTime() + 12 + math.random() * 12
+                local name = sim.names[math.random(#sim.names)]
+                local e = p.board[U.Key(name)]
+                if e and not e.no then inject("in", p, name, e.kb + 1) end
+            end
+        end
+    end
+end
+
+local function simsOn(running)
+    local list = {}
+    for id in pairs(sims) do
+        local p = all()[id]
+        if p and (running and phase(p) == "running" or (not running and active(p))) then list[#list + 1] = p end
+    end
+    return list
+end
+
+function Purge:Test(arg)
+    local verb = U.Trim(arg or ""):lower()
+    if verb == "" or verb == "one" then
+        local p, why = simulate(false, 15)
+        if p then ns.Print(("Test: %s proposed a Purge (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by)) end
+        if why then ns.Print(why) end
+    elseif verb == "two" then
+        local a, why = simulate(false, 15)
+        local b = a and simulate(true, 30)
+        if b then ns.Print(("Test: %s proposed a Purge and %s's is running alongside (made up, nothing is sent)."):format(a.by, b.by)) end
+        if why then ns.Print(why) end
+    elseif verb == "kills" then
+        local list = simsOn(true)
+        if #list == 0 then ns.Print("No test Purge is running. /mfd test purge two starts one.") return end
+        for _, p in ipairs(list) do
+            for _, name in ipairs(sims[p.id].names) do
+                local e = p.board[U.Key(name)]
+                if e and not e.no then inject("in", p, name, e.kb + math.random(1, 3)) end
+            end
+        end
+        ns.Print("Test: killing blows for the made-up players.")
+    elseif verb == "end" then
+        local list = simsOn(false)
+        if #list == 0 then ns.Print("No test Purge is on.") return end
+        for _, p in ipairs(list) do inject("stop", p, driver(p)) end
+        ns.Print("Test: the made-up leaders ended their Purges. The results come in a few seconds.")
+    elseif verb == "off" or verb == "clear" then
+        local t, n = all(), 0
+        for id, p in pairs(t) do
+            if p.test then
+                t[id], rt[id], n = nil, nil, n + 1
+                if focus == id then focus = nil end
+            end
+        end
+        sims = {}
+        if Purge.Uninvite then Purge.Uninvite() end
+        changed()
+        ns.Print(n > 0 and ("Test: %d made-up %s cleared."):format(n, n == 1 and "Purge" or "Purges") or "No test Purges to clear.")
+    else
+        print("  /mfd test purge - a made-up player proposes a Purge (nothing is sent)")
+        print("  /mfd test purge two - one in sign-up and another running alongside")
+        print("  /mfd test purge kills - killing blows for the made-up players")
+        print("  /mfd test purge end - the made-up leaders end theirs: the results")
+        print("  /mfd test purge off - clear the made-up Purges")
+    end
 end
 
 -------------------------------------------------------------------------------
