@@ -1004,6 +1004,7 @@ end
 
 -- what declining says
 function Purge.SayDeclined() ns.Print("You declined the Purge. You can still join later from the Purge tab.") end
+function Purge.SayWithdrew() ns.Print("You withdrew from the Purge. You can sign up again until it starts.") end
 
 -- where they stand, in chat: every one on, and the standings of mine
 local function sayStatus()
@@ -1043,9 +1044,10 @@ function Purge:Command(arg)
     elseif verb == "signup" or verb == "join" or verb == "in" then
         p, why = self:OptIn()
         if p then Purge.SayIn(p) end
-    elseif verb == "decline" or verb == "no" or verb == "optout" or (verb == "out" and ph == "proposed") then
+    elseif verb == "decline" or verb == "no" or verb == "optout" or verb == "withdraw" or (verb == "out" and ph == "proposed") then
+        local was = cur() and cur().me
         p, why = self:OptOut()
-        if p then Purge.SayDeclined() end
+        if p then if was then Purge.SayWithdrew() else Purge.SayDeclined() end end
     elseif verb == "leave" or verb == "out" then
         local how
         p, why, how = self:Leave()
@@ -1066,7 +1068,7 @@ function Purge:Command(arg)
         sayStatus()
         print("  /mfd purge - open the Purge tab, or the sign-up check")
         print("  /mfd purge propose [party | raid | guild] [minutes] - propose a Purge for your group or, if solo, your guild")
-        print("  /mfd purge signup | decline - answer the sign-up check")
+        print("  /mfd purge signup | decline - answer the sign-up check (withdraw: take back a sign-up)")
         print("  /mfd purge join | leave - join or leave once it has started")
         print("  /mfd purge start | cancel | end - start it, cancel it, or end it early (leader only)")
         print("  /mfd purge takeover - take over if the leader leaves or goes AFK")
@@ -1378,7 +1380,14 @@ function Purge:Build(frame)
         local ph = phase(p)
         if ph == "over" then form, lastWhy = true, nil; Purge:Refresh() return end
         if ph == "proposed" then
-            Purge.PullCheck(p)
+            if p.me and not mine(p) then
+                local q, why = Purge:OptOut(p)
+                lastWhy = why
+                if q then Purge.SayWithdrew() end
+                Purge:Refresh()
+            else
+                Purge.PullCheck(p)
+            end
         elseif p and p.me then
             act(Purge.Leave, "You left the Purge.", p)()
         elseif p then
@@ -1390,6 +1399,7 @@ function Purge:Build(frame)
     r.second:SetScript("OnClick", function()
         local p = pane.p
         if phase(p) == "over" then Purge.ShowResults(p) return end
+        if phase(p) == "proposed" then Purge.PullCheck(p) return end
         if mine(p) then
             local q, why, how = Purge:Stop(p)
             lastWhy = why
@@ -1522,7 +1532,14 @@ function Purge:Refresh()
             r.line:SetText(("%d in, %d out.   %s"):format(#rows, #declined,
                 left or ((p.no and "You declined. " or (p.me and not own and "You're signed up. " or "")) .. waitText(p, now, own))))
             r.col:SetText("")
-            r.main.label:SetText("Show sign-up")
+            if p.me and not own then -- signed up: withdraw, or look at the check again
+                r.main.label:SetText("Withdraw")
+                tint(r.main, false)
+                r.second.label:SetText("Show sign-up")
+                r.second:Show()
+            else
+                r.main.label:SetText("Show sign-up")
+            end
             if busy then r.main:Hide() end
         elseif ph == "countdown" or ph == "running" then
             if ph == "countdown" then
@@ -1992,7 +2009,7 @@ function Purge.ShowCheck(p, now)
     check.yes:ClearAllPoints()
     check.no:ClearAllPoints()
     check.take:Hide()
-    check.yes:SetAlpha(own and ins < MIN_PLAYERS and 0.5 or 1) -- (Start: not yet)
+    check.yes:SetAlpha(((own and ins < MIN_PLAYERS) or (not own and p.me)) and 0.5 or 1) -- (Start: not yet; Signed up: done)
     local by = y - 30
     if own then
         check.yes.label:SetText("Start")
@@ -2002,8 +2019,12 @@ function Purge.ShowCheck(p, now)
     else
         check.yes.label:SetText(p.me and "Signed up" or "Sign up")
         check.yes:SetScript("OnClick", function() if not p.me then checkAct(Purge.OptIn, Purge.SayIn)() end end)
-        check.no.label:SetText(p.no and "Declined" or "Decline")
-        check.no:SetScript("OnClick", function() if not p.no then checkAct(Purge.OptOut, Purge.SayDeclined)() end end)
+        -- signed up: a way back out until it starts
+        check.no.label:SetText(p.me and "Withdraw" or (p.no and "Declined" or "Decline"))
+        check.no:SetScript("OnClick", function()
+            if p.me then checkAct(Purge.OptOut, Purge.SayWithdrew)()
+            elseif not p.no then checkAct(Purge.OptOut, Purge.SayDeclined)() end
+        end)
     end
     if gone and p.me and not own then
         check.yes:SetPoint("TOPRIGHT", check, "TOP", -56, by)

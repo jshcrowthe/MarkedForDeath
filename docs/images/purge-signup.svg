@@ -83,12 +83,18 @@
 <text x="374.1" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">New Purge</text>
 <text x="12.0" y="127.7" font-size="16" text-anchor="start" fill="rgb(255,209,0)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ff4040">The Purge</tspan>   <tspan fill="#ffffff">Your guild, 1 hour. Proposed by Dara Quill</tspan></text>
 <text x="12.0" y="149.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">5 in, 1 out.   You're signed up. Waiting for Dara Quill to start (42s).</text>
-<rect x="708.0" y="112.0" width="140.0" height="28.0" fill="rgb(204,31,31)" fill-opacity="0.850"/>
+<rect x="708.0" y="112.0" width="140.0" height="28.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="708.0" y="112.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="708.0" y="139.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="708.0" y="112.0" width="1.0" height="28.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="847.0" y="112.0" width="1.0" height="28.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="746.9" y="129.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Show sign-up</text>
+<text x="756.8" y="129.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Withdraw</text>
+<rect x="580.0" y="112.0" width="120.0" height="28.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="580.0" y="112.0" width="120.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="580.0" y="139.0" width="120.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="580.0" y="112.0" width="1.0" height="28.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="699.0" y="112.0" width="1.0" height="28.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="608.9" y="129.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Show sign-up</text>
 <rect x="12.0" y="189.0" width="836.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="16.0" y="183.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">#</text>
 <text x="48.0" y="183.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Player</text>
