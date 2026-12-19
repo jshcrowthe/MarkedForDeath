@@ -2419,9 +2419,31 @@ end)()
     P:OnMessage("MFD", "P1;a=out;id=" .. id, "GUILD", "Late Larry-TestRealm")
     check("purge: and leave again", P.Current().board["late larry"], nil)
     check("purge: the meter counts down", C.Meter(time()).title:find("starts in", 1, true) ~= nil, true)
-    now = now + 10
-    P:Pump()
+    -- its sounds: the game's countdown ticks, then the sound it ends with
+    local kits, oldPlaySound = {}, PlaySound
+    PlaySound = function(id) kits[#kits + 1] = id end
+    for _ = 1, 10 do now = now + 1; P:Pump() end
+    PlaySound = oldPlaySound
+    check("purge: a tick each second, then the end", table.concat(kits, ","), "25477,25477,25477,25477,25477,25477,25477,25477,25477,25478")
     check("purge: it has begun", P.Phase() .. " " .. cd.big.text, "running HAS BEGUN")
+    -- with a boss mod installed: its countdown voice for the last five
+    do
+        check("count: no boss mod: the game's tick", table.concat({ P.CountSound(3) }, " "), "kit 25477")
+        SOUNDKIT = { UI_COUNTDOWN_TIMER = 111, UI_COUNTDOWN_FINISHED = 222 }
+        check("count: the game's player countdown sounds when it has them", P.CountSound(3) and select(2, P.CountSound(3)) .. "/" .. select(2, P.CountSound(0)), "111/222")
+        DBM = { Options = { PullVoice = "Kolt" } }
+        function DBM:GetCountSounds() return { { value = "Corsica", path = "C\\", max = 10 }, { value = "Kolt", path = "K\\", max = 10 } } end
+        check("count: DBM: its pull voice", table.concat({ P.CountSound(3) }, " "), "dbm K\\3.ogg")
+        check("count: DBM: quiet before the last five", P.CountSound(8), nil)
+        check("count: DBM: the end is the game's", select(2, P.CountSound(0)), 222)
+        DBM = nil
+        BigWigsAPI = { HasCountdown = function(_, v) return v == "English: Amy" or v == "Mine" end,
+            GetCountdownSound = function(_, v, n) return v .. "/" .. n end }
+        check("count: BigWigs without its core loaded: its default voice", table.concat({ P.CountSound(2) }, " "), "file English: Amy/2")
+        BigWigs = { GetPlugin = function(_, name) return name == "Countdown" and { db = { profile = { voice = "Mine" } } } or nil end }
+        check("count: BigWigs: the voice picked in it", select(2, P.CountSound(2)), "Mine/2")
+        BigWigsAPI, BigWigs, SOUNDKIT = nil, nil, nil
+    end
     now = now + 5
     P:Pump()
     check("purge: then the countdown goes", cd:IsShown(), false)
