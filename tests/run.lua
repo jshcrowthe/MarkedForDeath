@@ -3011,6 +3011,47 @@ end)()
     check("multi: status lists both", said("Guild Boss's Purge for your guild") and said("Quick Draw's Purge for your guild"), true)
     popup:Hide()
 
+    -- signed up: a way back out (Withdraw) until it starts
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        pump()
+        sent, printed = {}, {}
+        P:OnMessage("MFD", prop("wd", "Guild Boss", time(), 30), "GUILD", "Guild Boss-TestRealm")
+        local wp = P.Get("wd")
+        P:Pump()
+        check("withdraw: before signing up the check says Decline", chk:IsShown() and chk.no.label.text, "Decline")
+        chk.yes.scripts.OnClick()
+        check("withdraw: signed up, the check offers Withdraw", wp.me and chk.no.label.text, "Withdraw")
+        chk.no.scripts.OnClick()
+        check("withdraw: Withdraw takes me out", wp.me == nil and wp.no == true, true)
+        check("withdraw: and says so", said("You withdrew from the Purge."), true)
+        check("withdraw: the check goes", chk:IsShown(), false)
+        pump()
+        local told = false
+        for _, m in ipairs(sent) do if m.text == "P1;a=no;id=wd" then told = true end end
+        check("withdraw: the others are told", told, true)
+        -- the tab: sign up again from the check it brings back, then Withdraw there
+        P.Select("wd")
+        P:Refresh()
+        check("withdraw: withdrawn: the tab offers the check", pane.run.main.label.text, "Show sign-up")
+        pane.run.main.scripts.OnClick()
+        check("withdraw: which comes back", chk:IsShown() and chk.yes.label.text, "Sign up")
+        chk.yes.scripts.OnClick()
+        P:Refresh()
+        check("withdraw: signed up again: the tab offers Withdraw", wp.me and pane.run.main.label.text, "Withdraw")
+        check("withdraw: and Show sign-up beside it", pane.run.second:IsShown() and pane.run.second.label.text, "Show sign-up")
+        pane.run.main.scripts.OnClick()
+        check("withdraw: the tab's Withdraw takes me out", wp.me, nil)
+        SlashCmdList.MARKEDFORDEATH("purge signup")
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("purge withdraw")
+        check("withdraw: /mfd purge withdraw", wp.me == nil and said("You withdrew from the Purge."), true)
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+    end
+
     -- /mfd test purge: made-up Purges from made-up players, and nothing is sent
     do
         Data.db.purges = {}
