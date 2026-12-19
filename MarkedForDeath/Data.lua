@@ -31,6 +31,8 @@ local DEFAULTS = {
     kos = false,    -- Kill on Sight: in world PvP every enemy player I can attack counts as marked
     wanted = true,  -- alerts for the bounties and kill on sight that friends and guild members put up (Bounty)
     wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
+    meter = false,  -- the leaderboard meter under the compact tracker (Compact)
+    meterScope = "w", -- what it ranks by: "w" world kills, "b" battleground killing blows, "all" both
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
 }
 local LOG_MAX = 25

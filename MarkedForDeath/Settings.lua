@@ -32,6 +32,7 @@ local SECTIONS = {
     } },
     { "Tracker", {
         { "compact", "Compact tracker", "The small on-screen tracker: kills and deaths this session and today." },
+        { "meter", "Leaderboard meter", "Bars under the tracker, like a damage meter: you against friends and guild. During The Purge, its killing blows." },
     } },
 }
 local ROW_H = 22
@@ -47,6 +48,8 @@ function Settings.Set(key, on)
     on = on and true or false
     if key == "compact" then
         ns.Compact:Show(on) -- shows or hides it, and remembers
+    elseif key == "meter" then
+        ns.Compact:SetMeter(on) -- and the tracker, to hold it
     else
         Data:Settings()[key] = on
         if key == "kos" then ns.Compact:Refresh() end -- its switch

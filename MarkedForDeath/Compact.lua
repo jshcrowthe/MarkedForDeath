@@ -3,6 +3,10 @@
 -- the kill streak, and the latest kill or death. /mfd compact shows or hides it.
 -- Click opens the full window, drag moves it, right-click hides it. A switch
 -- at the bottom turns Kill on Sight on and off.
+-- The leaderboard meter (optional: the setting, or /mfd meter) adds bars
+-- under it, as in a damage meter: me against my friends and guild by kills
+-- (a click on its title switches world PvP, battlegrounds, both), or, during
+-- The Purge and for an hour after, the Purge's killing blows.
 local _, ns = ...
 local U, Data, W = ns.U, ns.Data, ns.W
 
@@ -10,6 +14,9 @@ local Compact = {}
 ns.Compact = Compact
 
 local frame
+local METER_ROWS, BAR_H = 5, 15
+local BASE_H = 82
+local SCOPES = { w = { "World kills", "b" }, b = { "BG killing blows", "all" }, all = { "Total kills", "w" } }
 
 local function midnight(now)
     local d = date("*t", now)
@@ -34,6 +41,97 @@ function Compact.Lines(now)
             ago == "now" and "just now" or (ago .. " ago"))
     end
     return score("Session", sk, sd, streak > 1 and ("   |cffffd11astreak " .. streak .. "|r") or ""), score("Today", tk, td), third
+end
+
+local function meterScope()
+    local sc = Data:Settings().meterScope
+    return SCOPES[sc] and sc or "w"
+end
+
+-- What the meter shows: { title =, rows = { { name, class, value, frac, rank, me } } },
+-- the top few, and me in the last place when I am further down (as a damage
+-- meter does)
+function Compact.Meter(now)
+    now = now or time()
+    local all, title = {}, nil
+    local P = ns.Purge and ns.Purge.Shown(now)
+    if P then
+        local running = ns.Purge.Running(now)
+        title = "|cffff4040The Purge|r  |cff8c8c94" .. (running and ns.Purge.Left(P, now) or "over") .. "|r"
+        for _, r in ipairs(ns.Purge.Standings(P)) do
+            local board = Data.db.board and Data.db.board[U.Key(r.name) or ""]
+            all[#all + 1] = { name = r.name, value = r.kb, me = r.me,
+                class = r.me and U.Str(select(2, U.Call(_G.UnitClass, "player"))) or (board and board.class) }
+        end
+        if #all == 0 then title = title .. "\n|cff8c8c94Nobody in it yet. /mfd purge join|r" end
+    else
+        local sc = meterScope()
+        title = "Leaderboard  |cff8c8c94" .. SCOPES[sc][1] .. "|r"
+        for _, p in ipairs(ns.Social:Board("all", sc, "k")) do
+            all[#all + 1] = { name = p.name, class = p.class, value = p[sc].k, me = p.me }
+        end
+    end
+    local rows, top = {}, all[1] and all[1].value or 0
+    for i, r in ipairs(all) do
+        r.rank = i
+        r.frac = top > 0 and r.value / top or 0
+        if i <= METER_ROWS then rows[#rows + 1] = r end
+        if r.me and i > METER_ROWS then rows[METER_ROWS] = r end
+    end
+    return { title = title, rows = rows }
+end
+
+local function buildMeter()
+    local m = CreateFrame("Frame", nil, frame)
+    m:SetPoint("TOPLEFT", 0, -BASE_H + 4)
+    m:SetPoint("RIGHT")
+    local rule = W.fill(m, "BORDER", W.LINE or { 1, 1, 1 }, 0.12)
+    rule:SetPoint("TOPLEFT", 12, 0)
+    rule:SetPoint("TOPRIGHT", -8, 0)
+    rule:SetHeight(1)
+    local head = CreateFrame("Button", nil, m)
+    head:SetPoint("TOPLEFT", 12, -4)
+    head:SetSize(180, 14)
+    head.label = W.label(head, "GameFontHighlightSmall")
+    head.label:SetPoint("TOPLEFT")
+    head:SetScript("OnClick", function()
+        if ns.Purge and ns.Purge.Shown() then return end
+        Data:Settings().meterScope = SCOPES[meterScope()][2]
+        Compact:Refresh()
+    end)
+    head:SetScript("OnEnter", function(self)
+        U.TipFor(self)
+        if ns.Purge and ns.Purge.Shown() then
+            GameTooltip:AddLine("The Purge")
+            GameTooltip:AddLine("Killing blows on enemy players in world PvP, by everyone in the guild who joined. /mfd purge", 0.8, 0.8, 0.8, true)
+        else
+            GameTooltip:AddLine("Leaderboard")
+            GameTooltip:AddLine("You against the friends and guild members who run the addon.", 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine("Click: world PvP, battlegrounds or both.", 0.6, 0.6, 0.6)
+        end
+        GameTooltip:Show()
+    end)
+    head:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    m.head = head
+    m.bars = {}
+    for i = 1, METER_ROWS do
+        local b = CreateFrame("Frame", nil, m)
+        b:SetPoint("TOPLEFT", 12, -22 - (i - 1) * BAR_H)
+        b:SetPoint("RIGHT", -8, 0)
+        b:SetHeight(BAR_H - 1)
+        b.back = W.fill(b, "BACKGROUND", { 1, 1, 1 }, 0.05)
+        b.back:SetAllPoints()
+        b.fill = W.fill(b, "BORDER", { 0.5, 0.5, 0.5 }, 0.6)
+        b.fill:SetPoint("TOPLEFT")
+        b.fill:SetPoint("BOTTOMLEFT")
+        b.name = W.label(b, "GameFontHighlightSmall")
+        b.name:SetPoint("LEFT", 4, 0)
+        b.value = W.label(b, "GameFontHighlightSmall")
+        b.value:SetPoint("RIGHT", -4, 0)
+        b.value:SetJustifyH("RIGHT")
+        m.bars[i] = b
+    end
+    frame.meter = m
 end
 
 local function build()
@@ -105,6 +203,7 @@ local function build()
     frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
     -- "2m ago" and the day rolling over
     C_Timer.NewTicker(30, function() Compact:Refresh() end)
+    buildMeter()
 end
 
 function Compact:Refresh()
@@ -114,7 +213,41 @@ function Compact:Refresh()
         frame.lines[i]:SetText(text)
         widest = math.max(widest, U.Num(frame.lines[i]:GetStringWidth()) or 190)
     end
-    frame:SetWidth(math.max(180, widest + 24)) -- as wide as its text
+    local meterOn = Data:Settings().meter and true or false
+    local width = math.max(meterOn and 210 or 180, widest + 24) -- as wide as its text
+    frame:SetWidth(width)
+    frame:SetHeight(BASE_H)
+    if meterOn then
+        local m = Compact.Meter(time())
+        local mt = frame.meter
+        mt.head.label:SetText(m.title)
+        local lines = select(2, m.title:gsub("\n", "")) + 1
+        local top = 6 + lines * 14
+        for i, b in ipairs(mt.bars) do
+            local r = m.rows[i]
+            if r then
+                b:ClearAllPoints()
+                b:SetPoint("TOPLEFT", 12, -top - (i - 1) * BAR_H)
+                b:SetPoint("RIGHT", -8, 0)
+                local c = r.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.class]
+                local col = c and { c.r, c.g, c.b } or { 0.55, 0.55, 0.6 }
+                local dim = r.me and 0.75 or 0.55 -- dark enough for white text; mine a little brighter
+                b.fill:SetColorTexture(col[1] * dim, col[2] * dim, col[3] * dim, 0.95)
+                b.fill:SetWidth(math.max(1, (width - 20) * r.frac))
+                if r.frac > 0 then b.fill:Show() else b.fill:Hide() end
+                b.name:SetText(("%d. %s"):format(r.rank, r.me and ("|cffffffff" .. r.name .. "|r") or r.name))
+                b.value:SetText(tostring(r.value))
+                b:Show()
+            else
+                b:Hide()
+            end
+        end
+        mt:SetHeight(top + #m.rows * BAR_H + 4)
+        mt:Show()
+        frame:SetHeight(BASE_H + top + #m.rows * BAR_H + 2)
+    elseif frame.meter then
+        frame.meter:Hide()
+    end
     local on, kos = Data:Settings().kos, frame.kos
     kos.knob:ClearAllPoints()
     kos.knob:SetPoint(on and "RIGHT" or "LEFT", kos.track, on and "RIGHT" or "LEFT", 0, 0)
@@ -132,6 +265,12 @@ function Compact:Show(on)
 end
 
 function Compact:Toggle() self:Show(not Data:Settings().compact) end
+
+-- the leaderboard meter under the tracker; turning it on brings the tracker up
+function Compact:SetMeter(on)
+    Data:Settings().meter = on and true or false
+    if on and not Data:Settings().compact then self:Show(true) else self:Refresh() end
+end
 
 -- at login: back on screen if it was left on
 function Compact:Init()

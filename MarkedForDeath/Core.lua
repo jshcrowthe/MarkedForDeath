@@ -124,6 +124,7 @@ local function help()
     print("  /mfd scan - what the addon can see around you right now")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
+    print("  /mfd meter - show or hide the leaderboard meter under the tracker")
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
     print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
@@ -202,6 +203,10 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "compact" then
         ns.Compact:Toggle()
         ns.Print("Compact tracker " .. (Data:Settings().compact and "on. Drag to move, right-click to hide." or "off."))
+    elseif cmd == "meter" then
+        ns.Compact:SetMeter(not Data:Settings().meter)
+        ns.Settings:Refresh()
+        ns.Print("Leaderboard meter " .. (Data:Settings().meter and "on, under the compact tracker. Click its title for world PvP, battlegrounds or both." or "off."))
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         UI:ShowSettings()
     elseif cmd == "board" or cmd == "leaderboard" then

@@ -266,6 +266,7 @@ local function keep(p, via, when)
     Social.rev = (Social.rev or 0) + 1
     ns.Debug("leaderboard: numbers from", p.name, via)
     if ns.Board then ns.Board:Refresh() end
+    if ns.Compact then ns.Compact:Refresh() end -- its meter
 end
 
 -- CHAT_MSG_ADDON
