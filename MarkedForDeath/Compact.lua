@@ -57,7 +57,7 @@ function Compact.Meter(now)
     local all, head, tail = {}, nil, nil
     local P = ns.Purge and ns.Purge.Shown(now)
     if P then
-        head = "|cffff4040" .. ns.Purge.Name(P) .. "|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
+        head = "|cffff4040" .. (ns.Purge.ShortName or ns.Purge.Name)(P) .. "|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
         tail = ns.Purge.Status(P, now) .. (P.goal and ("  first to " .. P.goal) or "")
         for _, r in ipairs(ns.Purge.Standings(P)) do
             local board = Data.db.board and Data.db.board[U.Key(r.name) or ""]

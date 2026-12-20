@@ -3060,8 +3060,9 @@ end)()
         pump()
         local factionWas = me.faction
         me.faction = "Horde"
-        check("hunt: each race has its name", P.Name({ race = "Gnome" }) .. " / " .. P.Name({ race = "Night Elf", rf = "NightElf" }), "Gnomageddon / Night of the Long Ears")
-        check("hunt: one without a name of its own", P.Name({ race = "Vulpera" }), "Vulpera Pest Control")
+        check("hunt: each race has its name", P.ShortName({ race = "Gnome" }) .. " / " .. P.ShortName({ race = "Night Elf", rf = "NightElf" }), "Gnomageddon / Night of the Long Ears")
+        check("hunt: called Pest Control: its name", P.Name({ race = "Gnome" }), "Pest Control: Gnomageddon")
+        check("hunt: one without a name of its own", P.Name({ race = "Vulpera" }), "Pest Control: Vulpera")
         check("hunt: a Purge is still The Purge", P.Name({}), "The Purge")
         check("hunt: the rules say who", P.Rules({ race = "Dwarf", goal = 10 }), "The first to 10 killing blows on dwarves wins.")
         -- the races on offer: the other side's, then any other race met
@@ -3069,7 +3070,7 @@ end)()
         local names = {}
         for _, r in ipairs(P.Races()) do names[#names + 1] = r[2] end
         check("hunt: the other side's races, then others met", table.concat(names, ","), "Human,Dwarf,Night Elf,Gnome,High Order Skyborne")
-        check("hunt: and its name", P.Name({ race = "High Order Skyborne" }), "Skyfall")
+        check("hunt: and its name", P.ShortName({ race = "High Order Skyborne" }), "Skyfall")
         Data.db.players["sky one"] = nil
         -- over the wire
         local hm = P.Decode("P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=5")
@@ -3080,9 +3081,9 @@ end)()
         SlashCmdList.MARKEDFORDEATH("hunt propose night elf first 5 guild 30")
         local hp = P.Mine()
         check("hunt: proposed from the command", hp and (hp.race .. "/" .. tostring(hp.rf) .. "/" .. hp.goal .. "/" .. hp.len), "Night Elf/NightElf/5/30")
-        check("hunt: it says so by name", said("You proposed Night of the Long Ears for your guild"), true)
+        check("hunt: it says so by name", said("You proposed Pest Control: Night of the Long Ears for your guild"), true)
         check("hunt: on its own tab", P.OnCount(nil, "hunt") .. " " .. P.OnCount(nil, "purge") .. " " .. #P.ShownList(nil, "purge"), "1 0 0")
-        check("hunt: the one-event limit covers it", P.Why("guild"), "You're in your Night of the Long Ears. Leave it first.")
+        check("hunt: the one-event limit covers it", P.Why("guild"), "You're in your Pest Control: Night of the Long Ears. Leave it first.")
         SlashCmdList.MARKEDFORDEATH("hunt cancel")
         Data.db.purges = {}
         -- someone else's, first to 5 gnomes
@@ -3107,8 +3108,8 @@ end)()
         printed = {}
         P:OnMessage("MFD", "P1;a=in;id=h1;kb=5", "GUILD", "Hunt Boss-TestRealm")
         check("hunt: the first to the goal ends it", P.Phase(g), "over")
-        check("hunt: and wins it", P.Result(g), "Gnomageddon is over. Hunt Boss got there first with 5 killing blows.")
-        check("hunt: I am told", said("Hunt Boss got 5 killing blows on gnomes first. Gnomageddon is over."), true)
+        check("hunt: and wins it", P.Result(g), "Pest Control: Gnomageddon is over. Hunt Boss got there first with 5 killing blows.")
+        check("hunt: I am told", said("Hunt Boss got 5 killing blows on gnomes first. Pest Control: Gnomageddon is over."), true)
         -- or I get there myself
         Data.db.purges = {}
         P:OnMessage("MFD", "P1;a=start;id=h2;by=Hunt Boss;sc=guild;len=15;at=" .. (time() - 30) .. ";race=Gnome;rf=Gnome;goal=2;s=" .. (time() - 20) .. ";e=" .. (time() - 20 + 900), "GUILD", "Hunt Boss-TestRealm")
@@ -3183,7 +3184,7 @@ end)()
         printed = {}
         P:OnMessage("MFD", "P1;a=start;id=k1;by=Hunt Boss;sc=guild;len=60;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=10", "GUILD", "Hunt Boss-TestRealm")
         P:Pump()
-        check("kinds: the proposal says its terms", said("Hunt Boss has proposed Gnomageddon for your guild (1 hour, first to 10)."), true)
+        check("kinds: the proposal says its terms", said("Hunt Boss has proposed Pest Control: Gnomageddon for your guild (1 hour, first to 10)."), true)
         chk.close.scripts.OnClick()
         check("kinds: closing the check points to its own command", said("Type /mfd pest to reopen it."), true)
         -- the goal reached, heard only from the leader: the same line as when the count comes
@@ -3218,7 +3219,7 @@ end)()
         -- the leader says someone got there
         printed = {}
         P:OnMessage("MFD", "P1;a=stop;id=k1;r=goal", "GUILD", "Hunt Boss-TestRealm")
-        check("kinds: the goal reached, said one way", said("Someone got 10 killing blows on gnomes first. Gnomageddon is over."), true)
+        check("kinds: the goal reached, said one way", said("Someone got 10 killing blows on gnomes first. Pest Control: Gnomageddon is over."), true)
         HT:Refresh()
         check("target: gone once it is over", hb.shown, false)
         for _, k in ipairs({ "gnome near", "gnome far", "gnome corpse", "human near" }) do Track.recent[k] = nil end

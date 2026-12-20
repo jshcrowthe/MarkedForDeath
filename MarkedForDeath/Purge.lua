@@ -315,15 +315,21 @@ local function huntOf(race, rf)
 end
 Purge.GOALS = { 5, 10, 15, 25 }
 
--- "Gnomageddon", "Vulpera Pest Control" (a race with no name of its own), or "The Purge"
-function Purge.Name(p)
+-- a race's own name for it: "Gnomageddon", "Vulpera" (a race with no name of its own),
+-- or "The Purge" (where room is short: the tracker)
+function Purge.ShortName(p)
     if not (p and p.race) then return "The Purge" end
     local h = huntOf(p.race, p.rf)
-    return h and h[1] or (p.race .. " Pest Control")
+    return h and h[1] or p.race
 end
--- in a sentence: "the Purge", "Gnomageddon", "The Human Race"
+-- "Pest Control: Gnomageddon", "Pest Control: Vulpera", or "The Purge"
+function Purge.Name(p)
+    if not (p and p.race) then return "The Purge" end
+    return "Pest Control: " .. Purge.ShortName(p)
+end
+-- in a sentence: "the Purge", "Pest Control: Gnomageddon"
 local function the(p) return p and p.race and Purge.Name(p) or "the Purge" end
--- "a Purge", "Gnomageddon"
+-- "a Purge", "Pest Control: Gnomageddon"
 local function aName(p) return p and p.race and Purge.Name(p) or "a Purge" end
 -- "gnomes", "night elves", "Vulpera players"
 function Purge.Prey(p)
@@ -400,9 +406,9 @@ function Purge.Races()
     return out
 end
 
--- "Dara Quill's Purge", "your Purge", "Dara Quill's Human Race"
+-- "Dara Quill's Purge", "your Purge", "Dara Quill's Pest Control: The Human Race"
 local function whose(p)
-    local n = p.race and Purge.Name(p):gsub("^The ", "") or "Purge"
+    local n = p.race and Purge.Name(p) or "Purge"
     return U.Key(p.by) == U.Key(me()) and ("your " .. n) or (p.by .. "'s " .. n)
 end
 Purge.Whose = whose
