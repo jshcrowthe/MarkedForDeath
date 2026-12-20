@@ -16,7 +16,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **Battleground Recaps:** Review your killing blows, assists, deaths, and streaks after each BG.
 - **Compact Tracker:** Your session and daily PvP stats on screen. Add a leaderboard meter to compare kills with friends and guildies.
 - **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
-- **Pest Control:** The same, against one race: Gnomageddon, Night of the Long Ears, Running of the Bulls and more. Most killing blows in the time, or first to N.
+- **Pest Control:** The same, against one race: Pest Control: Gnomes, Pest Control: Orcs and so on. Most killing blows in the time, or first to N.
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -60,13 +60,13 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Final standings](docs/images/purge-results.svg)
 
-**Pest Control**: a Purge against one race. Each race has its own name for it: Pest Control: Gnomageddon, Pest Control: The Green Mile. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
+**Pest Control**: a Purge against one race. It is named for the race: Pest Control: Gnomes, Pest Control: Orcs. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
 
 ![Call in Pest Control](docs/images/hunt.svg)
 
 ![Pest Control sign-up check](docs/images/hunt-check.svg)
 
-![Pest Control: The Green Mile in progress](docs/images/hunt-running.svg)
+![Pest Control: Orcs in progress](docs/images/hunt-running.svg)
 
 **Pest Control target button**: during Pest Control, each click targets the next player of that race, and no one else.
 
@@ -284,12 +284,8 @@ Drawn from demo data (the players and numbers are made up).
   count. It works like the Purge (sign-up check, countdown, results, taking over, one event at a
   time), with two more choices:
   - **Race.** The other faction's races, plus any other race you have met among enemies in world PvP
-    (never your own faction's). Each has its own name, shown as "Pest Control: Gnomageddon" (the
-    tracker shows just "Gnomageddon"): Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
-    (dwarves), Space Goat Season (draenei), Dog Days (worgen), Skyfall (High Order Skyborne), The
-    Green Mile (orcs), Rest in Pieces (undead), Running of the Bulls (tauren), Troll Toll, Blood Bath
-    (blood elves), Hostile Takeover (goblins) and Bamboozled (pandaren). Any other race: "Pest
-    Control: Vulpera".
+    (never your own faction's). It is named for the race: "Pest Control: Gnomes", "Pest Control:
+    Night Elves" (the tracker shows just "Gnomes").
   - **Win.** **Most in the time**, like a Purge (then pick its duration), or **First to** 5, 10, 15 or
     25 killing blows (then pick how many): it ends as soon as someone gets there. If nobody
     has after 3 hours, it ends there and the most wins. (`/mfd pest propose` takes another limit in
