@@ -288,21 +288,17 @@ end
 Purge.Length = length
 
 -------------------------------------------------------------------------------
--- Race hunts: a Purge on one race only (Events > Race Hunt). p.race names it
+-- Pest Control (race hunts): a Purge on one race only (Events > Pest Control),
+-- named for it: "Pest Control: Gnomes". p.race names the race
 -- ("Gnome"), p.rf is its token ("Gnome", "NightElf": the same in every
 -- language), and p.goal, when set, makes it a race to that many killing blows
 -- instead of the most in the time (which is then only a limit).
 -------------------------------------------------------------------------------
--- each race's hunt, by its token or name without spaces, lower case
+-- each race, many of them: by its token or name without spaces, lower case
 local HUNTS = {
-    gnome = { "Gnomageddon", "gnomes" }, human = { "The Human Race", "humans" },
-    nightelf = { "Night of the Long Ears", "night elves" }, dwarf = { "Stout Rout", "dwarves" },
-    draenei = { "Space Goat Season", "draenei" }, worgen = { "Dog Days", "worgen" },
-    highorderskyborne = { "Skyfall", "High Order Skyborne" },
-    orc = { "The Green Mile", "orcs" }, scourge = { "Rest in Pieces", "undead" }, undead = { "Rest in Pieces", "undead" },
-    tauren = { "Running of the Bulls", "tauren" }, troll = { "Troll Toll", "trolls" },
-    bloodelf = { "Blood Bath", "blood elves" }, goblin = { "Hostile Takeover", "goblins" },
-    pandaren = { "Bamboozled", "pandaren" },
+    gnome = "gnomes", human = "humans", nightelf = "night elves", dwarf = "dwarves", draenei = "draenei",
+    worgen = "worgen", highorderskyborne = "High Order Skyborne", orc = "orcs", scourge = "undead", undead = "undead",
+    tauren = "tauren", troll = "trolls", bloodelf = "blood elves", goblin = "goblins", pandaren = "pandaren",
 }
 -- the races of each side, for the races to hunt (any other race seen counts too)
 local SIDES = {
@@ -315,27 +311,27 @@ local function huntOf(race, rf)
 end
 Purge.GOALS = { 5, 10, 15, 25 }
 
--- a race's own name for it: "Gnomageddon", "Vulpera" (a race with no name of its own),
+-- the race, many of them: "Gnomes", "Night Elves", "Vulpera" (one not listed: as it is),
 -- or "The Purge" (where room is short: the tracker)
 function Purge.ShortName(p)
     if not (p and p.race) then return "The Purge" end
     local h = huntOf(p.race, p.rf)
-    return h and h[1] or p.race
+    return h and (h:gsub("(%a)(%a*)", function(a, b) return a:upper() .. b end)) or p.race
 end
--- "Pest Control: Gnomageddon", "Pest Control: Vulpera", or "The Purge"
+-- "Pest Control: Gnomes", "Pest Control: Vulpera", or "The Purge"
 function Purge.Name(p)
     if not (p and p.race) then return "The Purge" end
     return "Pest Control: " .. Purge.ShortName(p)
 end
--- in a sentence: "the Purge", "Pest Control: Gnomageddon"
+-- in a sentence: "the Purge", "Pest Control: Gnomes"
 local function the(p) return p and p.race and Purge.Name(p) or "the Purge" end
--- "a Purge", "Pest Control: Gnomageddon"
+-- "a Purge", "Pest Control: Gnomes"
 local function aName(p) return p and p.race and Purge.Name(p) or "a Purge" end
 -- "gnomes", "night elves", "Vulpera players"
 function Purge.Prey(p)
     if not (p and p.race) then return "enemy players" end
     local h = huntOf(p.race, p.rf)
-    return h and h[2] or (p.race .. " players")
+    return h or (p.race .. " players")
 end
 -- who wins: "Whoever gets the most killing blows in world PvP wins.",
 -- "The first to 10 killing blows on gnomes wins."
@@ -406,7 +402,7 @@ function Purge.Races()
     return out
 end
 
--- "Dara Quill's Purge", "your Purge", "Dara Quill's Pest Control: The Human Race"
+-- "Dara Quill's Purge", "your Purge", "Dara Quill's Pest Control: Humans"
 local function whose(p)
     local n = p.race and Purge.Name(p) or "Purge"
     return U.Key(p.by) == U.Key(me()) and ("your " .. n) or (p.by .. "'s " .. n)
@@ -1457,7 +1453,7 @@ function Purge:Test(arg)
     else
         print("  /mfd test purge - a made-up player proposes a Purge (nothing is sent)")
         print("  /mfd test purge two - one in sign-up and another running alongside")
-        print("  /mfd test pest - a made-up Pest Control: Gnomageddon, first to 5")
+        print("  /mfd test pest - a made-up Pest Control: Gnomes, first to 5")
         print("  /mfd test purge kills - killing blows for the made-up players")
         print("  /mfd test purge end - the made-up leaders end theirs: the results")
         print("  /mfd test purge off - clear the made-up Purges")
