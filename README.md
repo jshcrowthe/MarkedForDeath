@@ -60,13 +60,13 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Final standings](docs/images/purge-results.svg)
 
-**Pest Control**: a Purge against one race. Each race has its own name for it, such as Gnomageddon. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
+**Pest Control**: a Purge against one race. Each race has its own name for it: Pest Control: Gnomageddon, Pest Control: The Green Mile. Win with the most killing blows in the time, or be first to 5, 10, 15 or 25. Only the other faction's races are offered.
 
 ![Call in Pest Control](docs/images/hunt.svg)
 
 ![Pest Control sign-up check](docs/images/hunt-check.svg)
 
-![The Green Mile in progress](docs/images/hunt-running.svg)
+![Pest Control: The Green Mile in progress](docs/images/hunt-running.svg)
 
 **Pest Control target button**: during Pest Control, each click targets the next player of that race, and no one else.
 
@@ -284,11 +284,12 @@ Drawn from demo data (the players and numbers are made up).
   count. It works like the Purge (sign-up check, countdown, results, taking over, one event at a
   time), with two more choices:
   - **Race.** The other faction's races, plus any other race you have met among enemies in world PvP
-    (never your own faction's). Each has its
-    own name: Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
+    (never your own faction's). Each has its own name, shown as "Pest Control: Gnomageddon" (the
+    tracker shows just "Gnomageddon"): Gnomageddon (gnomes), The Human Race, Night of the Long Ears (night elves), Stout Rout
     (dwarves), Space Goat Season (draenei), Dog Days (worgen), Skyfall (High Order Skyborne), The
     Green Mile (orcs), Rest in Pieces (undead), Running of the Bulls (tauren), Troll Toll, Blood Bath
-    (blood elves), Hostile Takeover (goblins) and Bamboozled (pandaren).
+    (blood elves), Hostile Takeover (goblins) and Bamboozled (pandaren). Any other race: "Pest
+    Control: Vulpera".
   - **Win.** **Most in the time**, like a Purge (then pick its duration), or **First to** 5, 10, 15 or
     25 killing blows (then pick how many): it ends as soon as someone gets there. If nobody
     has after 3 hours, it ends there and the most wins. (`/mfd pest propose` takes another limit in
