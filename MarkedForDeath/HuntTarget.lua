@@ -108,7 +108,7 @@ function HuntTarget:Refresh(combatStart)
         if p or soon then btn:Show() else btn:Hide() end
     end
     if p then
-        local tag = "|cffff4040" .. p.race:upper() .. "|r  " -- (not to be taken for the alert's button)
+        local tag = "|cffff4040" .. ns.Purge.ShortName(p):upper() .. "|r  " -- (not to be taken for the alert's button)
         if top then
             local label = tag .. top.name
             if #names > 1 then label = label .. "  +" .. (#names - 1) end

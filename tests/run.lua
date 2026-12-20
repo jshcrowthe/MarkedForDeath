@@ -3211,11 +3211,11 @@ end)()
         check("target: the others of that race follow", all:find("Gnome Far", 1, true) ~= nil and all:find("Gnome Known", 1, true) ~= nil, true)
         check("target: never another race", all:find("Human Near", 1, true), nil)
         check("target: never just the nearest enemy", all:find("/targetenemyplayer", 1, true), nil)
-        check("target: a corpse is not in sight", hb.text.text, "|cffff4040GNOME|r  Gnome Near")
+        check("target: a corpse is not in sight", hb.text.text, "|cffff4040GNOMES|r  Gnome Near")
         check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Pest Control: target that race")
         Track.recent["gnome near"].t = GetTime() - 60
         HT:Refresh()
-        check("target: none in sight: it scans", hb.text.text, "|cffff4040GNOME|r  No gnomes in sight: click to scan")
+        check("target: none in sight: it scans", hb.text.text, "|cffff4040GNOMES|r  No gnomes in sight: click to scan")
         -- the leader says someone got there
         printed = {}
         P:OnMessage("MFD", "P1;a=stop;id=k1;r=goal", "GUILD", "Hunt Boss-TestRealm")
