@@ -3121,6 +3121,8 @@ end)()
         now = now + 1
         P:Pump()
         check("hunt: my own goal ends it", P.Phase(g2) == "over" and g2.won, "Me Myself")
+        -- out of time before anyone got there: the most wins, and it says nobody got there
+        check("hunt: nobody got to the goal", P.Winner({ goal = 10, board = { ["a b"] = { name = "A B", kb = 7 } } }), "Nobody got to 10. A B wins with 7 killing blows.")
         -- the tab: Race Hunt, with its form
         Data.db.purges = {}
         SlashCmdList.MARKEDFORDEATH("hunt")

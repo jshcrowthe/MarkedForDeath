@@ -915,13 +915,15 @@ function Purge.Winner(p)
     end
     local top = rows[1]
     if not top or top.kb == 0 then return "Nobody got a killing blow." end
+    -- a race to a goal that ran out of time: the most wins, but nobody got there
+    local short = p.goal and not p.won and ("Nobody got to %d. "):format(p.goal) or ""
     local tied = {}
     for _, r in ipairs(rows) do if r.kb == top.kb then tied[#tied + 1] = r.name end end
     if #tied > 4 then tied = { tied[1], tied[2], tied[3], (#tied - 3) .. " more" } end -- (fits the popup)
     if #tied > 1 then
-        return ("%s tied for first with %d %s each."):format(table.concat(tied, ", "), top.kb, blows(top.kb))
+        return short .. ("%s tied for first with %d %s each."):format(table.concat(tied, ", "), top.kb, blows(top.kb))
     end
-    return ("%s wins with %d %s."):format(top.name, top.kb, blows(top.kb))
+    return short .. ("%s wins with %d %s."):format(top.name, top.kb, blows(top.kb))
 end
 
 -- "The Purge is over. Kill Er wins with 12 killing blows." (also for the tests)
