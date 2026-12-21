@@ -3214,7 +3214,7 @@ end)()
         check("target: never another race", all:find("Human Near", 1, true), nil)
         check("target: never just the nearest enemy", all:find("/targetenemyplayer", 1, true), nil)
         check("target: a corpse is not in sight", hb.text.text, "|cffff4040GNOMES|r  Gnome Near")
-        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Pest Control: target that race")
+        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Pest Control / Guild War: target them")
         Track.recent["gnome near"].t = GetTime() - 60
         HT:Refresh()
         check("target: none in sight: it scans", hb.text.text, "|cffff4040GNOMES|r  No gnomes in sight: click to scan")
@@ -3246,6 +3246,112 @@ end)()
         popup:Hide()
         chk:Hide()
         if P.ResultsFrame() then P.ResultsFrame():Hide() end
+        me.faction = factionWas
+    end
+
+    -- Guild War: a Purge on one enemy guild's members
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local factionWas = me.faction
+        me.faction = "Horde"
+        local w = { guild = "Gank Squad", goal = 5 }
+        check("war: its name", P.Name(w) .. " / " .. P.ShortName(w), "Guild War: <Gank Squad> / <Gank Squad>")
+        check("war: its rules", P.Rules(w), "The first to 5 killing blows on members of <Gank Squad> wins.")
+        check("war: its kind", P.Kind(w), "war")
+        -- over the wire
+        local wm = P.Decode("P1;a=start;id=w1;by=War Boss;sc=guild;len=60;at=" .. time() .. ";gw=Gank Squad;goal=5")
+        check("war: decodes its guild and goal", wm.guild .. " " .. wm.goal, "Gank Squad 5")
+        check("war: and encodes them", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, guild = "Gank Squad", goal = 5 }):find(";gw=Gank Squad;goal=5", 1, true) ~= nil, true)
+        check("war: a goal alone is no war", P.Decode("P1;a=start;id=w1;by=War Boss;sc=guild;len=60;at=1;goal=5").goal, nil)
+        -- the guilds on offer: those met in fights, not my side's
+        local h = Data.db.history
+        local hn = #h
+        Data.db.players["ganker one"] = { name = "Ganker One", guild = "Gank Squad", faction = "Alliance", kills = 0, deaths = 2, log = {} }
+        Data.db.players["horde pal"] = { name = "Horde Pal", guild = "Friendly Guild", faction = "Horde", kills = 0, deaths = 1, log = {} }
+        h[#h + 1] = { t = time() - 100, k = "d", n = "Ganker One", g = "Gank Squad", w = "w" }
+        h[#h + 1] = { t = time() - 90, k = "d", n = "Ganker One", g = "Gank Squad", w = "w" }
+        h[#h + 1] = { t = time() - 80, k = "d", n = "Horde Pal", g = "Friendly Guild", w = "w" }
+        local gs = {}
+        for _, g in ipairs(P.EnemyGuilds()) do gs[#gs + 1] = g[1] end
+        check("war: the enemy guilds fought", table.concat(gs, ","), "Gank Squad")
+        check("war: a guild named by part of its name", P.GuildNamed("gank"), "Gank Squad")
+        check("war: one never met, as typed", P.GuildNamed("Other Lot"), "Other Lot")
+        -- proposing one: /mfd war propose
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("war propose gank first 3 guild 30")
+        local wp = P.Mine()
+        check("war: proposed from the command", wp and (wp.guild .. "/" .. wp.goal .. "/" .. wp.len .. "/" .. wp.sc), "Gank Squad/3/30/guild")
+        check("war: it says so by name", said("You proposed Guild War: <Gank Squad> for your guild"), true)
+        check("war: on its own tab", P.OnCount(nil, "war") .. " " .. P.OnCount(nil, "hunt") .. " " .. P.OnCount(nil, "purge"), "1 0 0")
+        check("war: the one-event limit covers it", P.Why("guild", "hunt"), "You're in your Guild War: <Gank Squad>. Leave it first.")
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("pest cancel")
+        check("war: /mfd pest leaves it alone", P.Phase(wp) == "proposed" and said("No Pest Control is on."), true)
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        check("war: /mfd war cancel ends it", P.Phase(wp), "off")
+        Data.db.purges = {}
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("war propose target")
+        check("war: no enemy target, no war", said("Target a member of an enemy guild first."), true)
+        -- only its members count
+        P:OnMessage("MFD", "P1;a=start;id=w2;by=War Boss;sc=guild;len=60;at=" .. (time() - 30) .. ";gw=Gank Squad;s=" .. (time() - 20) .. ";e=" .. (time() - 20 + 3600), "GUILD", "War Boss-TestRealm")
+        local w2 = P.Get("w2")
+        P:OptIn(w2)
+        w2.jt = time() - 20
+        h[#h + 1] = { t = time(), k = "k", n = "Ganker One", g = "Gank Squad", w = "w", v = "blow" }
+        h[#h + 1] = { t = time() - 5, k = "k", n = "Ganker Two", g = "gank squad", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "Some One", g = "Other Lot", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "No Guild", g = false, w = "w", v = "blow" }
+        check("war: only killing blows on its members count", P.Count(w2), 2)
+        -- its target button: members of that guild only
+        local HT = ns.HuntTarget
+        HT:Init()
+        P:Pump()
+        local hb = HT.Button()
+        Track.recent["ganker near"] = { name = "Ganker Near", guild = "Gank Squad", t = GetTime() }
+        Track.recent["other near"] = { name = "Other Near", guild = "Other Lot", t = GetTime() }
+        HT:Refresh()
+        local all = table.concat(hb.steps or {}, "\n")
+        check("war: the target button is up", hb.shown and hb.alpha, 1)
+        check("war: it targets its members", hb.attrs["macro-1"]:match("\n/targetexact ([^\n]+)"), "Ganker Near")
+        check("war: and members on record", all:find("Ganker One", 1, true) ~= nil, true)
+        check("war: never anyone else", all:find("Other Near", 1, true), nil)
+        check("war: the button names the guild", hb.text.text, "|cffff4040<GANK SQUAD>|r  Ganker Near")
+        Track.recent["ganker near"], Track.recent["other near"] = nil, nil
+        SlashCmdList.MARKEDFORDEATH("war leave")
+        Data.db.purges = {}
+        HT:Refresh()
+        -- the tab: the guilds fought, picked from Enemies > Guilds
+        ns.Purge.Pick("war", "Faraway Guild")
+        ns.Purge.NewForm("war")
+        ns.UI:ShowPurge(nil, "war")
+        P:Refresh()
+        local f = pane.form
+        check("war: the form, with the guild picked first", P.ViewKind() .. " " .. tostring(f:IsShown()) .. " " .. f.targets[1].label.text, "war true Faraway Guild")
+        check("war: then the guilds fought", f.targets[2]:IsShown() and f.targets[2].label.text, "Gank Squad")
+        check("war: its row is called Guild", f.labels.target.text, "Guild")
+        check("war: it can be won by a count", f.wins.goal:IsShown(), true)
+        f.targets[2].scripts.OnClick()
+        f.wins.most.scripts.OnClick()
+        check("war: the form says what counts", f.intro.text, "Whoever gets the most killing blows on members of <Gank Squad> wins. Only killing blows on its members count.")
+        f.start.scripts.OnClick()
+        check("war: proposed from the form", P.Mine() and P.Mine().guild, "Gank Squad")
+        check("war: the New button says Guild War", pane.new.label.text, "New Guild War")
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        ns.Purge.Pick("war", nil)
+        -- no guild met: the form says how to get one
+        while #h > hn do table.remove(h) end
+        Data.db.players["ganker one"], Data.db.players["horde pal"] = nil, nil
+        Data.db.purges = {}
+        P:Refresh()
+        check("war: none met yet", f.intro.text:find("No enemy guild yet", 1, true) ~= nil and f.who.text:find("No enemy guild yet.", 1, true) ~= nil, true)
+        P.SetKind("purge")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
         me.faction = factionWas
     end
 

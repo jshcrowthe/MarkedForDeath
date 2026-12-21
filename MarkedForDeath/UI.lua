@@ -18,7 +18,7 @@ local GROUPS = {
     { "players", "Enemies", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" }, { "guilds", "Guilds" } } },
     { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
     { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
-    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Pest Control" } }, always = true }, -- world PvP events
+    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Pest Control" }, { "war", "Guild War" } }, always = true }, -- world PvP events
     { "stats", "Stats", { { "stats", "Stats" } } },
 }
 local groupOf, lastView = {}, {}
@@ -516,7 +516,7 @@ local function build()
     frame.divider = fill(frame, "BORDER", LINE)
     frame.divider:SetPoint("TOPLEFT", 12 + SUB - 10, -72)
     frame.divider:SetSize(1, 22)
-    frame.nodivider = { players = true }
+    frame.nodivider = { players = true, events = true } -- (the events have their buttons lower down)
 
     -- One search box for every tab with a list, always in the same place: at
     -- the right of the tab row. What it searches depends on the tab.
@@ -977,7 +977,7 @@ function UI:ShowPurge(id, which)
     if not frame then build() end
     frame:Show()
     if id then ns.Purge.Select(id) end
-    kind = which == "hunt" and "hunt" or ns.Purge.Kind(id and ns.Purge.Get(id)) -- a race hunt is on its own tab
+    kind = ns.Purge.KINDS[which or ""] and which or ns.Purge.Kind(id and ns.Purge.Get(id)) -- each kind is on its own tab
     self:Refresh()
 end
 
@@ -1008,8 +1008,11 @@ function UI:Refresh()
         deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
 
     local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w"), guilds = #Data:Guilds(),
-        purge = ns.Purge.OnCount(nil, "purge") > 0 and ns.Purge.OnCount(nil, "purge") or nil,
-        hunt = ns.Purge.OnCount(nil, "hunt") > 0 and ns.Purge.OnCount(nil, "hunt") or nil }
+    }
+    for k in pairs(ns.Purge.KINDS) do
+        local n = ns.Purge.OnCount(nil, k)
+        counts[k] = n > 0 and n or nil
+    end
     local group = groupOf[kind]
     if group then lastView[group] = kind end
     for k, b in pairs(tabs) do
@@ -1096,7 +1099,7 @@ function UI:Refresh()
     elseif kind == "guilds" then
         frame.guilds:Show()
         ns.Guilds:Refresh()
-    elseif kind == "purge" or kind == "hunt" then -- (one view for both: it shows the one picked)
+    elseif ns.Purge.KINDS[kind] then -- (one view for every kind of event: it shows the one picked)
         ns.Purge.SetKind(kind)
         frame.purge:Show()
         ns.Purge:Refresh()

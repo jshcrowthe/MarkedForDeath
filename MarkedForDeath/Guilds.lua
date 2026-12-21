@@ -1,7 +1,8 @@
 -- Marked for Death - Guilds.lua
 -- The Guilds view (Enemies > Guilds): the enemy guilds of the players who
 -- killed me or I killed (Data:Guilds, from the guild kept on each kill and
--- death), and the way to put a whole guild on kill on sight. That is a Bounty
+-- death), the way to put a whole guild on kill on sight, and to start a Guild
+-- War on one (Events > Guild War). That is a Bounty
 -- entry (kind "g"): shared with friends and guild like kill on sight on a
 -- player, and alerting on any member of the guild in world PvP.
 local _, ns = ...
@@ -13,12 +14,12 @@ ns.Guilds = Guilds
 local W
 local ROWS, ROW_H, TOP = 13, 24, 50
 local COLS = {
-    { key = "name", title = "Guild", x = 4, w = 200 },
-    { key = "count", title = "Members met", x = 208, w = 90 },
-    { key = "killedMe", title = "Killed me", x = 302, w = 70 },
-    { key = "iKilled", title = "I killed", x = 376, w = 70 },
-    { key = "last", title = "Last fight", x = 450, w = 80 },
-    { key = "kos", title = "Kill on sight", x = 534, w = 170 },
+    { key = "name", title = "Guild", x = 4, w = 190 },
+    { key = "count", title = "Members met", x = 198, w = 80 },
+    { key = "killedMe", title = "Killed me", x = 282, w = 64 },
+    { key = "iKilled", title = "I killed", x = 350, w = 64 },
+    { key = "last", title = "Last fight", x = 418, w = 76 },
+    { key = "kos", title = "Kill on sight", x = 498, w = 140 },
 }
 local pane
 local offset, rows, current = 0, {}, {}
@@ -76,6 +77,16 @@ local function buildRow(i)
     end
     row.act = W.button(row, "", 104, 20)
     row.act:SetPoint("RIGHT", -4, 0)
+    -- a Guild War on them: the Events tab, with this guild picked
+    row.war = W.button(row, "Guild War", 84, 20)
+    row.war:SetPoint("RIGHT", row.act, "LEFT", -6, 0)
+    row.war:SetScript("OnClick", function()
+        if not row.guild then return end
+        ns.Purge.Pick("war", row.guild.name)
+        ns.Purge.NewForm("war")
+        ns.UI:ShowPurge(nil, "war")
+    end)
+    W.tip(row.war, "Guild War", "Challenge your party, raid or guild to the most killing blows on this guild's members, or the first to a number.")
     row.act:SetScript("OnClick", function()
         local g, w = row.guild, row.kos
         if not g then return end

@@ -5,7 +5,6 @@
 <rect x="0.0" y="0.0" width="1.0" height="492.0" fill="rgb(0,0,0)" fill-opacity="1.000"/>
 <rect x="859.0" y="0.0" width="1.0" height="492.0" fill="rgb(0,0,0)" fill-opacity="1.000"/>
 <rect x="1.0" y="1.0" width="858.0" height="34.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="222.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="1.0" y="449.0" width="858.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="1.0" y="35.0" width="858.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <g opacity="1.00"><circle cx="22.0" cy="16.5" r="8.2" fill="#f2f2f2"/><rect x="17.5" y="21.0" width="9.0" height="6.2" rx="1.5" fill="#f2f2f2"/>
@@ -68,72 +67,78 @@
 <rect x="116.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="215.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="138.2" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Pest Control</text>
+<rect x="220.0" y="72.0" width="100.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="220.0" y="72.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="220.0" y="93.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="220.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="319.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="248.2" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Guild War</text>
 <rect x="524.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="524.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="524.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="524.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="647.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="574.2" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
-<text x="12.0" y="125.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Whoever gets the most killing blows in world PvP wins.</text>
-<text x="12.0" y="167.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Group</text>
-<text x="12.0" y="201.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Duration</text>
-<text x="152.0" y="233.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Everyone in your guild with the addon gets a sign-up check. The Purge lasts 1 hour.</text>
-<text x="12.0" y="353.8" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Once 2 or more players sign up, click Start to begin the 10-second countdown.</text>
-<text x="12.0" y="366.3" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">You have 1 minute to start. If you go AFK, another player can take over. Only world PvP killing blows count.</text>
-<rect x="152.0" y="150.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="152.0" y="150.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="173.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="150.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="247.0" y="150.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="188.2" y="165.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Party</text>
-<rect x="254.0" y="150.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="254.0" y="150.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="254.0" y="173.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="254.0" y="150.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="349.0" y="150.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="291.7" y="165.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Raid</text>
-<rect x="356.0" y="150.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="356.0" y="150.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="173.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="150.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="451.0" y="150.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="172.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="392.2" y="165.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Guild</text>
-<rect x="152.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="152.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="247.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="184.2" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">15 min</text>
-<rect x="254.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="254.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="254.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="254.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="349.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="286.2" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">30 min</text>
-<rect x="356.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="356.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="451.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="356.0" y="206.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="390.0" y="199.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1 hour</text>
-<rect x="458.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="458.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="458.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="458.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="553.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="489.3" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2 hours</text>
-<rect x="560.0" y="184.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="560.0" y="184.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="560.0" y="207.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="560.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="655.0" y="184.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="591.3" y="199.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">3 hours</text>
-<rect x="152.0" y="250.0" width="180.0" height="30.0" fill="rgb(204,31,31)" fill-opacity="0.850"/>
-<rect x="152.0" y="250.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="279.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="250.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="331.0" y="250.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="223.6" y="268.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
+<text x="12.0" y="141.8" font-size="12" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Whoever gets the most killing blows in world PvP wins.</text>
+<text x="12.0" y="183.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Group</text>
+<text x="12.0" y="217.8" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Duration</text>
+<text x="152.0" y="249.8" font-size="12" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Everyone in your guild with the addon gets a sign-up check. The Purge lasts 1 hour.</text>
+<text x="12.0" y="369.8" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">Once 2 or more players sign up, click Start to begin the 10-second countdown.</text>
+<text x="12.0" y="382.3" font-size="10" text-anchor="start" fill="rgb(128,128,128)" fill-opacity="1.00" xml:space="preserve">You have 1 minute to start. If you go AFK, another player can take over. Only world PvP killing blows count.</text>
+<rect x="152.0" y="166.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="152.0" y="166.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="189.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="247.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="188.2" y="181.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Party</text>
+<rect x="254.0" y="166.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="254.0" y="166.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="254.0" y="189.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="254.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="349.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="291.7" y="181.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Raid</text>
+<rect x="356.0" y="166.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="356.0" y="166.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="189.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="451.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="188.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="392.2" y="181.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Guild</text>
+<rect x="152.0" y="200.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="152.0" y="200.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="223.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="247.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="184.2" y="215.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">15 min</text>
+<rect x="254.0" y="200.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="254.0" y="200.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="254.0" y="223.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="254.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="349.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="286.2" y="215.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">30 min</text>
+<rect x="356.0" y="200.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="356.0" y="200.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="223.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="451.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="356.0" y="222.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="390.0" y="215.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1 hour</text>
+<rect x="458.0" y="200.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="458.0" y="200.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="458.0" y="223.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="458.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="553.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="489.3" y="215.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2 hours</text>
+<rect x="560.0" y="200.0" width="96.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="560.0" y="200.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="560.0" y="223.0" width="96.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="560.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="655.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="591.3" y="215.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">3 hours</text>
+<rect x="152.0" y="266.0" width="180.0" height="30.0" fill="rgb(204,31,31)" fill-opacity="0.850"/>
+<rect x="152.0" y="266.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="295.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="266.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="331.0" y="266.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<text x="223.6" y="284.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
 </svg>

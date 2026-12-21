@@ -306,6 +306,18 @@ if ns.Purge and ns.Purge.Build then
         only(nil)
         ns.Purge.PickWin("most")
         ns.Purge.PickRace(nil)
+    end
+    -- Guild War: the form (the guilds fought), then one on
+    if wow.find("Guild War") then
+        view("war", "Guild War")
+        local g = demoPurge(true)
+        g.id, g.guild = "war", "Bloodfang Raiders"
+        only(g)
+        ns.UI:Refresh()
+        save("war-running", window)
+        only(nil)
+    end
+    if pest then
         wow.click("The Purge") -- (back, for what follows)
     end
 end
