@@ -528,6 +528,10 @@ Forever gives addons no combat log.
 `luajit tests/run.lua` from the repo root runs the headless checks. The game folder
 `Interface/AddOns/MarkedForDeath` is a symlink to `MarkedForDeath/` here.
 
+[docs/flows.md](docs/flows.md) charts how the parts work together: startup and the timers, a kill or a death
+being recorded, the scan for enemies, calls for help, the leaderboard and the send queue, and an event's life,
+its messages and its driver.
+
 ### Pictures without the game
 
 `tools/render.sh` draws every window of the addon with demo data, without the game: `tools/render/wow.lua`
