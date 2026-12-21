@@ -545,12 +545,19 @@ fills the addon with a few made-up months of PvP and opens each view. It needs `
   staged rather than the working tree, so the pictures always match the code; it also runs the tests on
   what is staged and refuses the commit if they fail. A release fails when the pictures do not match.
 - `tools/render_compare.sh main` draws this checkout and `main` and lists the views that differ.
+- `tools/flows.sh` draws the charts in [docs/flows.md](docs/flows.md) to `dist/flows` (Mermaid source and PNG;
+  the PNGs need Node, for `npx @mermaid-js/mermaid-cli`).
+- `tools/pr_artifacts.sh main` draws the windows and the charts here and at `main` and puts each that changed
+  side by side in `dist/pr`: `renders/diff` has Before | After | Changes (the pixels that differ, in red),
+  `flows/diff` has Before | After with the changed parts of the chart in red, and the chart's source diff.
+  The difference pictures need Python with Pillow (`pip install pillow`).
 - `OVERFLOW=1 TZ=UTC luajit tools/render/demo.lua /tmp/r MarkedForDeath >/dev/null` lists the text that would
   not fit in the game, whose font runs wider than the pictures' (by about 1.12; `OVERFLOW=1.25` to be
   stricter): text running out of its button or frame, and text the game cuts short.
 
-Every pull request that touches the addon gets these drawn by GitHub Actions (`renders.yml`): a comment
-names the views that changed, and the run's `ui-renders` artifact holds them before and after.
+Every pull request gets these drawn by GitHub Actions (`pr-artifacts.yml`, running `tools/pr_artifacts.sh`
+against the base branch): a comment says which windows and charts changed, with each changed chart's
+source diff, and the run's `pr-pictures` artifact holds them all, before, after and the difference.
 
 The pictures are close, not exact: the game's own art (class icons, the skull, fonts) is not available
 outside the game, so simple stand-ins are drawn in its place.

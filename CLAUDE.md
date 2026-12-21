@@ -3,6 +3,21 @@
 A World of Warcraft addon for the WoW: Forever client. The addon is the `MarkedForDeath/` folder; see
 `README.md` for how it works and how it is developed.
 
+## Every change goes through a pull request
+
+- Work on a branch, never on `main`. Push the branch and open a pull request into `main`; nothing is pushed
+  or merged to `main` directly, and a pull request is merged only when the user says so.
+- Each pull request gets a comment and a `pr-pictures` artifact (`.github/workflows/pr-artifacts.yml`): every
+  window and every control-flow chart before and after, with their differences. Point the user at it.
+- Merge with a merge commit or by rebasing, not by squashing: each commit's prefix sets the version and
+  its changelog line (below), and a squash would leave one.
+
+## Control-flow charts
+
+`docs/flows.md` charts how the parts of the addon work together (Mermaid; the names, timings and message codes
+in it are the code's). When a change alters one of those flows, update its chart in the same pull request, so
+the pull request's pictures show the change. `tools/flows.sh` draws them to `dist/flows` to check.
+
 ## Commit messages decide the release version
 
 Every push to `main` that changes a file under `MarkedForDeath/` is released automatically to CurseForge
