@@ -305,6 +305,15 @@ Drawn from demo data (the players and numbers are made up).
   - Who sees what: what you put up goes to your guild and to friends and Battle.net friends who are on.
     A guild member's goes to the guild, and guild members who are on pass the guild's list to anyone
     who logs in. A friend's is shown to you only, never passed on to your guild.
+- **Guilds** (Enemies > Guilds, or `/mfd guilds`): the enemy guilds of the players who killed you or
+  whom you killed, from the guild each player was in at the time, with how many of their members you
+  have met, how often they killed you and you them, and when you last fought. A row's tooltip names
+  the members. **Kill on sight** on a row, or a guild's name typed at the bottom (nothing typed takes
+  your target's guild), puts the whole guild on kill on sight; `/mfd kosguild <guild>` does the same
+  from chat. It is shared like kill on sight on a player and lasts as long, and you, and friends and
+  guild members who run the addon, are alerted when any member of that guild is in sight in world
+  PvP. It is listed on the Bounties tab too. The one who put it up takes it down with **Take down** on
+  its row, or the x on the Bounties tab. Your own guild can't be put on kill on sight.
 - **Matchups** tab: kills and deaths against each class (best first), each race, and
   players above, at or below your level, with your best and worst class called out.
   World PvP by default; buttons switch to battlegrounds or the total.
@@ -444,8 +453,8 @@ Drawn from demo data (the players and numbers are made up).
     for a shift-drag: with shift held they take the mouse, and they stay up while you drag them.
   - The target buttons can't move in a fight (the game doesn't allow it).
   - Settings > Reset positions, or `/mfd move reset`, puts everything back where it starts.
-- `/mfd add <name>` (watch for them), `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
-  `/mfd sound|flash|chat`, `/mfd debug`.
+- `/mfd add <name>` (watch for them), `/mfd remove <name>`, `/mfd kosguild <guild>` (a whole guild on
+  kill on sight), `/mfd guilds`, `/mfd stats`, `/mfd test`, `/mfd sound|flash|chat`, `/mfd debug`.
 
 ## Your own announcer voice
 
