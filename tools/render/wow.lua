@@ -152,6 +152,8 @@ end
 function Region:GetText() return self._text or "" end
 function Region:SetTextColor(r, g, b, a) self._textColor = { r, g, b, a or 1 } end
 function Region:SetJustifyH(j) self._justify = j end
+function Region:SetFrameStrata(st) self._strata = st end
+function Region:SetWordWrap(on) self._wrap = on and true or false end
 function Region:SetFontObject(font) self._font = FONTS[font] or DEFAULT_FONT end
 function Region:SetTextInsets(l) self._inset = l end
 function Region:GetStringWidth() return textWidth(self._text or "", (self._font or DEFAULT_FONT)[1]) end
@@ -311,8 +313,13 @@ local function drawString(out, f, X, Y, alpha)
     end
 end
 
-local function drawFrame(out, f, X, Y, alpha)
+-- a frame on a higher strata than its window (a list that drops down): drawn
+-- after the rest, over it, as the game does
+local ABOVE = { FULLSCREEN = true, FULLSCREEN_DIALOG = true, TOOLTIP = true }
+local later
+local function drawFrame(out, f, X, Y, alpha, now)
     if not f._shown then return end
+    if ABOVE[f._strata or ""] and not now and later then later[#later + 1] = { f, alpha } return end
     alpha = alpha * f._alpha
     table.sort(f._textures, function(a, b)
         if a._layer ~= b._layer then return a._layer < b._layer end
@@ -344,9 +351,64 @@ function wow.svg(frame, scale, pad)
     local function Y(y) return q.t - y + pad end
     local out = { ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %.1f %.1f" font-family="\'Helvetica Neue\', Helvetica, Arial, \'DejaVu Sans\', sans-serif">'):format(w * scale, h * scale, w, h) }
     if pad > 0 then out[#out + 1] = ('<rect width="%.1f" height="%.1f" fill="#23272e"/>'):format(w, h) end
-    drawFrame(out, frame, X, Y, 1)
+    later = {}
+    drawFrame(out, frame, X, Y, 1, true)
+    local up = later
+    later = nil
+    for _, l in ipairs(up) do drawFrame(out, l[1], X, Y, l[2], true) end
     out[#out + 1] = "</svg>"
     return table.concat(out, "\n")
+end
+
+-- Text that does not fit, as the game would draw it: its font (Friz Quadrata) runs
+-- wider than the one these pictures use, by about GAME. Lists each text that
+-- runs out of the button or frame it is in, or that the game cuts short ("..."),
+-- as { what, text }. After wow.svg of the same frame.
+local GAME = tonumber(os.getenv("OVERFLOW") or "") or 1.12
+function wow.overflows(frame)
+    local out = {}
+    local function boxOf(r) -- the region this text has to fit in: the nearest one with a size
+        local p = r._parent
+        while p and not ((p._w and p._w > 0) or #p._points >= 2) do p = p._parent end
+        return p
+    end
+    local function visit(f)
+        if not f._shown then return end
+        for _, s in ipairs(f._strings) do
+            local text = s._shown and s._text and plain(s._text) or ""
+            if text ~= "" then
+                local q = rect(s)
+                local size, tw = s._font[1], 0
+                for _, l in ipairs(lines(s)) do tw = math.max(tw, textWidth(l, size) * GAME) end
+                local fixed = (s._w and s._w > 0) or #s._points >= 2
+                local room = q.r - q.l
+                if fixed then
+                    -- (a text that may wrap goes onto more lines instead)
+                    if s._wrap == false and tw > room + 1 then out[#out + 1] = { "cut short", text } end
+                else
+                    local extra = tw - room
+                    local l, r = q.l, q.r
+                    local pins = s._points[1] and (PINS_H[s._points[1][1]] or "l") or "c"
+                    if pins == "c" then l, r = l - extra / 2, r + extra / 2
+                    elseif pins == "r" then l = l - extra
+                    else r = r + extra end
+                    local box = boxOf(s)
+                    local b = box and rect(box)
+                    if b and (l < b.l - 1 or r > b.r + 1) then
+                        out[#out + 1] = { ("runs out (%d over)"):format(math.max(b.l - l, r - b.r)), text }
+                    end
+                end
+                local box = boxOf(s)
+                local b = box and rect(box)
+                if b and (q.b < b.b - 2 or q.t > b.t + 2) then
+                    out[#out + 1] = { ("runs out the top or bottom (%d over)"):format(math.max(b.b - q.b, q.t - b.t)), text }
+                end
+            end
+        end
+        for _, c in ipairs(f._children) do visit(c) end
+    end
+    visit(frame)
+    return out
 end
 
 -- a visible button or tab by the text on it, or by the start of that text

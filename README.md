@@ -505,7 +505,7 @@ Forever gives addons no combat log.
 
 `tools/render.sh` draws every window of the addon with demo data, without the game: `tools/render/wow.lua`
 stands in for the game's UI (frames, anchors, textures, text) and writes SVG, and `tools/render/demo.lua`
-fills the addon with a made-up month of PvP and opens each view. It needs `luajit`; PNGs also need
+fills the addon with a few made-up months of PvP and opens each view. It needs `luajit`; PNGs also need
 `rsvg-convert` (`brew install librsvg`).
 
 - `tools/render.sh` writes PNGs and SVGs to `dist/renders` (for CurseForge, or just to look).
@@ -513,6 +513,9 @@ fills the addon with a made-up month of PvP and opens each view. It needs `luaji
   every commit (turn it on once per clone: `git config core.hooksPath .githooks`), so the pictures always
   match the code; a release fails when they do not.
 - `tools/render_compare.sh main` draws this checkout and `main` and lists the views that differ.
+- `OVERFLOW=1 TZ=UTC luajit tools/render/demo.lua /tmp/r MarkedForDeath >/dev/null` lists the text that would
+  not fit in the game, whose font runs wider than the pictures' (by about 1.12; `OVERFLOW=1.25` to be
+  stricter): text running out of its button or frame, and text the game cuts short.
 
 Every pull request that touches the addon gets these drawn by GitHub Actions (`renders.yml`): a comment
 names the views that changed, and the run's `ui-renders` artifact holds them before and after.

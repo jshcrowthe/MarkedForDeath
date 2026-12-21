@@ -228,6 +228,9 @@ local function save(name, frame, pad)
     local f = assert(io.open(OUT .. "/" .. name .. ".svg", "w"))
     f:write(wow.svg(frame, SCALE, pad))
     f:close()
+    if os.getenv("OVERFLOW") then
+        for _, o in ipairs(wow.overflows(frame)) do io.stderr:write(("%s: %s: %s\n"):format(name, o[1], o[2])) end
+    end
     io.write(name, "\n")
 end
 
