@@ -205,8 +205,6 @@ cur = function(now)
 end
 function Purge.Current() return cur() end
 function Purge.Get(id) return id and all()[id] end
--- point commands (and the view) at this one
-function Purge.Focus(p) focus = p and p.id or nil end
 
 -- who drives it now (starts it, calls it off, ends it early)
 function Purge.Driver(p) return driver(p or cur()) end
@@ -226,12 +224,6 @@ end
 function Purge.Running(now)
     local p = cur(now)
     return phase(p, now) == "running" and p or nil
-end
-
--- the one commands act on, when it is on in any way: proposed, counting down or running
-function Purge.Active(now)
-    local p = cur(now)
-    return p and active(p, now) and p or nil
 end
 
 -- how many are on (kind: only Purges, "purge", or only race hunts, "hunt")
@@ -265,7 +257,6 @@ local function span(s)
     if m % 60 == 0 then return math.floor(m / 60) .. "h" end
     return ("%dh %dm"):format(math.floor(m / 60), m % 60)
 end
-Purge.Span = span
 
 -- "42m left", "1h 5m left"
 function Purge.Left(p, now) return span((p.e or 0) - (now or time())) .. " left" end
@@ -288,7 +279,6 @@ local function length(minutes)
     if minutes % 60 == 0 then return minutes == 60 and "1 hour" or (minutes / 60 .. " hours") end
     return minutes .. " min"
 end
-Purge.Length = length
 
 -------------------------------------------------------------------------------
 -- Pest Control (race hunts): a Purge on one race only (Events > Pest Control),
@@ -2871,7 +2861,6 @@ function Purge.ShowCheck(p, now)
     check:Show()
 end
 
-function Purge.CheckFrame() return check end -- (for the tests)
 
 -------------------------------------------------------------------------------
 -- The results: the final standings pop up for everyone who took part, with a

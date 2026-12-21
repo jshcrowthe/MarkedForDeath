@@ -133,12 +133,6 @@ local function entry(self, name, info)
     return e
 end
 
--- what the game showed about a player goes onto their entry (creating it)
-function Data:Update(name, info)
-    self.rev = self.rev + 1
-    return entry(self, name, info)
-end
-
 -- "Level 60 Orc Rogue", from whatever is known
 function Data.Describe(e)
     local parts = {}
