@@ -176,13 +176,14 @@
 <rect x="152.0" y="338.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="331.0" y="338.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="242.0" y="356.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
-<rect x="152.0" y="226.0" width="300.0" height="62.0" fill="rgb(23,23,26)" fill-opacity="1.000"/>
+<rect x="152.0" y="226.0" width="300.0" height="82.0" fill="rgb(23,23,26)" fill-opacity="1.000"/>
 <rect x="152.0" y="226.0" width="300.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="287.0" width="300.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="226.0" width="1.0" height="62.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="451.0" y="226.0" width="1.0" height="62.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="307.0" width="300.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="226.0" width="1.0" height="82.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="451.0" y="226.0" width="1.0" height="82.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="153.0" y="227.0" width="298.0" height="20.0" fill="rgb(255,255,255)" fill-opacity="0.100"/>
 <text x="161.0" y="240.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bloodfang Raiders</text>
 <text x="161.0" y="260.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Thunder Totem</text>
 <text x="161.0" y="280.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Gutter Kings</text>
+<text x="161.0" y="300.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Use "r"</text>
 </svg>

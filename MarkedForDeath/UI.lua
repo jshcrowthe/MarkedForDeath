@@ -183,7 +183,7 @@ end
 -- A box to type in with a list under it, narrowed as you type: pick with a click,
 -- the arrow keys and Enter, or Enter on what is typed (free: anything typed may be
 -- picked, not just what is on the list). The v on the right opens the whole list.
---   source(): { { key, text } }   pick(key, text)   o.free, o.ghost (the grey text when empty)
+--   source(): { { key, text } }   pick(key, text, asTyped)   o.free, o.ghost (the grey text when empty)
 local COMBO_ROWS, COMBO_ROW_H = 8, 20
 local function combo(parent, w, source, pick, o)
     o = o or {}
@@ -269,7 +269,17 @@ local function combo(parent, w, source, pick, o)
     end
     -- the list, for what is typed (all of it: nothing typed, or the v)
     function box.Open(all)
-        list.items = UI.Filter(source() or {}, all and "" or box:GetText())
+        local typed = not all and U.Trim(box:GetText() or "") or ""
+        list.items = UI.Filter(source() or {}, typed)
+        -- (free: what is typed may be taken as it is even when some on the list go with it)
+        if o.free and typed ~= "" and #list.items > 0 then
+            local same = false
+            for _, it in ipairs(list.items) do
+                if tostring(it[2] or it[1]):lower() == typed:lower() then same = true break end
+            end
+            -- (UI.Filter made a new list for what is typed: adding to it is safe)
+            if not same then list.items[#list.items + 1] = { typed, ('Use "%s"'):format(typed), typed } end
+        end
         list.off, list.at = 0, 1
         box.Draw()
         list:Show()
@@ -282,7 +292,7 @@ local function combo(parent, w, source, pick, o)
         list:Hide()
         box:ClearFocus()
         if it then
-            pick(it[1], it[2])
+            pick(it[1], it[3] or it[2], it[3] ~= nil)
         elseif o.free and typed and typed ~= "" and typed ~= box.picked then
             pick(typed, typed)
         end
@@ -305,9 +315,14 @@ local function combo(parent, w, source, pick, o)
     end)
     box:SetScript("OnEditFocusLost", function(self)
         -- (a click on the list takes the focus first: let its click land)
-        C_Timer.After(0.2, function()
-            if not (self.HasFocus and self:HasFocus()) then list:Hide(); self.ShowPick() end
-        end)
+        local function later()
+            C_Timer.After(0.2, function()
+                if self.HasFocus and self:HasFocus() then return end
+                if list:IsShown() and list.IsMouseOver and list:IsMouseOver() then return later() end
+                list:Hide(); self.ShowPick()
+            end)
+        end
+        later()
     end)
     box:SetScript("OnTextChanged", function(self, user)
         local t = self:GetText() or ""
@@ -338,8 +353,8 @@ local function combo(parent, w, source, pick, o)
     v.label:SetText("v")
     v:SetScript("OnClick", function()
         if list:IsShown() then list:Hide(); box:ClearFocus(); box.ShowPick() return end
-        box:SetFocus()
-        box.Open(true)
+        box:SetFocus() -- (which opens it)
+        if not list:IsShown() then box.Open(true) end
     end)
     box.toggle = v
     return box
