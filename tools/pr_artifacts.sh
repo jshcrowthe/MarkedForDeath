@@ -11,6 +11,8 @@
 #   flows/before/    the charts that changed, as they were
 #   flows/diff/      Before | After | Changes for each, and <chart>.diff of its source
 #   summary.md       what changed, for the pull request's comment
+#   report/*.html    the same to compare, each picture side by side, as a swipe, as an
+#                    onion skin and in redline (tools/compare_html.py)
 #   report/*.md      the same with the difference pictures, one Markdown document
 #                    each, published as the pull request's artifacts (its
 #                    Artifacts tab) by .github/workflows/pr-artifacts.yml. The
@@ -33,10 +35,14 @@ list() { local IFS=,; echo "$*" | sed 's/,/, /g'; }
 
 # --- the windows (tools/render_compare.sh does the drawing and the comparing)
 tools/render_compare.sh "$base" "$out/renders" >/dev/null
-mkdir -p "$out/renders/diff"
+mkdir -p "$out/renders/diff" "$out/renders/redline" "$out/report"
+: > "$out/report/windows.tsv"
 cat "$out"/renders/changed.txt "$out"/renders/new.txt "$out"/renders/removed.txt | while read -r name; do
   [ -n "$name" ] || continue
   diffpic "$out/renders/before/$name.png" "$out/renders/after/$name.png" "$out/renders/diff/$name.png" "$name"
+  diffpic --redline "$out/renders/before/$name.png" "$out/renders/after/$name.png" "$out/renders/redline/$name.png"
+  printf '%s\t%s\t%s\t%s\t-\n' "$name" "$out/renders/before/$name.png" "$out/renders/after/$name.png" \
+    "$out/renders/redline/$name.png" >> "$out/report/windows.tsv"
 done
 
 # --- the charts: drawn from docs/flows.md here and at the base
@@ -49,7 +55,8 @@ if [ -s "$tmp/flows.md" ]; then
 else
   mkdir -p "$tmp/before"
 fi
-mkdir -p "$out/flows/before" "$out/flows/diff"
+mkdir -p "$out/flows/before" "$out/flows/diff" "$out/flows/marked"
+: > "$out/report/charts.tsv"
 fchanged=() fnew=() fgone=()
 for f in "$out"/flows/after/*.mmd; do
   [ -e "$f" ] || continue
@@ -58,6 +65,7 @@ for f in "$out"/flows/after/*.mmd; do
   if [ ! -f "$old" ]; then
     fnew+=("$name")
     diffpic --pair - "${f%.mmd}.png" "$out/flows/diff/$name.png" "$name"
+    printf '%s\t-\t%s\t-\t-\n' "$name" "${f%.mmd}.png" >> "$out/report/charts.tsv"
   elif ! cmp -s "$f" "$old"; then
     fchanged+=("$name")
     cp "$tmp/before/$name".* "$out/flows/before/"
@@ -67,6 +75,9 @@ for f in "$out"/flows/after/*.mmd; do
     python3 tools/flow_highlight.py "$old" "$f" "$tmp/marked/$name.mmd"
     tools/flows.sh --draw "$tmp/marked/$name.mmd" 2>/dev/null || cp "${f%.mmd}.png" "$tmp/marked/$name.png" 2>/dev/null || true
     diffpic --pair "$tmp/before/$name.png" "$tmp/marked/$name.png" "$out/flows/diff/$name.png" "$name"
+    cp "$tmp/marked/$name.png" "$out/flows/marked/$name.png" 2>/dev/null || true
+    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$out/flows/before/$name.png" "${f%.mmd}.png" \
+      "$out/flows/marked/$name.png" "$out/flows/diff/$name.diff" >> "$out/report/charts.tsv"
   fi
 done
 for f in "$tmp"/before/*.mmd; do
@@ -76,6 +87,7 @@ for f in "$tmp"/before/*.mmd; do
     fgone+=("$name")
     cp "$tmp/before/$name".* "$out/flows/before/"
     diffpic --pair "$tmp/before/$name.png" - "$out/flows/diff/$name.png" "$name"
+    printf '%s\t%s\t-\t-\t-\n' "$name" "$out/flows/before/$name.png" >> "$out/report/charts.tsv"
   fi
 done
 
@@ -180,3 +192,13 @@ done
     done
   fi
 } > "$out/report/charts.md"
+
+# --- the same, to compare: side by side, swipe, onion skin and redline (embedded HTML)
+if [ "$can_diff" = 1 ]; then
+  python3 tools/compare_html.py "Windows compared" "Windows: before and after" \
+    "Each window that looks different from <code>$base</code>, drawn with the demo data. Redline: the pixels that differ, in red." \
+    "$out/report/windows.tsv" "$out/report/windows-compared"
+  python3 tools/compare_html.py "Control-flow charts compared" "Control-flow charts: before and after" \
+    "Each chart in <code>docs/flows.md</code> that changed from <code>$base</code>. Redline: the chart with what is new or different in red." \
+    "$out/report/charts.tsv" "$out/report/charts-compared"
+fi

@@ -12,9 +12,10 @@ name: Pull request pictures
 #   flows/before/    the charts that changed, as they are on the base branch
 #   flows/diff/      Before | After with what changed in red, and the source's diff
 # The same pictures go to the pull request's Artifacts tab (GitHub's pull
-# request artifacts, gh pr-artifact): "Windows" and "Control-flow charts",
-# Markdown documents with each difference picture (tools/pr_artifacts.sh
-# writes them to report/). Each push saves a new version of each, tied to its
+# request artifacts, gh pr-artifact), written to report/ by tools/pr_artifacts.sh:
+#   "Windows compared", "Control-flow charts compared"  pages to compare each
+#       picture on: side by side, swipe, onion skin and redline (embedded HTML)
+#   "Windows", "Control-flow charts"  the difference pictures in plain Markdown Each push saves a new version of each, tied to its
 # commit, so the tab shows the pictures for the commit being looked at.
 # A comment on the pull request says what changed and links both.
 # A stacked pull request (gh stack) is compared with the one below it; when
@@ -96,6 +97,14 @@ jobs:
         run: |
           gh extension install github/gh-pr-artifact --pin v0.5.1
           cd pr/report
+          shopt -s nullglob
+          # the pages to compare on (embedded HTML, every picture inside)
+          for page in *-compared-*.html; do
+            name="$(sed -n '1s/^<!-- name: \(.*\) -->$/\1/p' "$page")"
+            [ -n "$name" ] || continue
+            gh pr-artifact publish "$PR" --repo "$GITHUB_REPOSITORY" --commit "$HEAD_SHA" "$page#$name"
+          done
+          # and the plain ones (Markdown, the pictures attached)
           for doc in *.md; do
             name="$(sed -n '1s/^<!-- name: \(.*\) -->$/\1/p' "$doc")"
             [ -n "$name" ] || continue
@@ -130,7 +139,7 @@ jobs:
             fi
             echo
             if [ -n "$TAB" ]; then
-              echo "**The pictures are on the [Artifacts tab]($TAB):** \"Windows\" and \"Control-flow charts\", before and after with the differences, for ${HEAD_SHA::7}."
+              echo "**The pictures are on the [Artifacts tab]($TAB)** for ${HEAD_SHA::7}: \"Windows compared\" and \"Control-flow charts compared\" show each one side by side, as a swipe, as an onion skin and in redline; \"Windows\" and \"Control-flow charts\" are the same as plain pictures."
               echo
             fi
             # (a comment holds 65536 characters: a long chart diff is cut, the artifact has it all)

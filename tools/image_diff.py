@@ -2,6 +2,7 @@
 """Puts two pictures side by side with what changed between them.
 
     tools/image_diff.py [--pair] <before.png> <after.png> <out.png> [title]
+    tools/image_diff.py --redline <before.png> <after.png> <out.png>
 
 --pair: two panels only, Before and After (for pictures whose layout moves
 when anything changes, such as charts, where a pixel difference shows little).
@@ -9,7 +10,9 @@ Otherwise the output has three panels: Before, After, and Changes (the after pic
 faded, with every pixel that differs from before in red). Pictures of
 different sizes are padded to the larger one. Either input may be missing
 ("-" or a path that does not exist): a new or removed picture is shown
-against an empty panel. Needs Pillow (pip install pillow).
+against an empty panel. --redline writes the Changes panel alone (after,
+faded, with the differing pixels in red), the size of the larger picture.
+Needs Pillow (pip install pillow).
 """
 import os
 import sys
@@ -59,7 +62,8 @@ def changes(before, after, w, h):
 def main():
     args = sys.argv[1:]
     pair = args[:1] == ["--pair"]
-    if pair:
+    redline = args[:1] == ["--redline"]
+    if pair or redline:
         args = args[1:]
     if len(args) < 3:
         sys.exit(__doc__)
@@ -70,6 +74,10 @@ def main():
     w = max(i.width for i in (before, after) if i is not None)
     h = max(i.height for i in (before, after) if i is not None)
     diff, count = changes(before, after, w, h)
+    if redline:
+        diff.save(args[2])
+        print(f"{count:,} pixels differ")
+        return
     if before is None:
         note = "new"
     elif after is None:
