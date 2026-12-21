@@ -3601,6 +3601,7 @@ end)()
         check("last: and the last one wins", said("Last Boss is the last one standing. Last One Standing is over."), true)
         check("last: the result", P.Winner(lg), "Last Boss is the last one standing, with 0 killing blows.")
         check("last: then Wren (out last), then me", P.Standings(lg)[2].name .. " " .. tostring(P.Standings(lg)[3].me), "Wren true")
+        check("last: the runners-up are the last ones out, blows or not", (P.WrapUp(lg)[2] or ""):match("^Runners%-up: Wren %(%d+%), [^%(]+%(%d+%)%.") ~= nil, true)
         Data.db.history = kept
         -- time ran out with several standing: the most killing blows of those
         check("last: time's up", P.Winner({ lms = true, board = { a = { name = "A", kb = 3 }, b = { name = "B", kb = 5 }, c = { name = "C", kb = 9, x = 1 } } }),

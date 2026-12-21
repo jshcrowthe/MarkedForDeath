@@ -1113,9 +1113,11 @@ local function blows(n) return n == 1 and "killing blow" or "killing blows" end
 function Purge.Players(n) return n == 1 and "1 player" or (n .. " players") end
 
 -- a place in the standings: ties share it ("2 2 4"), as on a scoreboard
+-- two rows level with each other: the same killing blows and, in Last One Standing, out at the same time
+local function level(a, b) return a ~= nil and b ~= nil and a.kb == b.kb and a.out == b.out end
 function Purge.Place(rows, i)
     local place = i
-    while place > 1 and rows[place - 1].kb == rows[i].kb and rows[place - 1].out == rows[i].out do place = place - 1 end
+    while place > 1 and level(rows[place - 1], rows[i]) do place = place - 1 end
     return place
 end
 
@@ -1177,7 +1179,10 @@ function Purge.WrapUp(p)
     if not top then return lines end
     local runners = {}
     for _, r in ipairs(rows) do
-        if r.kb < top.kb and r.kb > 0 and #runners < 2 then runners[#runners + 1] = ("%s (%d)"):format(r.name, r.kb) end
+        -- (Last One Standing goes by the standings' order: the last ones out, not the most blows)
+        local next
+        if p.lms then next = not level(r, top) else next = r.kb < top.kb and r.kb > 0 end
+        if next and #runners < 2 then runners[#runners + 1] = ("%s (%d)"):format(r.name, r.kb) end
     end
     local total = 0
     for _, r in ipairs(rows) do total = total + r.kb end
@@ -2228,10 +2233,10 @@ function Purge:Refresh()
             end
             if busy then r.main:Hide() end
         elseif ph == "countdown" or ph == "running" then
-            local closed = KINDS[viewKind].closed and not p.me -- (it has started: nobody else can join)
+            local closed = KINDS[viewKind].closed and not p.me -- (sign-up is over: nobody else can join)
             local players = Purge.Players(#rows) .. (p.lms and (", " .. Purge.Standing(p) .. " standing") or "")
             if ph == "countdown" then
-                r.line:SetText(("Starts in %s.   %s.   %s"):format(span(p.s - now), players, left or (p.me and "Get ready." or (closed and "It has started: nobody else can join." or "You can still join."))))
+                r.line:SetText(("Starts in %s.   %s.   %s"):format(span(p.s - now), players, left or (p.me and "Get ready." or (closed and "Sign-up has closed." or "You can still join."))))
             else
                 r.line:SetText(("%s, ends at %s.   %s.   %s"):format(Purge.Left(p, now), date("%H:%M", p.e), players,
                     left or (p.me and "" or (closed and "It has started: nobody else can join." or "Only killing blows after you join count."))))
@@ -2913,7 +2918,7 @@ function Purge.ShowResults(p, wrap, now)
     for i, r in ipairs(rows) do if r.me then mineAt = i end end
     if mineAt then
         local place = Purge.Place(rows, mineAt)
-        local tie = (rows[mineAt - 1] and rows[mineAt - 1].kb == rows[mineAt].kb) or (rows[mineAt + 1] and rows[mineAt + 1].kb == rows[mineAt].kb)
+        local tie = level(rows[mineAt - 1], rows[mineAt]) or level(rows[mineAt + 1], rows[mineAt])
         board.mine:SetText(("You %s %s of %d with %d %s."):format(tie and "tied for" or "finished", ordinal(place), #rows, rows[mineAt].kb, blows(rows[mineAt].kb)))
     else
         board.mine:SetText("Final standings")
