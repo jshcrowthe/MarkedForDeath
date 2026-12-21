@@ -537,8 +537,9 @@ fills the addon with a few made-up months of PvP and opens each view. It needs `
 
 - `tools/render.sh` writes PNGs and SVGs to `dist/renders` (for CurseForge, or just to look).
 - `tools/render.sh docs/images` refreshes the pictures in this README. The pre-commit hook does this for
-  every commit (turn it on once per clone: `git config core.hooksPath .githooks`), so the pictures always
-  match the code; a release fails when they do not.
+  every commit (turn it on once per clone: `git config core.hooksPath .githooks`), drawing from what is
+  staged rather than the working tree, so the pictures always match the code; it also runs the tests on
+  what is staged and refuses the commit if they fail. A release fails when the pictures do not match.
 - `tools/render_compare.sh main` draws this checkout and `main` and lists the views that differ.
 - `OVERFLOW=1 TZ=UTC luajit tools/render/demo.lua /tmp/r MarkedForDeath >/dev/null` lists the text that would
   not fit in the game, whose font runs wider than the pictures' (by about 1.12; `OVERFLOW=1.25` to be

@@ -1,12 +1,57 @@
 #!/bin/sh
-# Every commit carries pictures of the addon as it is in that commit: the
-# windows are drawn again with demo data (tools/render.sh) and docs/images is
-# added to the commit. Turn this on once per clone:
+# Every commit carries pictures of the addon as it is in that commit, and
+# passes the tests. Turn this on once per clone:
 #   git config core.hooksPath .githooks
+#
+# What is staged (not the working tree, which may hold more) is copied to a
+# temporary folder. There the tests run (luajit tests/run.lua; the commit is
+# refused if they fail) and the windows are drawn again with demo data
+# (tools/render.sh docs/images). The pictures drawn are put in the commit, and
+# in the working tree's docs/images when that has no unstaged changes of its
+# own. Nothing else in the working tree is touched.
 cd "$(git rev-parse --show-toplevel)" || exit 1
 if ! command -v luajit >/dev/null; then
-  echo "pre-commit: luajit not found, docs/images not refreshed (the release will refuse stale pictures)" >&2
+  echo "pre-commit: luajit not found, tests not run and docs/images not refreshed (the release will refuse stale pictures)" >&2
   exit 0
 fi
-tools/render.sh docs/images || { echo "pre-commit: drawing the addon failed; fix it or the demo in tools/render/demo.lua" >&2; exit 1; }
-git add docs/images
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/mfd-pre-commit.XXXXXX") || exit 1
+trap 'rm -rf "$tmp"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# the commit as staged
+git checkout-index -a --prefix="$tmp/" || { echo "pre-commit: could not copy the staged files" >&2; exit 1; }
+
+if ! (cd "$tmp" && luajit tests/run.lua) >"$tmp/.tests.log" 2>&1; then
+  cat "$tmp/.tests.log" >&2
+  echo "pre-commit: the tests fail on what is staged (luajit tests/run.lua); commit refused" >&2
+  exit 1
+fi
+tail -n 1 "$tmp/.tests.log"
+
+"$tmp/tools/render.sh" docs/images || { echo "pre-commit: drawing the addon failed; fix it or the demo in tools/render/demo.lua" >&2; exit 1; }
+
+# does the working tree's docs/images hold changes of its own (not staged)?
+own=
+git diff --quiet -- docs/images || own=1
+[ -z "$(git ls-files --others --exclude-standard -- docs/images)" ] || own=1
+
+# the pictures go into the commit: new and changed ones added, gone ones removed
+# (straight into the index: the working tree may hold other versions)
+stage() { echo "pre-commit: could not stage docs/images" >&2; exit 1; }
+for f in "$tmp"/docs/images/*.svg; do
+  [ -f "$f" ] || continue
+  blob=$(git hash-object -w -- "$f") || stage
+  git update-index --add --cacheinfo "100644,$blob,docs/images/${f##*/}" || stage
+done
+git ls-files -- docs/images | while IFS= read -r p; do
+  [ -f "$tmp/$p" ] || git update-index --force-remove -- "$p" || exit 1
+done || stage
+
+# and into the working tree, unless that would overwrite changes made there
+if [ -z "$own" ]; then
+  rm -f docs/images/*.svg
+  git checkout -- docs/images || exit 1
+else
+  echo "pre-commit: docs/images in the working tree has unstaged changes; left as they are (the commit has the pictures drawn from what is staged)" >&2
+fi
