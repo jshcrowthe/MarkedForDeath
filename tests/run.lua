@@ -2147,6 +2147,28 @@ end
     now = now + 3
     Bo:Pump()
     check("kill on sight stays up after a kill", #Bo:On("twin fang"), 1)
+    -- in a group the claim waits for the "you have slain", even when it comes late
+    Bo:OnMessage("MFD", wantedFrom("Dara Quill", "Slow Blow", "b"), "GUILD", "Dara Quill")
+    Bo:OnMessage("MFD", wantedFrom("Dara Quill", "Their Blow", "b"), "GUILD", "Dara Quill")
+    units.nameplate11 = { name = "Slow Blow", class = "MAGE", level = 60, enemy = true, guid = "Player-1-SLOW" }
+    units.nameplate12 = { name = "Their Blow", class = "MAGE", level = 60, enemy = true, guid = "Player-1-THEIR" }
+    Track:OnPlateAdded("nameplate11"); Track:OnPlateAdded("nameplate12")
+    function IsInGroup() return true end
+    Track:OnHonor("Their Blow dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    Track:OnHonor("Slow Blow dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    now = now + 3
+    Bo:Pump()
+    check("group: not claimed before the blow is known", #Bo:On("slow blow"), 1)
+    Track:OnHostileDeath("You have slain Slow Blow!")
+    now = now + 0.5
+    Bo:Pump()
+    check("group: claimed once it is mine", #Bo:On("slow blow"), 0)
+    now = now + 10
+    Bo:Pump()
+    check("group: a groupmate's blow is not claimed", #Bo:On("their blow"), 1)
+    IsInGroup = nil
+    units.nameplate11, units.nameplate12 = nil, nil
+    for id, x in pairs(Data.db.wanted) do if x.n == "Slow Blow" or x.n == "Their Blow" then Data.db.wanted[id] = nil end end
 
     -- my bounty, claimed by a guild member
     pump(); pump()

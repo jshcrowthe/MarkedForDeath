@@ -622,9 +622,10 @@ function Bounty:Kill(key)
     end
 end
 
-local function claim(key)
+-- false while it is not yet known whose blow it was
+local function claim(key, final)
     local inGroup = U.True(U.Call(_G.IsInGroup)) or U.True(U.Call(_G.IsInRaid))
-    if inGroup and ns.Track.LastVia(key) ~= "blow" then return end -- a groupmate's blow: theirs to claim
+    if inGroup and ns.Track.LastVia(key) ~= "blow" then return final end -- a groupmate's blow: theirs to claim
     local now = time()
     for _, w in ipairs(Bounty:On(key)) do
         if w.k == "b" then
@@ -644,13 +645,19 @@ local function claim(key)
         end
     end
     changed()
+    return true
 end
 
--- a ticker: the guild relay and the claims whose wait is over
+-- a ticker: the guild relay and the claims whose wait is over (in a group a
+-- claim waits for the "you have slain" until the kill's messages stop)
 function Bounty:Pump()
     local now = GetTime()
     if relayAt and now >= relayAt then self:Relay() end
-    while claims[1] and now >= claims[1].at do claim(table.remove(claims, 1).key) end
+    local i = 1
+    while claims[i] and now >= claims[i].at do
+        local c = claims[i]
+        if claim(c.key, now >= c.at + ns.Track.KILL_DEDUPE) then table.remove(claims, i) else i = i + 1 end
+    end
 end
 
 -------------------------------------------------------------------------------
