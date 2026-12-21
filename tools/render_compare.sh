@@ -3,7 +3,8 @@
 # and says which views differ.
 #   tools/render_compare.sh <base ref> [out dir]
 # Writes <out>/after (every view), <out>/before (the views that changed, as
-# they were) and <out>/summary.md. Both are drawn with this checkout's
+# they were), <out>/summary.md, and the names in <out>/changed.txt, new.txt
+# and removed.txt. Both are drawn with this checkout's
 # renderer and demo data, so only the addon itself can make a difference.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,7 +18,15 @@ tree="$(mktemp -d)"
 trap 'git worktree remove --force "$tree" 2>/dev/null || rm -rf "$tree"' EXIT
 git worktree add --detach -q "$tree" "$base"
 if ! tools/render.sh "$out/all-before" "$tree/MarkedForDeath" >/dev/null 2>"$out/before-error.txt"; then
-  echo "(the older addon could not be drawn; every view counts as new)" >&2
+  # (this demo asks for something the older addon doesn't have: draw it with its own
+  # renderer and demo instead, so drawing changes may show up as differences too)
+  abs="$(cd "$out" && pwd)"
+  rm -rf "$abs/all-before"
+  if [ -x "$tree/tools/render.sh" ] && (cd "$tree" && tools/render.sh "$abs/all-before" >/dev/null 2>>"$abs/before-error.txt"); then
+    echo "(the older addon was drawn with its own renderer and demo)" >&2
+  else
+    echo "(the older addon could not be drawn; every view counts as new)" >&2
+  fi
 fi
 [ -s "$out/before-error.txt" ] || rm -f "$out/before-error.txt"
 
@@ -42,6 +51,10 @@ for f in "$out"/all-before/*.svg; do
   fi
 done
 rm -rf "$out/all-before"
+# (one name a line, for tools/pr_artifacts.sh)
+printf '%s\n' "${changed[@]+"${changed[@]}"}" | sed '/^$/d' > "$out/changed.txt"
+printf '%s\n' "${new[@]+"${new[@]}"}" | sed '/^$/d' > "$out/new.txt"
+printf '%s\n' "${gone[@]+"${gone[@]}"}" | sed '/^$/d' > "$out/removed.txt"
 
 list() { local IFS=,; echo "${*//,/, }" | sed 's/,/, /g'; }
 {
