@@ -322,6 +322,18 @@ if ns.Purge and ns.Purge.Build then
         save("war-running", window)
         only(nil)
     end
+    -- Last One Standing: the form, then one on with two players out
+    if wow.find("Last Standing") then
+        view("last", "Last Standing")
+        local g = demoPurge(true)
+        g.id, g.lms = "last", true
+        g.board["dara quill"].x = NOW - 4 * 60
+        g.board["juno hale"].x = NOW - 11 * 60
+        only(g)
+        ns.UI:Refresh()
+        save("last-running", window)
+        only(nil)
+    end
     if pest then
         wow.click("The Purge") -- (back, for what follows)
     end

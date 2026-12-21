@@ -59,9 +59,11 @@ function Compact.Meter(now)
     if P then
         head = "|cffff4040" .. (ns.Purge.ShortName or ns.Purge.Name)(P) .. "|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
         tail = ns.Purge.Status(P, now) .. (P.goal and ("  first to " .. P.goal) or "")
-        for _, r in ipairs(ns.Purge.Standings(P)) do
+            .. (P.lms and P.s and ("  " .. ns.Purge.Standing(P) .. " standing") or "")
+        local standings = ns.Purge.Standings(P)
+        for i, r in ipairs(standings) do
             local board = Data.db.board and Data.db.board[U.Key(r.name) or ""]
-            all[#all + 1] = { name = r.name, value = r.kb, me = r.me,
+            all[#all + 1] = { name = r.name, value = r.kb, me = r.me, out = r.out, rank = ns.Purge.Place(standings, i),
                 class = r.me and U.Str(select(2, U.Call(_G.UnitClass, "player"))) or (board and board.class) }
         end
     else
@@ -71,10 +73,10 @@ function Compact.Meter(now)
             all[#all + 1] = { name = p.name, class = p.class, value = p[sc].k, me = p.me }
         end
     end
-    local rows, top, mine = {}, all[1] and all[1].value or 0, nil
+    local rows, top, mine = {}, 0, nil
+    for _, r in ipairs(all) do top = math.max(top, r.value) end -- (Last One Standing: the top is who stands, not who has most)
     for i, r in ipairs(all) do
-        r.rank = i
-        if P and i > 1 and all[i - 1].value == r.value then r.rank = all[i - 1].rank end -- (the Purge: ties share a place)
+        r.rank = r.rank or i -- (an event's: ties share a place, as Purge.Place has it)
         r.frac = top > 0 and r.value / top or 0
         if r.me then mine = r end
         if i <= METER_ROWS then rows[#rows + 1] = r end

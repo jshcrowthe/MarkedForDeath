@@ -3357,6 +3357,89 @@ end)()
         me.faction = factionWas
     end
 
+    -- Last One Standing: die to an enemy player and you're out; the last one standing wins
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local l = { lms = true }
+        check("last: its name", P.Name(l) .. " / " .. P.ShortName(l) .. " / " .. P.Kind(l), "Last One Standing / Last Standing / lms")
+        check("last: over the wire", P.Decode("P1;a=start;id=l1;by=Boss;sc=guild;len=60;at=1;lms=1").lms, true)
+        check("last: and back", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, lms = true }):find(";lms=1", 1, true) ~= nil, true)
+        check("last: when someone went out", P.Decode("P1;a=in;id=l1;kb=2;x=12345").x, 12345)
+        -- proposed from the command
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("last propose guild 30")
+        local lp = P.Mine()
+        check("last: proposed from the command", lp and lp.lms and P.Kind(lp) .. " " .. lp.len, "lms 30")
+        check("last: says so", said("You proposed Last One Standing for your guild (30 min)."), true)
+        SlashCmdList.MARKEDFORDEATH("last cancel")
+        Data.db.purges = {}
+        -- someone else's, running, with me and two more in it
+        local s0 = time() - 20
+        P:OnMessage("MFD", "P1;a=start;id=l2;by=Last Boss;sc=guild;len=60;at=" .. (s0 - 30) .. ";lms=1", "GUILD", "Last Boss-TestRealm")
+        local lg = P.Get("l2")
+        P:OptIn(lg)
+        P:OnMessage("MFD", "P1;a=in;id=l2;kb=0", "GUILD", "Last Boss-TestRealm")
+        P:OnMessage("MFD", "P1;a=in;id=l2;kb=0", "GUILD", "Wren-TestRealm")
+        P:OnMessage("MFD", "P1;a=start;id=l2;by=Last Boss;sc=guild;len=60;at=" .. (s0 - 30) .. ";lms=1;s=" .. s0 .. ";e=" .. (s0 + 3600), "GUILD", "Last Boss-TestRealm")
+        P:Pump()
+        check("last: it runs", P.Phase(lg), "running")
+        check("last: three standing", P.Standing(lg), 3)
+        -- nobody joins once it has started
+        local _, why = P:OptIn({ id = "l9", by = "X", lms = true, at = s0 - 30, s = s0, e = s0 + 3600, board = {} })
+        check("last: closed once started", why, "Last One Standing can't be joined once it has started.")
+        -- I get a kill, then I die: out, and the kill after does not count
+        local kept = Data.db.history
+        Data.db.history = {}
+        local h = Data.db.history
+        h[#h + 1] = { t = time() - 10, k = "k", n = "Foe A", w = "w", v = "blow" }
+        h[#h + 1] = { t = time() - 5, k = "d", n = "Foe B", w = "w" }
+        h[#h + 1] = { t = time() - 2, k = "k", n = "Foe C", w = "w", v = "blow" }
+        printed, sent = {}, {}
+        P:Pump()
+        pump()
+        check("last: I'm out", P.Out(lg), time() - 5)
+        check("last: my kills before count, not after", P.Count(lg), 1)
+        check("last: I'm told", said("You're out of Last One Standing.|r 2 players standing."), true)
+        local mine
+        for _, m in ipairs(sent) do if m.text:find("a=in;id=l2", 1, true) then mine = m.text end end
+        check("last: the others hear when", mine and mine:find(";x=" .. (time() - 5), 1, true) ~= nil, true)
+        local rows = P.Standings(lg)
+        check("last: those standing first", rows[1].out == nil and rows[2].out == nil and rows[3].me, true)
+        check("last: still running with two standing", P.Phase(lg), "running")
+        -- Wren goes out: Last Boss is the last one standing
+        printed = {}
+        P:OnMessage("MFD", "P1;a=in;id=l2;kb=0;x=" .. (time() - 1), "GUILD", "Wren-TestRealm")
+        check("last: told who went out", said("Wren is out.|r 1 player standing."), true)
+        P:Pump()
+        check("last: one left, it's over", P.Phase(lg), "over")
+        check("last: and the last one wins", said("Last Boss is the last one standing. Last One Standing is over."), true)
+        check("last: the result", P.Winner(lg), "Last Boss is the last one standing, with 0 killing blows.")
+        check("last: then Wren (out last), then me", P.Standings(lg)[2].name .. " " .. tostring(P.Standings(lg)[3].me), "Wren true")
+        Data.db.history = kept
+        -- time ran out with several standing: the most killing blows of those
+        check("last: time's up", P.Winner({ lms = true, board = { a = { name = "A", kb = 3 }, b = { name = "B", kb = 5 }, c = { name = "C", kb = 9, x = 1 } } }),
+            "Time's up with 2 standing. B wins with 5 killing blows.")
+        -- the tab
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("last")
+        P:Refresh()
+        local f = pane.form
+        check("last: its tab, the form", P.ViewKind() .. " " .. tostring(f:IsShown()), "lms true")
+        check("last: no pick, no goal", f.labels.target:IsShown() or f.labels.win:IsShown(), false)
+        check("last: the form says the rules", f.intro.text:find("Die to an enemy player and you're out.", 1, true) ~= nil, true)
+        f.start.scripts.OnClick()
+        check("last: proposed from the form", P.Mine() and P.Mine().lms, true)
+        SlashCmdList.MARKEDFORDEATH("last cancel")
+        P.SetKind("purge")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        if P.ResultsFrame() then P.ResultsFrame():Hide() end
+    end
+
     -- /mfd test purge: made-up Purges from made-up players, and nothing is sent
     do
         Data.db.purges = {}
