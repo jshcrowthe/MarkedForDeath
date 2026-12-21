@@ -42,6 +42,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation
           luajit tests/run.lua
+          # dates by the calendar: also where the clocks change (both hemispheres)
+          TZ=America/New_York luajit tests/run.lua
+          TZ=Australia/Sydney luajit tests/run.lua
 
       # the pictures in docs/images must be those of this commit (the
       # pre-commit hook in .githooks keeps them so), and the same views go out
