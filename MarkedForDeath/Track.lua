@@ -174,7 +174,8 @@ local PLATES, OTHERS, GROUP = {}, {
     "target", "focus", "mouseover", "softenemy", "softinteract", "targettarget", "focustarget", "mouseovertarget", "pettarget",
     "arena1", "arena2", "arena3", "arena4", "arena5",
 }, {}
-for i = 1, 40 do PLATES[i] = "nameplate" .. i end
+local POLLED = {} -- (the plates polled by number: one followed by event among them is not looked at twice)
+for i = 1, 40 do PLATES[i] = "nameplate" .. i; POLLED[PLATES[i]] = true end
 for i = 1, 4 do GROUP[#GROUP + 1] = "party" .. i .. "target" end
 for i = 1, 40 do GROUP[#GROUP + 1] = "raid" .. i .. "target" end
 
@@ -186,8 +187,10 @@ function Track:Tick()
         if key then inSight[key] = true else self:Helper(unit, now) end
     end
     for unit in pairs(plates) do
-        local key = self:Scan(unit, now)
-        if key then inSight[key] = true else self:Helper(unit, now) end
+        if not POLLED[unit] then
+            local key = self:Scan(unit, now)
+            if key then inSight[key] = true else self:Helper(unit, now) end
+        end
     end
     for _, unit in ipairs(OTHERS) do
         if not self:Scan(unit, now) then self:Helper(unit, now) end

@@ -36,6 +36,28 @@ function HuntTarget.Hunt(now, signedUp)
     return nil
 end
 
+-- every player on record this hunt is after, the latest met first: a walk of the
+-- whole record, so kept until the record changes, the hunt does, or a few seconds pass
+local KEEP = 5
+local known, knownFor, knownRev, knownAt, knownN
+local function onRecord(p)
+    local now, players, n = GetTime(), Data.db and Data.db.players or {}, 0
+    for _ in pairs(players) do n = n + 1 end -- (one added any way at all: looked at again)
+    if known and knownFor == p and knownRev == Data.rev and knownN == n and now - knownAt < KEEP then return known end
+    local P = ns.Purge
+    known, knownFor, knownRev, knownAt, knownN = {}, p, Data.rev, now, n
+    for _, e in pairs(players) do
+        if e.name and P.IsPreyPlayer(p, e.race, e.raceFile, e.guild) then known[#known + 1] = e end
+    end
+    local function last(e) return math.max(e.lastSeen or 0, e.lastKill or 0, e.lastDeath or 0) end
+    table.sort(known, function(a, b)
+        local la, lb = last(a), last(b)
+        if la ~= lb then return la > lb end
+        return a.name < b.name
+    end)
+    return known
+end
+
 -- the names to target, for this hunt: { in sight, latest first }, { the rest:
 -- seen lately (latest first), then the ones of that race on record } and the
 -- record of whoever is first in sight
@@ -58,16 +80,9 @@ function HuntTarget.Names(p, now)
         elseif rec.dead and now - rec.t <= NEAR then dead[#dead + 1] = rec.name -- (last: they may be up again by then)
         else rest[#rest + 1] = rec.name end
     end
-    local known = {}
-    for key, e in pairs(Data.db and Data.db.players or {}) do
-        if not have[key] and e.name and P.IsPreyPlayer(p, e.race, e.raceFile, e.guild) then known[#known + 1] = e end
+    for _, e in ipairs(onRecord(p)) do
+        if not have[U.Key(e.name)] then rest[#rest + 1] = e.name end
     end
-    local function last(e) return math.max(e.lastSeen or 0, e.lastKill or 0, e.lastDeath or 0) end
-    table.sort(known, function(a, b)
-        if last(a) ~= last(b) then return last(a) > last(b) end
-        return a.name < b.name
-    end)
-    for _, e in ipairs(known) do rest[#rest + 1] = e.name end
     for _, n in ipairs(dead) do rest[#rest + 1] = n end
     while #rest > MAX_REST do table.remove(rest) end
     local names = {}

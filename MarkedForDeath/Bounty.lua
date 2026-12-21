@@ -62,6 +62,24 @@ local function list()
     return Data.db.wanted
 end
 
+-- the entries on players, by the player's name key: { [key] = { id, ... } }, for the
+-- lookup each enemy seen makes (many a second in a crowd). Built again when anything
+-- is added (or the count changes some other way); one taken out is just not found.
+local index, indexFor, indexN
+local function forget() index = nil end
+local function idsFor(key)
+    local all, n = list(), 0
+    for _ in pairs(all) do n = n + 1 end
+    if not index or indexFor ~= all or indexN ~= n then
+        index, indexFor, indexN = {}, all, n
+        for id, w in pairs(all) do
+            local k = w.k ~= "g" and U.Key(w.n)
+            if k then index[k] = index[k] or {}; table.insert(index[k], id) end
+        end
+    end
+    return index[key]
+end
+
 local function clean(text, max)
     text = U.Trim((U.Str(text) or ""):gsub("[;|\n\r]", ""))
     if text == "" then return nil end
@@ -283,6 +301,7 @@ function Bounty:Place(name, kind, reward, days)
         t = now, e = now + (kind == "w" and FOREVER or days * DAY), u = math.max(now, old and old.u + 1 or 0), via = "me",
         fa = kind == "g" and enemyFaction() or nil }
     list()[id] = w
+    forget()
     send(w)
     changed()
     return w
@@ -300,9 +319,10 @@ end
 
 -- the open entries on a player (key), bounties first, then the newest
 function Bounty:On(key)
-    local out, now = {}, time()
-    for _, w in pairs(list()) do
-        if w.k ~= "g" and U.Key(w.n) == key and Bounty.Open(w, now) then out[#out + 1] = w end
+    local out, now, all = {}, time(), list()
+    for _, id in ipairs(idsFor(key) or {}) do
+        local w = all[id]
+        if w and w.k ~= "g" and U.Key(w.n) == key and Bounty.Open(w, now) then out[#out + 1] = w end
     end
     local rank = { b = 1, k = 2, w = 3 }
     table.sort(out, function(a, b)
@@ -337,7 +357,7 @@ end
 function Bounty:Wanted(key, guild, faction)
     if not key then return nil end
     local all = Data:Settings().wanted
-    for _, w in ipairs(self:On(key)) do
+    for _, w in ipairs(idsFor(key) and self:On(key) or {}) do
         if all or w.k == "w" then return w end
     end
     return all and guild and self:OnGuild(guild, faction) or nil
@@ -425,6 +445,7 @@ local function merge(w, via)
     if not cur then
         w.via = ns.Social.IsMe(U.Key(w.by)) and "me" or via
         all[w.id] = w
+        forget()
         return not w.x, w.cb ~= nil and not w.x, true
     end
     local same = w.t == cur.t

@@ -234,7 +234,17 @@ end
 -- (an old entry without its guild takes the player's latest). Each:
 -- { name, key, killedMe, iKilled, members = { [name] = fights }, count (members),
 --   last = time of the latest fight, faction }. Most fights first.
+-- (a walk of the whole history, asked for by the Guilds view and every event form's
+-- redraw: kept until the history changes, or a few seconds pass. Not to be changed.)
+local guildsKept, guildsFor, guildsRev, guildsN, guildsAt
 function Data:Guilds()
+    local h, now = self.db.history, GetTime()
+    if guildsKept and guildsFor == h and guildsRev == self.rev and guildsN == #h and now - guildsAt < 5 then return guildsKept end
+    local out = self:CountGuilds()
+    guildsKept, guildsFor, guildsRev, guildsN, guildsAt = out, h, self.rev, #h, now
+    return out
+end
+function Data:CountGuilds()
     local by, out = {}, {}
     for _, h in ipairs(self.db.history) do
         if (h.k == "k" or h.k == "d") and h.n and h.n ~= "(unknown)" then
