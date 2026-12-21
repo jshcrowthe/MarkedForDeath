@@ -11,9 +11,12 @@ name: Pull request pictures
 #   flows/after/     every chart (Mermaid source and PNG)
 #   flows/before/    the charts that changed, as they are on the base branch
 #   flows/diff/      Before | After with what changed in red, and the source's diff
-# A comment on the pull request says what changed, shows the difference
-# pictures (kept on the branch "pr-pictures" under pr-<number>/<commit>/, so
-# they show in the browser and the GitHub app) and links the artifact.
+# The same pictures go to the pull request's Artifacts tab (GitHub's pull
+# request artifacts, gh pr-artifact): "Windows" and "Control-flow charts",
+# Markdown documents with each difference picture (tools/pr_artifacts.sh
+# writes them to report/). Each push saves a new version of each, tied to its
+# commit, so the tab shows the pictures for the commit being looked at.
+# A comment on the pull request says what changed and links both.
 # A stacked pull request (gh stack) is compared with the one below it; when
 # that one merges and GitHub moves this one onto main, it is drawn again
 # ("edited" with a new base), so the comment always matches the base shown.
@@ -22,7 +25,7 @@ on:
     types: [opened, synchronize, reopened, edited]
 
 permissions:
-  contents: write # (only to keep the comment's pictures on the pr-pictures branch)
+  contents: write # (gh pr-artifact needs it to upload the pictures it attaches)
   pull-requests: write
 
 jobs:
@@ -83,36 +86,26 @@ jobs:
           path: pr
           if-no-files-found: error
 
-      - name: Pictures for the comment
-        id: pics
-        continue-on-error: true # a pull request from a fork may not push
+      - name: Publish to the Artifacts tab
+        id: tab
+        continue-on-error: true # a pull request from a fork may not publish
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          shopt -s nullglob
-          pics=(pr/renders/diff/*.png pr/flows/diff/*.png)
-          [ ${#pics[@]} -gt 0 ] || exit 0
-          dir="pr-$PR/${HEAD_SHA::7}"
-          src="$PWD"
-          work="$RUNNER_TEMP/pics"
-          mkdir -p "$work" && cd "$work"
-          git init -q
-          git remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
-          if git fetch -q --depth 1 origin pr-pictures; then git checkout -q -b pr-pictures FETCH_HEAD; else git checkout -q --orphan pr-pictures; fi
-          rm -rf "pr-$PR" # (only this pull request's latest pictures are kept)
-          mkdir -p "$dir/renders" "$dir/flows"
-          for f in "$src"/pr/renders/diff/*.png; do cp "$f" "$dir/renders/"; done
-          for f in "$src"/pr/flows/diff/*.png; do cp "$f" "$dir/flows/"; done
-          git add -A
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit -q -m "Pictures for #$PR at ${HEAD_SHA::7}"
-          for try in 1 2 3; do
-            git push -q origin pr-pictures && break
-            git pull -q --rebase origin pr-pictures
+          gh extension install github/gh-pr-artifact --pin v0.5.1
+          cd pr/report
+          for doc in *.md; do
+            name="$(sed -n '1s/^<!-- name: \(.*\) -->$/\1/p' "$doc")"
+            [ -n "$name" ] || continue
+            args=()
+            while read -r pic; do args+=(--attach "$pic"); done \
+              < <(grep -o '](\.\./[^)]*\.png)' "$doc" | sed 's/^](//; s/)$//' | sort -u)
+            gh pr-artifact publish "$PR" --repo "$GITHUB_REPOSITORY" --commit "$HEAD_SHA" \
+              --name "$name" --body-file "$doc" "${args[@]}"
           done
-          echo "url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/pr-pictures/$dir" >> "$GITHUB_OUTPUT"
+          echo "url=https://github.com/$GITHUB_REPOSITORY/pull/$PR/artifacts" >> "$GITHUB_OUTPUT"
 
       - name: Comment
         continue-on-error: true # a pull request from a fork may not comment
@@ -120,12 +113,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           URL: ${{ steps.upload.outputs.artifact-url }}
-          PICS: ${{ steps.pics.outputs.url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TAB: ${{ steps.tab.outputs.url }}
           STALE: ${{ steps.readme.outputs.stale }}
           BASE: ${{ steps.base.outputs.ref }}
           below: ${{ steps.base.outputs.below }}
         run: |
-          shopt -s nullglob
           {
             echo "<!-- pr-pictures -->"
             echo "### What this changes, to look at"
@@ -136,25 +129,14 @@ jobs:
               echo "Compared with \`$BASE\`."
             fi
             echo
-            if [ -n "$PICS" ]; then
-              for kind in renders flows; do
-                files=(pr/$kind/diff/*.png)
-                [ ${#files[@]} -gt 0 ] || continue
-                [ "$kind" = renders ] && echo "#### Windows that look different" || echo "#### Charts that changed (red: what is new or different)"
-                echo
-                for f in "${files[@]}"; do
-                  name="$(basename "$f" .png)"
-                  echo "**$name**"
-                  echo
-                  echo "![$name]($PICS/$kind/$name.png)"
-                  echo
-                done
-              done
+            if [ -n "$TAB" ]; then
+              echo "**The pictures are on the [Artifacts tab]($TAB):** \"Windows\" and \"Control-flow charts\", before and after with the differences, for ${HEAD_SHA::7}."
+              echo
             fi
             # (a comment holds 65536 characters: a long chart diff is cut, the artifact has it all)
             head -c 60000 pr/summary.md
             echo
-            echo "[Download the pictures]($URL): the windows and the charts, before and after, with their differences (drawn at ${GITHUB_SHA::7})."
+            echo "[Download everything]($URL) as a zip: every window and chart, before, after and the differences."
             if [ -n "$STALE" ]; then
               echo
               echo "The README pictures are out of date for:$STALE. Run \`tools/render.sh docs/images\` and commit the result."

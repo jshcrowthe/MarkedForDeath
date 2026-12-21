@@ -11,6 +11,11 @@
 #   flows/before/    the charts that changed, as they were
 #   flows/diff/      Before | After | Changes for each, and <chart>.diff of its source
 #   summary.md       what changed, for the pull request's comment
+#   report/*.md      the same with the difference pictures, one Markdown document
+#                    each, published as the pull request's artifacts (its
+#                    Artifacts tab) by .github/workflows/pr-artifacts.yml. The
+#                    first line is "<!-- name: <artifact name> -->"; the pictures
+#                    are linked relative to the document, to be attached
 # Needs luajit and rsvg-convert (windows), Node/npx (charts) and python3 with
 # Pillow (the difference pictures); each part is skipped without its tools.
 set -euo pipefail
@@ -101,3 +106,77 @@ done
   fi
 } > "$out/summary.md"
 cat "$out/summary.md"
+
+# --- the reports: Markdown with the pictures, for the pull request's Artifacts tab
+# (a document takes at most 50 pictures: more windows than that are split)
+mkdir -p "$out/report"
+shopt -s nullglob
+wins=("$out"/renders/diff/*.png)
+charts=("$out"/flows/diff/*.png)
+section() { # title list-file
+  [ -s "$2" ] || return 0
+  echo "**$1:** $(paste -sd, "$2" | sed 's/,/, /g')"
+  echo
+}
+per=50
+parts=$(( (${#wins[@]} + per - 1) / per )); [ "$parts" -ge 1 ] || parts=1
+for ((i = 0; i < parts; i++)); do
+  name="Windows"; [ "$parts" -gt 1 ] && name="Windows part $((i + 1)) of $parts"
+  {
+    echo "<!-- name: $name -->"
+    echo "# $name: before and after"
+    echo
+    echo "Every window of the addon drawn with the demo data, here and at \`$base\`."
+    echo
+    if [ ${#wins[@]} -eq 0 ]; then
+      echo "No window looks different."
+    else
+      if [ "$i" -eq 0 ]; then
+        section Changed "$out/renders/changed.txt"
+        section New "$out/renders/new.txt"
+        section Removed "$out/renders/removed.txt"
+      fi
+      echo "Each picture: Before | After | Changes (the pixels that differ, in red)."
+      echo
+      for f in "${wins[@]:$((i * per)):$per}"; do
+        n="$(basename "$f" .png)"
+        echo "## $n"
+        echo
+        echo "![$n: before, after and the changes](../renders/diff/$n.png)"
+        echo
+      done
+    fi
+  } > "$out/report/windows-$((i + 1)).md"
+done
+{
+  echo "<!-- name: Control-flow charts -->"
+  echo "# Control-flow charts: before and after"
+  echo
+  echo "The charts in \`docs/flows.md\`, here and at \`$base\`."
+  echo
+  if [ ${#charts[@]} -eq 0 ]; then
+    echo "No chart changed."
+  else
+    [ ${#fchanged[@]} -eq 0 ] || echo "**Changed:** $(list "${fchanged[@]}")"$'\n'
+    [ ${#fnew[@]} -eq 0 ] || echo "**New:** $(list "${fnew[@]}")"$'\n'
+    [ ${#fgone[@]} -eq 0 ] || echo "**Removed:** $(list "${fgone[@]}")"$'\n'
+    echo "Each picture: Before | After, with what is new or different in red."
+    echo
+    for f in "${charts[@]}"; do
+      n="$(basename "$f" .png)"
+      echo "## $n"
+      echo
+      echo "![$n: before and after](../flows/diff/$n.png)"
+      echo
+      if [ -f "$out/flows/diff/$n.diff" ]; then
+        echo "<details><summary>The chart's source</summary>"
+        echo
+        echo '```diff'
+        cat "$out/flows/diff/$n.diff"
+        echo '```'
+        echo "</details>"
+        echo
+      fi
+    done
+  fi
+} > "$out/report/charts.md"
