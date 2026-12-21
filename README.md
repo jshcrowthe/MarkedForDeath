@@ -20,6 +20,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
 - **Pest Control:** The same, against one race: Pest Control: Gnomes, Pest Control: Orcs and so on. Most killing blows in the time, or first to N.
 - **Guild War:** The same, against one enemy guild: only killing blows on its members count.
+- **Turf War:** The same, in one place: only killing blows in Tarren Mill (say) count.
 - **Last One Standing:** Die to an enemy player and you're out. The last one standing wins.
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
@@ -81,6 +82,12 @@ Drawn from demo data (the players and numbers are made up).
 ![Call a Guild War](docs/images/war.svg)
 
 ![Guild War in progress](docs/images/war-running.svg)
+
+**Turf War**: a Purge over one place. Only killing blows there count.
+
+![Call a Turf War](docs/images/turf.svg)
+
+![Turf War in progress](docs/images/turf-running.svg)
 
 **Last One Standing**: die to an enemy player and you're out. The last one standing wins.
 
@@ -180,7 +187,7 @@ Drawn from demo data (the players and numbers are made up).
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
 - **The window** (`/mfd`) has five tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
-  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control, Guild War, Last One Standing) and **Stats**. The buttons under a tab
+  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control, Guild War, Turf War, Last One Standing) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
@@ -227,6 +234,14 @@ Drawn from demo data (the players and numbers are made up).
   members who are on send what they hold of the rest of the guild, so the guild's board fills in even
   for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
   addon channel, and as addon whispers to friends and Battle.net friends who are on.
+- **Turf War** (Events > Turf War, or `/mfd turf`): a Purge where only killing blows in one place count, named for
+  it: "Turf War: Tarren Mill". **Most in the time** or **First to** a number, as for Pest Control.
+  - **Place.** Where you are now (marked "here"), then the places where you have fought most in world PvP (the top
+    five). A place is a sub zone (Tarren Mill) or a whole zone (Hillsbrad Foothills: anywhere in it counts).
+  - A kill counts by where you were when you made it.
+  - Chat commands: `/mfd turf propose [here | <place>] [first <n>] [party | raid | guild] [minutes]`, for example
+    `/mfd turf propose tarren first 10` (part of a name finds a place you have fought in), and the same `signup`,
+    `leave` and so on as the Purge. `/mfd test turf` tries one where you are.
 - **Last One Standing** (Events > Last Standing, or `/mfd last`): an elimination. It is proposed, signed up for and
   started like the Purge, but once an enemy player kills you in world PvP you're out: your killing blows stop
   counting, everyone in it is told ("Wren is out. 2 players standing"), and you drop below those still
