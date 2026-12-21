@@ -1,0 +1,60 @@
+name: Test
+
+# Every push, to any branch, and every pull request: the headless checks
+# (luajit tests/run.lua) in three time zones, and a check that the pictures in
+# docs/images are those of this commit (the pre-commit hook in .githooks keeps
+# them so; tools/render.sh docs/images redraws them).
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tz: [UTC, America/New_York, Australia/Sydney]
+    name: Tests (${{ matrix.tz }})
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit
+
+      - name: Test
+        env:
+          TZ: ${{ matrix.tz }}
+        run: luajit tests/run.lua
+
+  pictures:
+    runs-on: ubuntu-latest
+    name: Pictures up to date
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation
+
+      - name: docs/images
+        run: |
+          tools/render.sh docs/images
+          # new, changed and removed pictures all show here
+          stale=$(git status --porcelain -- docs/images)
+          if [ -n "$stale" ]; then
+            echo "$stale"
+            git --no-pager diff --stat -- docs/images
+            echo "::error::docs/images is out of date. Run tools/render.sh docs/images and commit the result."
+            exit 1
+          fi
