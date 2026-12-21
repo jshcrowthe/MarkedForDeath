@@ -10,7 +10,10 @@ A World of Warcraft addon for the WoW: Forever client. The addon is the `MarkedF
 - Each pull request gets its pictures on its **Artifacts tab** (GitHub pull request artifacts, published by
   `.github/workflows/pr-artifacts.yml` with `gh pr-artifact`): "Windows compared" and "Control-flow charts
   compared" show every window and chart that changed side by side, as a swipe, as an onion skin and in redline;
-  "Windows" and "Control-flow charts" are the same as plain pictures. Each push saves a new version. A comment says
+  "Windows" and "Control-flow charts" are the same as plain pictures. Each push saves a new version. For GitHub's
+  own image diff (2-up, swipe, onion skin, difference), the run also commits the pictures before and after to the
+  branch `pictures/pr-<number>` (deleted when the pull request closes); the comment and every artifact link to
+  that commit's page, and each picture to its own place on it. A comment says
   what changed and links the tab; the run's `pr-pictures` download holds everything as a zip. Point the user at
   the Artifacts tab.
 - Merge with a merge commit or by rebasing, not by squashing: each commit's prefix sets the version and

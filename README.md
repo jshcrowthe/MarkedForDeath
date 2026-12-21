@@ -560,7 +560,10 @@ against the pull request's base, which in a stack is the pull request below it).
 to the pull request's Artifacts tab (written to `report/` by the script, published with `gh pr-artifact`), with a
 new version for each push: "Windows compared" and "Control-flow charts compared" are pages to compare each one
 on, side by side, as a swipe, as an onion skin and in redline (`tools/compare_html.py`), and "Windows" and
-"Control-flow charts" have the same as plain pictures. A comment says
+"Control-flow charts" have the same as plain pictures. The run also commits the pictures before and after to
+the branch `pictures/pr-<number>`, so that commit's page shows each one in GitHub's own image diff (2-up,
+swipe, onion skin, difference); the comment and the artifacts link there, and the branch is deleted when the
+pull request is closed. A comment says
 which windows and charts changed, with each changed chart's source diff, and the run's `pr-pictures` download
 holds them all, before, after and the difference.
 
