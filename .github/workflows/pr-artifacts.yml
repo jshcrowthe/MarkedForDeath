@@ -17,13 +17,16 @@ name: Pull request pictures
 #       picture on: side by side, swipe, onion skin and redline (embedded HTML)
 #   "Windows", "Control-flow charts"  the difference pictures in plain Markdown Each push saves a new version of each, tied to its
 # commit, so the tab shows the pictures for the commit being looked at.
-# A comment on the pull request says what changed and links both.
+# The pictures also go on the branch pictures/pr-<number> as a before commit
+# and an after commit, whose page is GitHub's own image diff (2-up, swipe,
+# onion skin); it is deleted when the pull request is closed.
+# A comment on the pull request says what changed and links all of it.
 # A stacked pull request (gh stack) is compared with the one below it; when
 # that one merges and GitHub moves this one onto main, it is drawn again
 # ("edited" with a new base), so the comment always matches the base shown.
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, closed]
 
 permissions:
   contents: write # (gh pr-artifact needs it to upload the pictures it attaches)
@@ -31,7 +34,7 @@ permissions:
 
 jobs:
   pictures:
-    if: github.event.action != 'edited' || github.event.changes.base != null
+    if: github.event.action != 'closed' && (github.event.action != 'edited' || github.event.changes.base != null)
     # (on the job, so a title edit, which skips it, cancels nothing)
     concurrency:
       group: pr-pictures-${{ github.event.pull_request.number }}
@@ -87,6 +90,58 @@ jobs:
           path: pr
           if-no-files-found: error
 
+      # GitHub's own image diff (2-up, swipe, onion skin, difference) is shown for
+      # pictures changed by a commit: two commits on the branch pictures/pr-<number>,
+      # the pictures before and then after (windows/<name>.png, charts/<name>.png),
+      # make the second one's page that view. The reports link to it.
+      - name: GitHub image diff
+        id: imgdiff
+        continue-on-error: true # a pull request from a fork may not push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ steps.base.outputs.ref }}
+        run: |
+          ws="$PWD"
+          [ -s pr/report/windows.tsv ] || [ -s pr/report/charts.tsv ] || exit 0
+          work="$RUNNER_TEMP/imgdiff"
+          mkdir -p "$work" && cd "$work"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          put() { # column (2 before, 3 after)
+            rm -rf windows charts
+            mkdir -p windows charts
+            for kind in windows charts; do
+              [ -f "$ws/pr/report/$kind.tsv" ] || continue
+              while IFS=$'\t' read -r name before after _; do
+                pic="$([ "$1" = 2 ] && echo "$before" || echo "$after")"
+                if [ "$pic" != "-" ] && [ -f "$ws/$pic" ]; then cp "$ws/$pic" "$kind/$name.png"; fi
+              done < "$ws/pr/report/$kind.tsv"
+            done
+            git add -A
+          }
+          put 2
+          git commit -q --allow-empty -m "Before: $BASE (pictures for #$PR)"
+          put 3
+          git commit -q --allow-empty -m "After: ${HEAD_SHA::7} (pictures for #$PR)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/pictures/pr-$PR
+          echo "url=https://github.com/$GITHUB_REPOSITORY/commit/$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Links to the image diff
+        env:
+          URL: ${{ steps.imgdiff.outputs.url }}
+        run: |
+          cd pr/report
+          shopt -s nullglob
+          if [ -n "$URL" ]; then
+            sed -i "s|@@IMAGE_DIFF@@|$URL|g" *.md *.html
+          else # (no image diff: no links to it)
+            sed -i '/@@IMAGE_DIFF@@/d' *.md
+            perl -pi -e 's|<a class="?gh"?[^>]*\@\@IMAGE_DIFF\@\@[^>]*>.*?</a>||g' *.html
+          fi
+
       - name: Publish to the Artifacts tab
         id: tab
         continue-on-error: true # a pull request from a fork may not publish
@@ -124,6 +179,7 @@ jobs:
           URL: ${{ steps.upload.outputs.artifact-url }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           TAB: ${{ steps.tab.outputs.url }}
+          IMGDIFF: ${{ steps.imgdiff.outputs.url }}
           STALE: ${{ steps.readme.outputs.stale }}
           BASE: ${{ steps.base.outputs.ref }}
           below: ${{ steps.base.outputs.below }}
@@ -139,6 +195,8 @@ jobs:
             fi
             echo
             if [ -n "$TAB" ]; then
+              [ -z "$IMGDIFF" ] || echo "**[Compare them in GitHub's image diff]($IMGDIFF)**: every changed window and chart in 2-up, swipe, onion skin and difference."
+              [ -z "$IMGDIFF" ] || echo
               echo "**The pictures are on the [Artifacts tab]($TAB)** for ${HEAD_SHA::7}: \"Windows compared\" and \"Control-flow charts compared\" show each one side by side, as a swipe, as an onion skin and in redline; \"Windows\" and \"Control-flow charts\" are the same as plain pictures."
               echo
             fi
@@ -158,3 +216,14 @@ jobs:
           else
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
           fi
+
+  # a closed pull request's pictures for GitHub's image diff go with it
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the pictures branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/pictures/pr-$PR" || true

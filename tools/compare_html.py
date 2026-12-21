@@ -4,9 +4,11 @@
     tools/compare_html.py <artifact name> <heading> <note> <manifest.tsv> <out prefix> [max MB]
 
 The manifest has a line for each picture that changed, tab-separated:
-    name  before.png  after.png  redline.png  source.diff
+    name  before.png  after.png  redline.png  source.diff  [anchor]
 ("-" or a missing path for none: a new picture has no before, a removed one
-no after, a window no source diff). Writes <out prefix>-1.html, -2.html ...,
+no after, a window no source diff). With an anchor, each picture links to
+@@IMAGE_DIFF@@#<anchor>: its place on the commit page where GitHub shows its
+own image diff (the workflow fills in the address). Writes <out prefix>-1.html, -2.html ...,
 each at most [max MB] (default 8), every picture inside it, so a page needs
 nothing else to show. Its first line is "<!-- name: <artifact name> -->"
 (with "part N of M" when there is more than one), which the pull request
@@ -45,6 +47,7 @@ nav a { color: var(--on); text-decoration: none; border: 1px solid var(--line); 
 .item { border: 1px solid var(--line); border-radius: 6px; padding: 12px; margin-bottom: 20px; }
 .tag { font-size: 11px; font-weight: normal; border-radius: 10px; padding: 1px 7px; margin-left: 6px;
   border: 1px solid var(--line); color: var(--mute); }
+h2 .gh, p.note .gh { font-size: 12px; font-weight: normal; margin-left: 8px; color: var(--on); }
 .tag.new { color: var(--add); border-color: var(--add); } .tag.removed { color: var(--red); border-color: var(--red); }
 .item > input, .v > input { position: absolute; opacity: 0; pointer-events: none; }
 .tabs { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px;
@@ -166,12 +169,14 @@ def source(path):
 
 
 def item(n, row, pics):
-    name, before, after, redline, diff = (row + ["-"] * 5)[:5]
+    name, before, after, redline, diff, anchor = (row + ["-"] * 6)[:6]
     b, a, r = pics.add(before), pics.add(after), pics.add(redline)
     sizes = pics.size
     status = "new" if b is None else "removed" if a is None else "changed"
     out = [f'<section class="item" id="{html.escape(name)}"><h2>{html.escape(name)}'
-           f'<span class="tag {status}">{status}</span></h2>']
+           f'<span class="tag {status}">{status}</span>'
+           + (f'<a class="gh" href="@@IMAGE_DIFF@@#{html.escape(anchor)}" target="_blank">On GitHub</a>'
+              if anchor not in ("", "-") else "") + "</h2>"]
     modes = [("s", "Side by side")]
     if a and b:
         modes += [("w", "Swipe"), ("o", "Onion skin")]

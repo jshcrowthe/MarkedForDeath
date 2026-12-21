@@ -17,7 +17,10 @@
 #                    each, published as the pull request's artifacts (its
 #                    Artifacts tab) by .github/workflows/pr-artifacts.yml. The
 #                    first line is "<!-- name: <artifact name> -->"; the pictures
-#                    are linked relative to the document, to be attached
+#                    are linked relative to the document, to be attached.
+#                    @@IMAGE_DIFF@@ in a report stands for the page of the commit
+#                    with these pictures, where GitHub shows its own image diff
+#                    (the workflow makes it; windows/<name>.png, charts/<name>.png)
 # Needs luajit and rsvg-convert (windows), Node/npx (charts) and python3 with
 # Pillow (the difference pictures); each part is skipped without its tools.
 set -euo pipefail
@@ -32,6 +35,9 @@ diffpic() { # before after out title
   [ "$can_diff" = 1 ] && python3 tools/image_diff.py "$@" >/dev/null || true
 }
 list() { local IFS=,; echo "$*" | sed 's/,/, /g'; }
+anchor() { # GitHub's anchor for a file on a commit page: diff-<sha256 of its path>
+  printf 'diff-%s' "$(printf %s "$1" | { sha256sum 2>/dev/null || shasum -a 256; } | cut -c1-64)"
+}
 
 # --- the windows (tools/render_compare.sh does the drawing and the comparing)
 tools/render_compare.sh "$base" "$out/renders" >/dev/null
@@ -41,8 +47,8 @@ cat "$out"/renders/changed.txt "$out"/renders/new.txt "$out"/renders/removed.txt
   [ -n "$name" ] || continue
   diffpic "$out/renders/before/$name.png" "$out/renders/after/$name.png" "$out/renders/diff/$name.png" "$name"
   diffpic --redline "$out/renders/before/$name.png" "$out/renders/after/$name.png" "$out/renders/redline/$name.png"
-  printf '%s\t%s\t%s\t%s\t-\n' "$name" "$out/renders/before/$name.png" "$out/renders/after/$name.png" \
-    "$out/renders/redline/$name.png" >> "$out/report/windows.tsv"
+  printf '%s\t%s\t%s\t%s\t-\t%s\n' "$name" "$out/renders/before/$name.png" "$out/renders/after/$name.png" \
+    "$out/renders/redline/$name.png" "$(anchor "windows/$name.png")" >> "$out/report/windows.tsv"
 done
 
 # --- the charts: drawn from docs/flows.md here and at the base
@@ -65,7 +71,7 @@ for f in "$out"/flows/after/*.mmd; do
   if [ ! -f "$old" ]; then
     fnew+=("$name")
     diffpic --pair - "${f%.mmd}.png" "$out/flows/diff/$name.png" "$name"
-    printf '%s\t-\t%s\t-\t-\n' "$name" "${f%.mmd}.png" >> "$out/report/charts.tsv"
+    printf '%s\t-\t%s\t-\t-\t%s\n' "$name" "${f%.mmd}.png" "$(anchor "charts/$name.png")" >> "$out/report/charts.tsv"
   elif ! cmp -s "$f" "$old"; then
     fchanged+=("$name")
     cp "$tmp/before/$name".* "$out/flows/before/"
@@ -76,8 +82,8 @@ for f in "$out"/flows/after/*.mmd; do
     tools/flows.sh --draw "$tmp/marked/$name.mmd" 2>/dev/null || cp "${f%.mmd}.png" "$tmp/marked/$name.png" 2>/dev/null || true
     diffpic --pair "$tmp/before/$name.png" "$tmp/marked/$name.png" "$out/flows/diff/$name.png" "$name"
     cp "$tmp/marked/$name.png" "$out/flows/marked/$name.png" 2>/dev/null || true
-    printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$out/flows/before/$name.png" "${f%.mmd}.png" \
-      "$out/flows/marked/$name.png" "$out/flows/diff/$name.diff" >> "$out/report/charts.tsv"
+    printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$out/flows/before/$name.png" "${f%.mmd}.png" \
+      "$out/flows/marked/$name.png" "$out/flows/diff/$name.diff" "$(anchor "charts/$name.png")" >> "$out/report/charts.tsv"
   fi
 done
 for f in "$tmp"/before/*.mmd; do
@@ -87,7 +93,7 @@ for f in "$tmp"/before/*.mmd; do
     fgone+=("$name")
     cp "$tmp/before/$name".* "$out/flows/before/"
     diffpic --pair "$tmp/before/$name.png" - "$out/flows/diff/$name.png" "$name"
-    printf '%s\t%s\t-\t-\t-\n' "$name" "$out/flows/before/$name.png" >> "$out/report/charts.tsv"
+    printf '%s\t%s\t-\t-\t-\t%s\n' "$name" "$out/flows/before/$name.png" "$(anchor "charts/$name.png")" >> "$out/report/charts.tsv"
   fi
 done
 
@@ -140,6 +146,7 @@ for ((i = 0; i < parts; i++)); do
     echo
     echo "Every window of the addon drawn with the demo data, here and at \`$base\`."
     echo
+    [ ${#wins[@]} -eq 0 ] || { echo "**[Compare them in GitHub's image diff](@@IMAGE_DIFF@@)**: 2-up, swipe, onion skin and difference."; echo; }
     if [ ${#wins[@]} -eq 0 ]; then
       echo "No window looks different."
     else
@@ -154,6 +161,8 @@ for ((i = 0; i < parts; i++)); do
         n="$(basename "$f" .png)"
         echo "## $n"
         echo
+        echo "[Swipe and onion skin on GitHub](@@IMAGE_DIFF@@#$(anchor "windows/$n.png"))"
+        echo
         echo "![$n: before, after and the changes](../renders/diff/$n.png)"
         echo
       done
@@ -166,6 +175,7 @@ done
   echo
   echo "The charts in \`docs/flows.md\`, here and at \`$base\`."
   echo
+  [ ${#charts[@]} -eq 0 ] || { echo "**[Compare them in GitHub's image diff](@@IMAGE_DIFF@@)**: 2-up, swipe, onion skin and difference."; echo; }
   if [ ${#charts[@]} -eq 0 ]; then
     echo "No chart changed."
   else
@@ -177,6 +187,8 @@ done
     for f in "${charts[@]}"; do
       n="$(basename "$f" .png)"
       echo "## $n"
+      echo
+      echo "[Swipe and onion skin on GitHub](@@IMAGE_DIFF@@#$(anchor "charts/$n.png"))"
       echo
       echo "![$n: before and after](../flows/diff/$n.png)"
       echo
@@ -196,9 +208,9 @@ done
 # --- the same, to compare: side by side, swipe, onion skin and redline (embedded HTML)
 if [ "$can_diff" = 1 ]; then
   python3 tools/compare_html.py "Windows compared" "Windows: before and after" \
-    "Each window that looks different from <code>$base</code>, drawn with the demo data. Redline: the pixels that differ, in red." \
+    "Each window that looks different from <code>$base</code>, drawn with the demo data. Redline: the pixels that differ, in red. <a class=\"gh\" href=\"@@IMAGE_DIFF@@\" target=\"_blank\">All of them in GitHub&#39;s image diff</a>" \
     "$out/report/windows.tsv" "$out/report/windows-compared"
   python3 tools/compare_html.py "Control-flow charts compared" "Control-flow charts: before and after" \
-    "Each chart in <code>docs/flows.md</code> that changed from <code>$base</code>. Redline: the chart with what is new or different in red." \
+    "Each chart in <code>docs/flows.md</code> that changed from <code>$base</code>. Redline: the chart with what is new or different in red. <a class=\"gh\" href=\"@@IMAGE_DIFF@@\" target=\"_blank\">All of them in GitHub&#39;s image diff</a>" \
     "$out/report/charts.tsv" "$out/report/charts-compared"
 fi
