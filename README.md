@@ -17,6 +17,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **Compact Tracker:** Your session and daily PvP stats on screen. Add a leaderboard meter to compare kills with friends and guildies.
 - **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
 - **Pest Control:** The same, against one race: Pest Control: Gnomes, Pest Control: Orcs and so on. Most killing blows in the time, or first to N.
+- **Guild War:** The same, against one enemy guild: only killing blows on its members count.
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -71,6 +72,12 @@ Drawn from demo data (the players and numbers are made up).
 **Pest Control target button**: during Pest Control, each click targets the next player of that race, and no one else.
 
 ![Pest Control target button](docs/images/hunt-target.svg)
+
+**Guild War**: a Purge against one enemy guild. Pick from the guilds you have fought, or start one from Enemies > Guilds.
+
+![Call a Guild War](docs/images/war.svg)
+
+![Guild War in progress](docs/images/war-running.svg)
 
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
@@ -160,7 +167,7 @@ Drawn from demo data (the players and numbers are made up).
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
 - **The window** (`/mfd`) has five tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
-  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control) and **Stats**. The buttons under a tab
+  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control, Guild War) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
@@ -299,6 +306,18 @@ Drawn from demo data (the players and numbers are made up).
     example `/mfd pest propose gnome first 10 guild 60`, and the same `signup`, `leave` and so on as
     the Purge (each acts on Pest Control only, as `/mfd purge` acts on Purges only; `/mfd hunt`, its first
     name, still works). `/mfd pest macro` makes the target macro. `/mfd test pest` tries one alone.
+- **Guild War** (Events > Guild War, `/mfd war`, or the Guild War button on a row of Enemies > Guilds): a Purge
+  where only killing blows on the members of one enemy guild count, named for it: "Guild War: <Bloodfang
+  Raiders>". It works like Pest Control: the same sign-up check, countdown and results, **Most in the time** or
+  **First to** a number, and the same target button, which then targets that guild's members only (the
+  key is "Pest Control / Guild War: target them"; `/mfd war macro` makes the action bar macro).
+  - **Guild.** Your target's guild (when it is an enemy player in one), then the enemy guilds of the players
+    you have fought, most fights first (the top five). Any other guild can be named in chat.
+  - A kill counts when the game showed the player in that guild when you killed them, so players you
+    have only seen out of their guild, or never seen at all, do not count.
+  - Chat commands: `/mfd war propose [<guild> | target] [first <n>] [party | raid | guild] [minutes]`, for
+    example `/mfd war propose bloodfang first 10` (part of a guild's name finds one you have fought), and the
+    same `signup`, `leave` and so on as the Purge. `/mfd test war` tries one alone.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up, so what happened before the addon
