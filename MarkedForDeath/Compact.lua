@@ -260,11 +260,13 @@ function Compact:Refresh()
             local c = r.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.class]
             local col = c and { c.r, c.g, c.b } or { 0.55, 0.55, 0.6 }
             local dim = r.me and 0.75 or 0.55 -- dark enough for white text; mine a little brighter
-            b.fill:SetColorTexture(col[1] * dim, col[2] * dim, col[3] * dim, 0.95)
+            b.fill:SetColorTexture(col[1] * dim, col[2] * dim, col[3] * dim, r.out and 0.3 or 0.95) -- (Last One Standing, out: faded, as on the tab)
             b.fill:SetWidth(math.max(1, (width - 20) * r.frac))
             if r.frac > 0 then b.fill:Show() else b.fill:Hide() end
             b.name:SetText(("%d. %s"):format(r.rank, r.me and ("|cffffffff" .. r.name .. "|r") or r.name))
             b.value:SetText(tostring(r.value))
+            b.name:SetAlpha(r.out and 0.55 or 1)
+            b.value:SetAlpha(r.out and 0.55 or 1)
             b:Show()
         else
             b:Hide()

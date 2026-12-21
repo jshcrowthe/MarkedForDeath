@@ -3140,7 +3140,12 @@ end)()
         local sky = {}
         for _, r in ipairs(P.Races()) do if r[2] == "High Order Skyborne" then sky[#sky + 1] = r[1] end end
         check("hunt: a race met with and without its token is on offer once", table.concat(sky, ","), "Skyborne")
-        Data.db.players["sky one"], Data.db.players["sky two"], Data.db.players["sky three"] = nil, nil, nil
+        -- the same token under a shorter name: still once
+        Data.db.players["sky four"] = { name = "Sky Four", race = "Skyborne", raceFile = "Skyborne", faction = "Alliance", kills = 1, deaths = 0, log = {} }
+        local tokens = 0
+        for _, r in ipairs(P.Races()) do if r[1] == "Skyborne" then tokens = tokens + 1 end end
+        check("hunt: one token under two names is on offer once", tokens, 1)
+        Data.db.players["sky one"], Data.db.players["sky two"], Data.db.players["sky three"], Data.db.players["sky four"] = nil, nil, nil, nil
         -- over the wire
         local hm = P.Decode("P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=5")
         check("hunt: decodes its race and goal", hm.race .. " " .. hm.rf .. " " .. hm.goal, "Gnome Gnome 5")
@@ -3481,7 +3486,7 @@ end)()
         Data.db.players["ganker one"], Data.db.players["horde pal"] = nil, nil
         Data.db.purges = {}
         P:Refresh()
-        check("war: none met yet", f.intro.text:find("No enemy guild yet", 1, true) ~= nil and f.who.text:find("No enemy guild yet.", 1, true) ~= nil, true)
+        check("war: none met yet", f.intro.text:find("type one's name in the box", 1, true) ~= nil and f.who.text:find("No enemy guild picked yet.", 1, true) ~= nil, true)
         P.SetKind("purge")
         Data.db.purges = {}
         popup:Hide()

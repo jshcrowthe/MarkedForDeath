@@ -384,12 +384,12 @@ local KINDS = {
         none = "No race to hunt yet: none of the other side's races are known." },
     -- one on a guild: only its members count
     war = { tab = "Guild War", cmd = "/mfd war", one = "Guild War", many = "Guild Wars", new = "New Guild War",
-        pick = "Guild", only = "Only killing blows on its members count.", goal = true, button = true, nothing = "No enemy guild yet.",
-        none = "No enemy guild yet. Target a member of one, or fight a few: they are listed under Enemies > Guilds." },
+        pick = "Guild", only = "Only killing blows on its members count.", goal = true, button = true, nothing = "No enemy guild picked yet.",
+        none = "No enemy guild picked yet: type one's name in the box, or target one of its members." },
     -- one on a place: only killing blows there count
     turf = { tab = "Turf War", cmd = "/mfd turf", one = "Turf War", many = "Turf Wars", new = "New Turf War",
-        pick = "Place", only = "Only killing blows there count.", goal = true, nothing = "No place to fight over yet.",
-        none = "No place to fight over yet: go to one, or fight somewhere first." },
+        pick = "Place", only = "Only killing blows there count.", goal = true, nothing = "No place picked yet.",
+        none = "No place picked yet: type a subzone's or zone's name in the box." },
     -- an elimination: die to an enemy player and you're out
     lms = { tab = "Last Standing", cmd = "/mfd last", one = "Last One Standing", many = "Last One Standings", new = "New Last Standing",
         closed = true }, -- (closed: nobody can join once it has started)
@@ -489,7 +489,7 @@ function Purge.Places(all)
             count[key].n = count[key].n + 1
         end
     end
-    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
+    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name:lower() < b.name:lower() end)
     for _, c in ipairs(list) do add(c.name) end
     if all then
         local zones = {}
@@ -497,7 +497,7 @@ function Purge.Places(all)
             local z = (ev.w or "w") == "w" and zoneOf(ev.z)
             if z and z ~= "" and not zones[z] then zones[z] = true; zones[#zones + 1] = z end
         end
-        table.sort(zones)
+        table.sort(zones, function(a, b) return a:lower() < b:lower() end)
         for _, z in ipairs(zones) do add(z) end
     end
     return out
@@ -531,21 +531,31 @@ function Purge.Races()
         if side ~= other then for _, r in ipairs(SIDES[side]) do skip(r) end end -- mine (or, not knowing mine, both)
     end
     if other then for _, r in ipairs(SIDES[other]) do out[#out + 1] = { r[1], r[2] }; skip(r) end end
-    -- one per race name: some records of a race carry its token and some don't
-    -- ("High Order Skyborne", "Skyborne"); the token, if any has it
-    local extra, byName = {}, {}
+    -- one per race: some records of a race carry its token and some don't
+    -- ("High Order Skyborne", "Skyborne"), and a token may come under more than one
+    -- name. First what token each name has (if any record says), then one per token
+    -- (or per name, with none), named by the first name in the alphabet.
+    local met, tokenOf = {}, {}
     for _, e in pairs(Data.db and Data.db.players or {}) do
         local name = U.Str(e.race)
         if name and mine and e.faction ~= mine and (e.kills or 0) + (e.deaths or 0) > 0 then
             local nkey, rf = name:lower():gsub("%s", ""), U.Str(e.raceFile)
-            local fkey = rf and rf:lower():gsub("%s", "")
-            local r = byName[nkey]
-            if r then
-                if rf and r[1] == name and not have[fkey] then r[1] = rf end
-            elseif not have[nkey] and not (fkey and have[fkey]) then
+            met[nkey] = met[nkey] or name
+            if rf then tokenOf[nkey] = rf end
+        end
+    end
+    local extra, byKey = {}, {}
+    for nkey, name in pairs(met) do
+        local rf = tokenOf[nkey]
+        local key = rf and rf:lower():gsub("%s", "") or nkey
+        if not have[nkey] and not have[key] then
+            local r = byKey[key]
+            if not r then
                 r = { rf or name, name }
-                byName[nkey] = r
+                byKey[key] = r
                 extra[#extra + 1] = r
+            elseif name < r[2] then
+                r[2] = name
             end
         end
     end
@@ -2199,7 +2209,10 @@ function Purge:Refresh()
         end
     end
     pane.new.label:SetText(KINDS[viewKind].new)
-    pane.new:SetWidth(math.max(86, (U.Num(pane.new.label:GetStringWidth()) or 62) + 24)) -- (as wide as its words)
+    -- as wide as its words (the label is pinned to the button's sides, so its whole width, not what fits)
+    local nl = pane.new.label
+    local words = nl.GetUnboundedStringWidth and nl:GetUnboundedStringWidth() or nl:GetStringWidth()
+    pane.new:SetWidth(math.max(86, (U.Num(words) or 62) + 24))
     if #list > 0 then
         pane.new:ClearAllPoints()
         pane.new:SetPoint("TOPLEFT", x, -2 - DOWN)
@@ -2452,9 +2465,11 @@ local function buildInvite()
     edge:SetHeight(3)
     invite.title = W.label(invite, "GameFontNormalLarge")
     invite.title:SetPoint("TOP", 0, -14)
+    invite.title:SetWidth(380 - 24) -- (a very wide guild's name is cut short, not run out)
     invite.title:SetJustifyH("CENTER")
     invite.text = W.label(invite, "GameFontHighlightSmall")
     invite.text:SetPoint("TOP", 0, -40)
+    invite.text:SetWidth(380 - 24)
     invite.text:SetJustifyH("CENTER")
     invite.close = W.button(invite, "x", 20, 20)
     invite.close:SetPoint("TOPRIGHT", -6, -6)
@@ -2655,10 +2670,12 @@ local function buildCheck()
     edge:SetHeight(3)
     check.title = W.label(check, "GameFontNormalLarge")
     check.title:SetPoint("TOP", 0, -14)
+    check.title:SetWidth(CHECK_W - 24) -- (a very wide guild's name is cut short, not run out)
     check.title:SetJustifyH("CENTER")
     check.title:SetText("|cffff4040THE PURGE|r")
     check.sub = W.label(check, "GameFontHighlightSmall")
     check.sub:SetPoint("TOP", 0, -38)
+    check.sub:SetWidth(CHECK_W - 24)
     check.sub:SetJustifyH("CENTER")
     check.close = W.button(check, "x", 20, 20)
     check.close:SetPoint("TOPRIGHT", -6, -6)
@@ -2882,10 +2899,12 @@ local function buildResults()
     edge:SetHeight(3)
     board.title = W.label(board, "GameFontNormalLarge")
     board.title:SetPoint("TOP", 0, -14)
+    board.title:SetWidth(RES_W - 24) -- (a very wide guild's name is cut short, not run out)
     board.title:SetJustifyH("CENTER")
     board.title:SetText("|cffff4040THE PURGE IS OVER|r")
     board.winner = W.label(board, "GameFontHighlight", { 1, 0.82, 0.1 })
     board.winner:SetPoint("TOP", 0, -40)
+    board.winner:SetWidth(RES_W - 24)
     board.winner:SetJustifyH("CENTER")
     board.mine = W.label(board, "GameFontDisableSmall")
     board.mine:SetPoint("TOP", 0, -60)
