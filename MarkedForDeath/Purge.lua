@@ -2391,11 +2391,27 @@ end
 -------------------------------------------------------------------------------
 local invite, countdown
 
+-- where each starts (each can be moved: drag it, or /mfd move)
+ns.Move.Spot("invitePos", { "CENTER", "CENTER", 0, 140 })
+ns.Move.Spot("checkPos", { "TOP", "CENTER", 0, 240 })
+ns.Move.Spot("countdownPos", { "TOP", "TOP", 0, -200 })
+ns.Move.Spot("resultsPos", { "TOP", "CENTER", 0, 270 })
+
+-- "Don't show again" on an invite or sign-up check: no more event popups
+local function noMoreInvites()
+    Data:Settings().purgeInvites = "off"
+    ns.Print("No more event popups. You can still join from the Events tab; Settings > Event invites brings them back.")
+    if ns.Settings then ns.Settings:Refresh() end
+    if invite then invite:Hide() end
+    Purge.ShowCheck() -- (the check goes, unless it is my own)
+end
+
 local function buildInvite()
     W = W or ns.W
     invite = CreateFrame("Frame", "MarkedForDeathPurgeInvite", UIParent)
-    invite:SetSize(380, 124)
-    invite:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    invite:SetSize(380, 138)
+    ns.Move.Place(invite, "invitePos")
+    ns.Move.Drag(invite, "invitePos")
     invite:SetFrameStrata("DIALOG")
     invite:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeInvite") end -- Escape closes it
@@ -2429,6 +2445,8 @@ local function buildInvite()
         ns.Print(("You can still join from %s."):format(tabOf(invite.p)))
         invite:Hide()
     end)
+    invite.never = W.dontShow(invite, noMoreInvites)
+    invite.never:SetPoint("BOTTOM", 0, 6)
 end
 
 -- what opting in says: in, to wait for the start, or joined one already on
@@ -2543,7 +2561,8 @@ function Purge.ShowCountdown(p, now)
         W = W or ns.W
         countdown = CreateFrame("Frame", "MarkedForDeathPurgeCountdown", UIParent)
         countdown:SetSize(500, 80)
-        countdown:SetPoint("TOP", UIParent, "TOP", 0, -200)
+        ns.Move.Place(countdown, "countdownPos")
+        ns.Move.Drag(countdown, "countdownPos", { through = true }) -- (clicks go through it, but for a shift-drag)
         countdown:SetFrameStrata("HIGH")
         countdown.title = W.label(countdown, "GameFontNormal", { 1, 0.25, 0.25 })
         countdown.title:SetPoint("TOP", 0, 0)
@@ -2596,7 +2615,8 @@ local function buildCheck()
     W = W or ns.W
     check = CreateFrame("Frame", "MarkedForDeathPurgeCheck", UIParent)
     check:SetSize(CHECK_W, 200)
-    check:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    ns.Move.Place(check, "checkPos") -- (by its top: it grows down with the players)
+    ns.Move.Drag(check, "checkPos")
     check:SetFrameStrata("DIALOG")
     check:EnableMouse(true)
     local bg = W.fill(check, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
@@ -2660,6 +2680,7 @@ local function buildCheck()
     check.no = W.button(check, "Decline", 110, 26)
     check.take = W.button(check, "Take over", 100, 26)
     check.take:SetScript("OnClick", checkAct(Purge.TakeOver, function(p) ns.Print(("You're now leading %s."):format(the(p))) end))
+    check.never = W.dontShow(check, noMoreInvites)
 end
 
 -- bring it back up (the Purge view's button)
@@ -2793,7 +2814,10 @@ function Purge.ShowCheck(p, now)
         check.yes:SetPoint("TOPRIGHT", check, "TOP", -3, by)
         check.no:SetPoint("TOPLEFT", check, "TOP", 3, by)
     end
-    check:SetHeight(-(by - 26 - 14))
+    -- someone else's: a way to stop these for good
+    check.never:ClearAllPoints()
+    if own then check.never:Hide() else check.never:SetPoint("TOP", check, "TOP", 0, by - 32); check.never:Show() end
+    check:SetHeight(-(by - 26 - 14) + (own and 0 or 14))
     check:Show()
 end
 
@@ -2818,7 +2842,8 @@ local function buildResults()
     W = W or ns.W
     board = CreateFrame("Frame", "MarkedForDeathPurgeResults", UIParent)
     board:SetSize(RES_W, 300)
-    board:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+    ns.Move.Place(board, "resultsPos") -- (by its top: it grows down with the players)
+    ns.Move.Drag(board, "resultsPos")
     board:SetFrameStrata("DIALOG")
     board:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeResults") end -- Escape closes it

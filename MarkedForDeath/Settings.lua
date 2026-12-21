@@ -21,6 +21,7 @@ local SECTIONS = {
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
         { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
         { "sightings", "Guild sightings", "A chat line when someone in your guild or group sees a player you're after, and where." },
+        { "helpPrompt", "Call for help prompt", "After a world PvP death, a prompt to call your guild and group for help." },
         { "helpCalls", "Calls for help", "A popup when someone in your guild or group calls for help in your zone. Off: a line in chat." },
         { "purgeInvites", "Event invites", choices = {
             { "on", "Always", "Event invites from your party, raid or guild, as a popup." },
@@ -42,7 +43,7 @@ local SECTIONS = {
         { "meter", "Leaderboard bars", "Open the tracker's leaderboard line into bars, like a damage meter. Event standings too." },
     } },
 }
-local ROW_H = 18
+local ROW_H = 17
 local VOICES_PER_ROW = 5
 local pane
 local boxes = {}
@@ -73,8 +74,8 @@ local function checkbox(parent, item, y)
     row.glow:SetAllPoints()
     row.glow:Hide()
     local box = CreateFrame("Frame", nil, row)
-    box:SetSize(16, 16)
-    box:SetPoint("LEFT", 10, 0)
+    box:SetSize(14, 14)
+    box:SetPoint("LEFT", 11, 0)
     local bg = W.fill(box, "BACKGROUND", W.PANEL)
     bg:SetAllPoints()
     W.outline(box, { 1, 1, 1 }, 0.25)
@@ -207,6 +208,11 @@ function Settings:Build(parent)
     local hint = W.label(pane, "GameFontDisableSmall")
     hint:SetPoint("LEFT", kill, "RIGHT", 12, 0)
     hint:SetText("Shows each with the settings above.")
+    -- every part on screen back where it starts (the window's footer, at the right)
+    local move = W.button(pane, "Reset positions", 120, 24)
+    move:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -12, 9)
+    move:SetScript("OnClick", function() ns.Move.ResetAll() end)
+    W.tip(move, "Reset positions", "Puts every part of the addon on screen back where it starts. To move one: drag the window, the tracker or a popup; shift-drag the target buttons, the tag on your target, the alert banner or the countdown. Or /mfd move reset.")
     pane:Hide()
     return pane
 end

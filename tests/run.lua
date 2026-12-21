@@ -66,7 +66,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Help", "Sightings", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Move", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Help", "Sightings", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -2798,6 +2798,15 @@ end)()
     IsInInstance = nil
     set.purgeInvites = "on"
     check("settings: the invitations setting is a choice", ns.Settings.Get("purgeInvites"), true)
+    -- Don't show again, on someone else's sign-up check: no more event popups
+    propose("i4")
+    check("invites: Don't show again on the check", chk:IsShown() and chk.never:IsShown() and chk.never.label.text, "Don't show again")
+    printed = {}
+    chk.never.scripts.OnClick()
+    check("invites: it turns the popups off, and the check goes", set.purgeInvites .. " " .. tostring(chk:IsShown()), "off false")
+    check("invites: quietly (not \"Sign-up hidden\")", said("Sign-up hidden."), false)
+    check("invites: and says how to bring them back", said("Settings > Event invites brings them back."), true)
+    set.purgeInvites = "on"
 
     -- a party Purge: on the group's channel, not the guild's
     Data.db.purges = {}
@@ -3695,6 +3704,84 @@ end)()
         check("help: popups off", pp:IsShown(), false)
         set.helpCalls = true
         check("help: a key for it", _G.BINDING_NAME_MARKEDFORDEATH_SOS, "Call for help")
+        -- don't show again: the popup (calls for help off), the prompt (its own setting)
+        Hp:OnMessage("MFD", "H1;a=sos;id=5-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
+        check("help: the popup has Don't show again", pp:IsShown() and pp.never.label.text, "Don't show again")
+        printed = {}
+        pp.never.scripts.OnClick()
+        check("help: it turns the popups off", tostring(set.helpCalls) .. " " .. tostring(pp:IsShown()), "false false")
+        check("help: and says how to bring them back", said("Settings > Calls for help brings the popup back."), true)
+        set.helpCalls = true
+        h[#h + 1] = { t = time(), k = "d", n = "Grim Halloway", w = "w" }
+        Hp:Died()
+        check("help: the prompt too", pr:IsShown() and pr.never:IsShown(), true)
+        pr.never.scripts.OnClick()
+        check("help: it turns the prompt off", tostring(set.helpPrompt) .. " " .. tostring(pr:IsShown()), "false false")
+        Hp:Died()
+        check("help: and it stays away", pr:IsShown(), false)
+        set.helpPrompt = true
+        while #h > hn do table.remove(h) end
+    end
+
+    -- every part on screen can be moved: dragged, or shift-dragged
+    do
+        local M = ns.Move
+        local keys = {}
+        for _, sp in ipairs(M.Spots()) do keys[#keys + 1] = sp.key end
+        local all = table.concat(keys, ",")
+        for _, k in ipairs({ "windowPos", "compactPos", "bannerPos", "toastPos", "buttonPos", "huntButtonPos", "badgePos",
+            "helpPromptPos", "helpPopupPos", "invitePos", "checkPos", "countdownPos", "resultsPos" }) do
+            check("move: it starts somewhere: " .. k, all:find(k, 1, true) ~= nil, true)
+        end
+        -- dropped somewhere: kept, and put there when built; reset: back where it starts
+        local f = widget()
+        function f:GetPoint() return "TOPLEFT", UIParent, "TOPLEFT", 120, -80 end
+        local placed
+        function f:SetPoint(...) placed = { ... } end
+        M.Save(f, "countdownPos")
+        check("move: where it was left is kept", table.concat(set.countdownPos, " "), "TOPLEFT TOPLEFT 120 -80")
+        M.Place(f, "countdownPos")
+        check("move: and it goes there", placed[1] .. " " .. placed[3] .. " " .. placed[4] .. " " .. placed[5], "TOPLEFT TOPLEFT 120 -80")
+        M.Reset("countdownPos")
+        check("move: reset: back where it starts", tostring(set.countdownPos) .. " " .. placed[1] .. " " .. placed[3] .. " " .. placed[5], "nil TOP TOP -200")
+        -- a secure one in combat: after it
+        combat = true
+        set.buttonPos = { "CENTER", "CENTER", 5, 5 }
+        placed = nil
+        M.Place(f, "buttonPos")
+        check("move: a secure part waits for the end of combat", placed, nil)
+        combat = false
+        M.Flush()
+        check("move: and moves after it", placed and placed[4], 5)
+        set.buttonPos = nil
+        -- the banner, the countdown: clicks go through them, but for a shift-drag
+        local banner = frames.MarkedForDeathBanner
+        banner:Show()
+        local shift = false
+        IsShiftKeyDown = function() return shift end
+        M.Tick()
+        check("move: the banner lets clicks through", banner.mfdMouse, false)
+        shift = true
+        M.Tick()
+        check("move: with shift held it takes the mouse, to be dragged", banner.mfdMouse, true)
+        local moved
+        banner.StartMoving = function() moved = true end
+        banner.scripts.OnDragStart(banner)
+        check("move: and moves", moved and banner.moving, true)
+        local age = banner.age or 0
+        banner.scripts.OnUpdate(banner, 1)
+        check("move: held while dragged", banner.age or 0, age)
+        banner.GetPoint = function() return "TOP", UIParent, "TOP", 0, -300 end
+        banner.scripts.OnDragStop(banner)
+        check("move: and stays where it was left", set.bannerPos and set.bannerPos[4], -300)
+        shift = false
+        M.Tick()
+        check("move: shift let go: clicks go through again", banner.mfdMouse, false)
+        IsShiftKeyDown = function() return false end
+        banner:Hide()
+        set.invitePos = { "CENTER", "CENTER", 1, 1 }
+        SlashCmdList.MARKEDFORDEATH("move reset")
+        check("move: /mfd move reset puts them all back", tostring(set.invitePos) .. " " .. tostring(set.bannerPos), "nil nil")
     end
 
     -- shared sightings: a marked player I see is told to the guild; one they see, to me

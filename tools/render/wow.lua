@@ -355,6 +355,13 @@ function wow.svg(frame, scale, pad)
     drawFrame(out, frame, X, Y, 1, true)
     local up = later
     later = nil
+    local RANK = { FULLSCREEN = 1, FULLSCREEN_DIALOG = 2, TOOLTIP = 3 }
+    for i, l in ipairs(up) do l.i = i end
+    table.sort(up, function(a, b)
+        local ra, rb = RANK[a[1]._strata], RANK[b[1]._strata]
+        if ra ~= rb then return ra < rb end
+        return a.i < b.i
+    end)
     for _, l in ipairs(up) do drawFrame(out, l[1], X, Y, l[2], true) end
     out[#out + 1] = "</svg>"
     return table.concat(out, "\n")

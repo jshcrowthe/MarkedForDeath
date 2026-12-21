@@ -167,15 +167,11 @@ local function buildMeter()
     frame.meter = m
 end
 
+ns.Move.Spot("compactPos", { "TOPLEFT", "TOPLEFT", 40, -220 })
 local function build()
     frame = CreateFrame("Button", "MarkedForDeathCompact", UIParent)
     frame:SetSize(220, 82)
-    local pos = Data:Settings().compactPos
-    if type(pos) == "table" and pos[1] then
-        frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
-    else
-        frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -220)
-    end
+    ns.Move.Place(frame, "compactPos")
     frame:SetFrameStrata("MEDIUM")
     frame:SetClampedToScreen(true)
     local bg = W.fill(frame, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.82)
@@ -223,8 +219,7 @@ local function build()
     frame:SetScript("OnDragStart", frame.StartMoving)
     frame:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
-        local point, _, rel, x, y = self:GetPoint(1)
-        if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings().compactPos = { point, rel, x, y } end
+        ns.Move.Save(self, "compactPos")
     end)
     frame:SetScript("OnClick", function(_, button)
         if button == "RightButton" then Compact:Toggle() else ns.UI:Toggle() end

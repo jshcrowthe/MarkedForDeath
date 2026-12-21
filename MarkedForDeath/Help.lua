@@ -253,11 +253,16 @@ local function redButton(parent, text, w, h)
     return b
 end
 
-local function panel(name, w, h, y)
+ns.Move.Spot("helpPromptPos", { "TOP", "TOP", 0, -150 })
+ns.Move.Spot("helpPopupPos", { "TOP", "TOP", 0, -110 })
+
+-- a popup: drag it to move it (it stays there); "Don't show again" at its foot
+local function panel(name, w, h, posKey, never)
     W = W or ns.W
     local f = CreateFrame("Frame", name, UIParent)
-    f:SetSize(w, h)
-    f:SetPoint("TOP", UIParent, "TOP", 0, y)
+    f:SetSize(w, h + 14)
+    ns.Move.Place(f, posKey)
+    ns.Move.Drag(f, posKey)
     f:SetFrameStrata("DIALOG")
     f:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames, name) end -- Escape closes it
@@ -276,10 +281,12 @@ local function panel(name, w, h, y)
     f.text:SetJustifyH("CENTER")
     f.text:SetWidth(w - 24)
     f.yes = redButton(f, "", 130, 26)
-    f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -3, 12)
+    f.yes:SetPoint("BOTTOMRIGHT", f, "BOTTOM", -3, 24)
     f.no = W.button(f, "", 110, 26)
-    f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 3, 12)
+    f.no:SetPoint("BOTTOMLEFT", f, "BOTTOM", 3, 24)
     f.no:SetScript("OnClick", function() f:Hide() end)
+    f.never = W.dontShow(f, function() never(); f:Hide() end)
+    f.never:SetPoint("BOTTOM", 0, 6)
     return f
 end
 
@@ -289,8 +296,17 @@ function Help:Died(now)
     if inBattleground() or U.True(U.Call(_G.IsInInstance)) then return end
     if not (inGuild() or inGroup()) then return end
     local names, foes = Help.Threats(now)
+    local camper, n = Help.Camper(now)
+    if Data:Settings().helpPrompt == false then -- (turned off: a line in chat when camped, no more)
+        if camper then ns.Print(TAG .. ("%s has killed you %d times in %d minutes. /mfd sos calls for help."):format(camper, n, CAMP_WINDOW / 60)) end
+        return
+    end
     if not prompt then
-        prompt = panel("MarkedForDeathHelpPrompt", 360, 110, -150)
+        prompt = panel("MarkedForDeathHelpPrompt", 360, 110, "helpPromptPos", function()
+            Data:Settings().helpPrompt = false
+            ns.Print(TAG .. "No more prompts to call for help after a death. /mfd sos still calls; Settings > Call for help prompt brings them back.")
+            if ns.Settings then ns.Settings:Refresh() end
+        end)
         prompt.yes.label:SetText("Call for help")
         prompt.yes:SetScript("OnClick", function()
             local _, why = Help:Call()
@@ -299,7 +315,6 @@ function Help:Died(now)
         end)
         prompt.no.label:SetText("Not now")
     end
-    local camper, n = Help.Camper(now)
     local c = { names = names, k = foes }
     local a = Help.Attackers(c)
     if camper then
@@ -372,7 +387,11 @@ end
 
 local function showPopup(c)
     if not popup then
-        popup = panel("MarkedForDeathHelpPopup", 380, 112, -110)
+        popup = panel("MarkedForDeathHelpPopup", 380, 112, "helpPopupPos", function()
+            Data:Settings().helpCalls = false
+            ns.Print(TAG .. "Calls for help won't pop up anymore: a line in chat instead. Settings > Calls for help brings the popup back.")
+            if ns.Settings then ns.Settings:Refresh() end
+        end)
         popup.yes.label:SetText("On my way")
         popup.yes:SetScript("OnClick", function()
             Help:Answer(popup.c)

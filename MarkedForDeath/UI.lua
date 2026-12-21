@@ -343,9 +343,26 @@ local function combo(parent, w, source, pick, o)
     return box
 end
 
+-- "Don't show again": a small grey link at the foot of a popup
+local function dontShow(parent, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(120, 14)
+    b.label = label(b, "GameFontDisableSmall")
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetJustifyH("CENTER")
+    b.label:SetText("Don't show again")
+    b.hover = function(on)
+        if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
+    end
+    b:SetScript("OnEnter", function() b.hover(true) end)
+    b:SetScript("OnLeave", function() b.hover(false) end)
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
 -- shared with History.lua
 ns.W = {
-    combo = combo,
+    combo = combo, dontShow = dontShow,
     fill = fill, outline = outline, label = label, button = button, tip = tip, WIDTH = WIDTH, SUB = SUB,
     BG = BG, PANEL = PANEL, LINE = LINE, ACCENT = ACCENT, DIM = DIM, RED = RED, GREEN = GREEN,
     SKULL = SKULL, CLASS_ICONS = CLASS_ICONS,
@@ -618,26 +635,13 @@ end
 -------------------------------------------------------------------------------
 -- Window
 -------------------------------------------------------------------------------
+ns.Move.Spot("windowPos", { "CENTER", "CENTER", 0, 0 })
 local function build()
     frame = CreateFrame("Frame", "MarkedForDeathFrame", UIParent)
     frame:SetSize(WIDTH, TOP + ROWS * ROW_H + 50)
-    local pos = Data:Settings().windowPos
-    if type(pos) == "table" and pos[1] then
-        frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
-    else
-        frame:SetPoint("CENTER")
-    end
+    ns.Move.Place(frame, "windowPos")
     frame:SetFrameStrata("DIALOG")
-    frame:EnableMouse(true)
-    frame:SetMovable(true)
-    frame:SetClampedToScreen(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, rel, x, y = self:GetPoint(1)
-        if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings().windowPos = { point, rel, x, y } end
-    end)
+    ns.Move.Drag(frame, "windowPos")
     frame:Hide()
     table.insert(UISpecialFrames, "MarkedForDeathFrame") -- Escape closes it
 

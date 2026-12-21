@@ -33,6 +33,7 @@ local DEFAULTS = {
     wanted = true,  -- alerts for the bounties and kill on sight that friends and guild members put up (Bounty)
     wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
     purgeInvites = "on", -- invitations to The Purge: "on" always, "world" not inside instances, "off" never (Purge)
+    helpPrompt = true, -- after a world PvP death, the prompt to call for help (Help)
     helpCalls = true, -- a popup when a guild or group member in my zone calls for help (Help)
     sightings = true, -- a chat line when a guild or group member sees a player I'm after (Sightings)
     meter = false,  -- the leaderboard meter under the compact tracker (Compact)

@@ -117,6 +117,7 @@ function handlers.PLAYER_REGEN_DISABLED()
     ns.HuntTarget:OnCombatStart()
 end
 function handlers.PLAYER_REGEN_ENABLED()
+    ns.Move.Flush()
     Alert:Refresh()
     ns.HuntTarget:Refresh()
 end
@@ -168,6 +169,7 @@ local function help()
     print("  /mfd test last - the same with a made-up Last One Standing")
     print("  /mfd test turf - the same with a made-up Turf War where you are")
     print("  /mfd settings - sound, screen flash, chat lines, kill announcements")
+    print("  /mfd move reset - put every part of the addon on screen back where it starts (drag or shift-drag to move one)")
     print("  /mfd sound - turn every sound the addon makes on or off")
     print("  /mfd flash | chat - turn that part of the alert on or off")
     print("  /mfd brag - turn world PvP kill announcements on or off")
@@ -255,6 +257,8 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         ns.Purge:Command(arg, "lms")
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         UI:ShowSettings()
+    elseif cmd == "move" or cmd == "unlock" or cmd == "lock" then
+        ns.Move.Command(arg)
     elseif cmd == "board" or cmd == "leaderboard" then
         UI:ShowBoard()
     elseif cmd == "history" then
