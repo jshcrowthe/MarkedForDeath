@@ -22,6 +22,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **Guild War:** The same, against one enemy guild: only killing blows on its members count.
 - **Turf War:** The same, in one place: only killing blows in Tarren Mill (say) count.
 - **Last One Standing:** Die to an enemy player and you're out. The last one standing wins.
+- **Put it anywhere:** Every part of the addon on screen can be dragged where you want it, even the alert banner and the countdown, and every popup can be told "Don't show again".
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -77,15 +78,19 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Pest Control target button](docs/images/hunt-target.svg)
 
-**Guild War**: a Purge against one enemy guild. Pick from the guilds you have fought, or start one from Enemies > Guilds.
+**Guild War**: a Purge against one enemy guild. Type its name (the list of guilds you have fought narrows as you type), or start one from Enemies > Guilds.
 
 ![Call a Guild War](docs/images/war.svg)
+
+![Picking the guild](docs/images/war-pick.svg)
 
 ![Guild War in progress](docs/images/war-running.svg)
 
 **Turf War**: a Purge over one place. Only killing blows there count.
 
 ![Call a Turf War](docs/images/turf.svg)
+
+![Picking the place](docs/images/turf-pick.svg)
 
 ![Turf War in progress](docs/images/turf-running.svg)
 
@@ -242,8 +247,10 @@ Drawn from demo data (the players and numbers are made up).
   addon channel, and as addon whispers to friends and Battle.net friends who are on.
 - **Turf War** (Events > Turf War, or `/mfd turf`): a Purge where only killing blows in one place count, named for
   it: "Turf War: Tarren Mill". **Most in the time** or **First to** a number, as for Pest Control.
-  - **Place.** Where you are now (marked "here"), then the places where you have fought most in world PvP (the top
-    five). A place is a sub zone (Tarren Mill) or a whole zone (Hillsbrad Foothills: anywhere in it counts).
+  - **Place.** Typed in a box: the list under it starts with where you are now (marked "here") and its zone, then
+    the places where you have fought most in world PvP, then their zones, and narrows as you type. Click one, or
+    use the arrow keys and Enter; Enter on a place not on the list takes it as typed. A place is a sub zone
+    (Tarren Mill) or a whole zone (Hillsbrad Foothills: anywhere in it counts).
   - A kill counts by where you were when you made it.
   - Chat commands: `/mfd turf propose [here | <place>] [first <n>] [party | raid | guild] [minutes]`, for example
     `/mfd turf propose tarren first 10` (part of a name finds a place you have fought in), and the same `signup`,
@@ -268,14 +275,16 @@ Drawn from demo data (the players and numbers are made up).
   and your party or raid, where you are and who is on you, to everyone there who runs the addon.
   - **After a death.** When enemy players kill you in world PvP, a prompt offers to call for help on them
     ("Killed by Grim Halloway (60 Warrior) + 2"). When the same player has killed you 3 times in 5 minutes, it
-    says you're being camped. Call for help, or Not now (it goes by itself after a minute).
+    says you're being camped. Call for help, or Not now (it goes by itself after a minute). **Don't show again**
+    on it (or Settings > Call for help prompt) stops the prompt; `/mfd sos` still calls, and being camped is
+    still said in chat.
   - **At any time.** `/mfd sos` calls on whoever has had you targeted in the last 30 seconds, or your enemy
     target, or with nobody on you, just says where you are. Not in battlegrounds or instances, and not twice in
     20 seconds.
   - **Getting a call.** In the same zone, a popup with where (and the map coordinates, when the game gives
     them) and who: **On my way** or **Can't**. Further away, a line in chat. `/mfd sos answer` is On my way to
-    the last call, `/mfd sos show` brings it back. Settings > Calls for help turns the popups off (the line in
-    chat stays).
+    the last call, `/mfd sos show` brings it back. Settings > Calls for help, or **Don't show again** on the popup,
+    turns the popups off (the line in chat stays).
   - **On my way** tells the caller ("Wren is on the way (2 coming)"), puts a waypoint on the map (with TomTom,
     or the game's own map pin where it has one), and for 10 minutes their attackers count as marked for you:
     the alert, under HELP, and the target button find them.
@@ -340,7 +349,8 @@ Drawn from demo data (the players and numbers are made up).
   - Only world PvP killing blows count. Assists and BGs don't.
   - **Event invites** (Settings > Alert, for The Purge and Pest Control alike): **Always**, **World only**
     (no popups in dungeons, raids, BGs or arenas; it shows after you leave) or **Never** (join from
-    the Events tab). Without a popup you get one line in chat instead.
+    the Events tab). Without a popup you get one line in chat instead. **Don't show again** on an invite or
+    someone else's sign-up check sets it to Never.
   - The Purge tab and the leaderboard meter show the standings while it runs and for an hour after
     (the meter shows the one you're in). Players who log in or join the group during a Purge are
     told about it.
@@ -376,8 +386,9 @@ Drawn from demo data (the players and numbers are made up).
   Raiders>". It works like Pest Control: the same sign-up check, countdown and results, **Most in the time** or
   **First to** a number, and the same target button, which then targets that guild's members only (the
   key is "Pest Control / Guild War: target them"; `/mfd war macro` makes the action bar macro).
-  - **Guild.** Your target's guild (when it is an enemy player in one), then the enemy guilds of the players
-    you have fought, most fights first (the top five). Any other guild can be named in chat.
+  - **Guild.** Typed in a box: the list under it starts with your target's guild (when it is an enemy player in
+    one), then the enemy guilds of the players you have fought, most fights first, and narrows as you type
+    (Raid finds Bloodfang Raiders). Enter on a guild not on the list takes it as typed.
   - A kill counts when the game showed the player in that guild when you killed them, so players you
     have only seen out of their guild, or never seen at all, do not count.
   - Chat commands: `/mfd war propose [<guild> | target] [first <n>] [party | raid | guild] [minutes]`, for
@@ -426,6 +437,13 @@ Drawn from demo data (the players and numbers are made up).
   line, the kill announcements, the guild and party chat posts or the compact tracker, each on its own, and choose the
   announcer voice (clicking one plays a line of it). Two buttons there
   preview the alert and a kill. `/mfd sound` turns every sound on or off at once.
+- **Moving things.** Every part of the addon on screen stays where you leave it:
+  - The window, the tracker and the popups (call for help, calls for help, event invite, sign-up check,
+    results): drag them. The target buttons and the tag on your target: shift-drag (a plain click targets).
+  - The alert banner, the battleground streak and the event countdown let your clicks through to the game, but
+    for a shift-drag: with shift held they take the mouse, and they stay up while you drag them.
+  - The target buttons can't move in a fight (the game doesn't allow it).
+  - Settings > Reset positions, or `/mfd move reset`, puts everything back where it starts.
 - `/mfd add <name>` (watch for them), `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
   `/mfd sound|flash|chat`, `/mfd debug`.
 
