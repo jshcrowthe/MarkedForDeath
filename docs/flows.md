@@ -51,12 +51,14 @@ flowchart TD
     SK -->|group| K["Track:Kill<br/>dedupe 5s, honor upgraded to blow via Data:MarkBlow"]
     K --> RK["Data:RecordKill<br/>player entry, stats, log() to history, Data.rev++"]
     RK -->|battleground| BG["Match:Blow or Match:Assist<br/>Alert:BgKill toast"]
-    RK -->|"world (not instance)"| AN["Announce:Kill<br/>G1 k=, party line after 2s, guild multi-kill"]
-    RK -->|"world (not instance)"| BK["Bounty:Kill<br/>claim after 2s if the blow was mine"]
+    RK -->|"world (not instance)"| AN["Announce:Kill<br/>G1 k=, party line once the blow is mine (2-7s, else dropped), guild multi-kill"]
+    RK -->|"world (not instance)"| BK["Bounty:Kill<br/>claim after 2s, in a group once the blow is mine (up to 7s)"]
     RK -->|"brag on, world"| AK["Alert:Kill<br/>banner, voice, streak or multi"]
     RK --> UI["UI:Refresh<br/>Compact:Refresh, Alert:TargetChanged"]
-    D["PLAYER_DEAD<br/>Track:OnPlayerDead"] --> D2["C_Timer.After 0.5s<br/>Track:RecapSources (C_DeathRecap)"]
-    D2 -->|"no one blamed"| D3["chat hint only, nothing recorded"]
+    D["PLAYER_DEAD<br/>Track:OnPlayerDead<br/>notes my enemy target"] --> D2["C_Timer.After 0.5s<br/>Track:RecapSources (C_DeathRecap)"]
+    D2 -->|"no one blamed"| D3["nothing recorded"]
+    D3 -->|"enemies seen in last 15s"| D6["chat hint"]
+    D6 -->|world| HD
     D2 -->|"BG crowd or unseen"| D4["Data:RecordUnknownDeath<br/>Match:Death"]
     D2 -->|"killers found"| D5["Data:CountDeath<br/>Data:RecordDeath each, Alert:Suppress"]
     D5 -->|world| HD["Help:Died (prompt)"]
@@ -65,7 +67,7 @@ flowchart TD
     RK -.->|"30s Social:Tick"| SC["Data:Score to S1 broadcast"]
 ```
 
-`CHAT_MSG_SYSTEM` (`Track:OnSystemMessage`) stores the `|Hdeath:<id>` recap id that `RecapSources` uses later. A death recap that names players replaces the guess (enemies that targeted me in the last 8s, or else my own enemy target). In a battleground, unless exactly one killer is known, the death is recorded as `(unknown)`. Nothing pushes data to Purge or Social: Purge re-reads history on every `Purge:Pump` and only counts `v="blow"`, and Social rebroadcasts on its 30s tick. Kills seen via `"group"` don't send `G1` or a party line, but they still add to the streak and multi-kill count and to the guild "PENTA KILL" burst.
+`CHAT_MSG_SYSTEM` (`Track:OnSystemMessage`) stores the `|Hdeath:<id>` recap id that `RecapSources` uses later. A death recap that names players replaces the guess (enemies that targeted me in the last 8s, or else my enemy target at the moment of death). In a battleground, unless exactly one killer is known, the death is recorded as `(unknown)`. Nothing pushes data to Purge or Social: Purge re-reads history on every `Purge:Pump` and only counts `v="blow"`, and Social rebroadcasts on its 30s tick. Kills seen via `"group"` don't send `G1` or a party line, but they still add to the streak and multi-kill count and to the guild "PENTA KILL" burst.
 
 ## 3. An enemy is sighted (the scan tick)
 
@@ -101,7 +103,7 @@ sequenceDiagram
     participant V as Victim
     participant Q as Social send queue
     participant G as Guildmate
-    V->>V: Track:OnPlayerDead → Help:Died (world, in guild or group)
+    V->>V: Track:OnPlayerDead → Help:Died (world, in guild or group, enemies about)
     alt helpPrompt == false ("Don't show again")
         V->>V: chat line only if camped (3 deaths to one player in 5 min)
     else
@@ -119,7 +121,7 @@ sequenceDiagram
     Q->>V: H1 a=omw → "X is on the way (n coming)", whisper sound
 ```
 
-The prompt only shows if `Track:OnPlayerDead` blamed someone, since a death nobody is blamed for returns early. It saves where you died (`prompt.at`), so calling as a ghost still sends the corpse location. The call is cut down to fit 255 characters by removing names. Calls go before every other queued message (`queue(..., true)`). Nothing detects arrival: the popup is hidden by `Help:Pump` after 90s, and the HELP marks run out on their own when `Help.Wanted` or `Help.Names` sees they are older than 10 minutes. Messages sent through INSTANCE_CHAT are ignored.
+The prompt shows after a world death that blamed someone, and after one nobody is blamed for when enemy players were seen in the last 15s. It saves where you died (`prompt.at`), so calling as a ghost still sends the corpse location. The call is cut down to fit 255 characters by removing names. Calls go before every other queued message (`queue(..., true)`). Nothing detects arrival: the popup is hidden by `Help:Pump` after 90s, and the HELP marks run out on their own when `Help.Wanted` or `Help.Names` sees they are older than 10 minutes. Messages sent through INSTANCE_CHAT are ignored.
 
 ## 5. Leaderboard sync and the send queue (Social.lua)
 
@@ -132,8 +134,10 @@ flowchart TD
     MINE -->|yes| MN["db.myNames[UnitName] = sender<br/>(how others see my name)"]
     MINE -->|"R1 on GUILD"| OR["Social:OnRelay<br/>newer than held, not older than RELAY_AGE 30d"]
     MINE -->|"S1 GUILD, friend WHISPER or BN"| KP["keep → db.board[key]<br/>Board:Refresh, Compact:Refresh"]
-    KP -->|"q=1"| ANS["answer (GUILD 30s / one 10s)"]
-    ANS --> Q
+    KP -->|"q=1"| ANS{"answered there in the last<br/>30s (GUILD) / 10s (one)?"}
+    ANS -->|no| Q
+    ANS -->|yes| DUE["due[key]: answered by Social:Pump<br/>when the wait is over"]
+    DUE --> Q
     KP -->|"q=1 on GUILD"| PR["Social:PlanRelay<br/>wait 2-10s (own hello 12-18s), max 60 rows"]
     OR -->|"someone relayed it first"| PR
     PR --> RL["Social:Relay<br/>R1 ... t= i=MARK"]
@@ -144,7 +148,7 @@ flowchart TD
     RT --> PU
 ```
 
-Queue priority: Help `H1` = 2 (URGENT), Purge `P1` = 1, everything else = 0 (`S1`, `R1`, `G1`, `V1`, `W1`). It is FIFO within each priority. `Pump` sends at most one message per 0.25s tick, so a full budget of 8 takes about 2s to drain. A friend whisper is only saved if the sender is on your friends list. A relayed `R1` is only accepted on GUILD and never about you. The session `MARK` exists because the game reports your own sender name differently from `UnitName`, so your echoed guild message is how the addon learns which board row is you. Rows that arrive before the guild name is known are tagged later in `tagGuild` (`Social:Tick`, `ListsChanged`, relays).
+Queue priority: Help `H1` = 2 (URGENT), Purge `P1` = 1, everything else = 0 (`S1`, `R1`, `G1`, `V1`, `W1`). It is FIFO within each priority. `Pump` sends at most one message per 0.25s tick, so a full budget of 8 takes about 2s to drain. A hello that comes too soon after my last answer there is not dropped: one answer goes out once the wait is over (`due`), covering every hello in between. A friend whisper is only saved if the sender is on your friends list. A relayed `R1` is only accepted on GUILD and never about you. The session `MARK` exists because the game reports your own sender name differently from `UnitName`, so your echoed guild message is how the addon learns which board row is you. Rows that arrive before the guild name is known are tagged later in `tagGuild` (`Social:Tick`, `ListsChanged`, relays).
 
 ## 6. An event's life
 
