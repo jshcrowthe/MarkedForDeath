@@ -1880,6 +1880,20 @@ do
     slay({ "Foe Six", "Foe Seven" }, true)
     pumpFor(5)
     check("honor kills (not my blows) are not posted", #partyLines(), 0)
+    -- the "you have slain" comes late: the line waits for it, and the one after
+    -- (a groupmate's blow) does not hold it up
+    lines = {}
+    now = now + 60
+    enemy(1, "Late Blow"); enemy(2, "Not Mine")
+    Track:OnHonor("Late Blow dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    Track:OnHonor("Not Mine dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    pumpFor(3)
+    check("a late blow: not posted before it is known", #partyLines(), 0)
+    Track:OnHostileDeath("You have slain Late Blow!")
+    pumpFor(1)
+    check("then posted", #partyLines(), 1)
+    pumpFor(10)
+    check("the other one never was", #partyLines(), 1)
     -- Never
     set.partyPosts = "off"
     lines = {}
