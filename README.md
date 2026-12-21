@@ -556,9 +556,11 @@ fills the addon with a few made-up months of PvP and opens each view. It needs `
   stricter): text running out of its button or frame, and text the game cuts short.
 
 Every pull request gets these drawn by GitHub Actions (`pr-artifacts.yml`, running `tools/pr_artifacts.sh`
-against the base branch): a comment says which windows and charts changed, with each changed chart's
-source diff, and shows the difference picture of each (kept on the `pr-pictures` branch, under
-`pr-<number>/<commit>/`). The run's `pr-pictures` artifact holds them all, before, after and the difference.
+against the pull request's base, which in a stack is the pull request below it). The difference pictures go
+to the pull request's Artifacts tab as two documents, "Windows" and "Control-flow charts" (written to
+`report/` by the script, published with `gh pr-artifact`), with a new version for each push. A comment says
+which windows and charts changed, with each changed chart's source diff, and the run's `pr-pictures` download
+holds them all, before, after and the difference.
 
 The pictures are close, not exact: the game's own art (class icons, the skull, fonts) is not available
 outside the game, so simple stand-ins are drawn in its place.
