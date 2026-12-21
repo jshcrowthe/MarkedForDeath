@@ -47,8 +47,24 @@ jobs:
         with:
           node-version: 20
 
+      # In a stack GitHub runs this against the stack's trunk (github.base_ref is main
+      # for every layer); the pull request's own base is the layer below it, and
+      # comparing with that shows only this layer's changes.
+      - name: Base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          base="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .base.ref 2>/dev/null || true)"
+          base="${base:-$GITHUB_BASE_REF}"
+          git fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base" || base="$GITHUB_BASE_REF"
+          below="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$base" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+          echo "ref=$base" >> "$GITHUB_OUTPUT"
+          echo "below=$below" >> "$GITHUB_OUTPUT"
+
       - name: Draw and compare
-        run: tools/pr_artifacts.sh "origin/${{ github.base_ref }}" pr
+        run: tools/pr_artifacts.sh "origin/${{ steps.base.outputs.ref }}" pr
 
       - name: README pictures up to date?
         id: readme
@@ -106,11 +122,10 @@ jobs:
           URL: ${{ steps.upload.outputs.artifact-url }}
           PICS: ${{ steps.pics.outputs.url }}
           STALE: ${{ steps.readme.outputs.stale }}
-          BASE: ${{ github.base_ref }}
+          BASE: ${{ steps.base.outputs.ref }}
+          below: ${{ steps.base.outputs.below }}
         run: |
           shopt -s nullglob
-          # in a stack the base is the pull request below this one: name it
-          below="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BASE" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
           {
             echo "<!-- pr-pictures -->"
             echo "### What this changes, to look at"
