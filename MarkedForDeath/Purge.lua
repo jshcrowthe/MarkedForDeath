@@ -513,14 +513,21 @@ function Purge.Races()
         if side ~= other then for _, r in ipairs(SIDES[side]) do skip(r) end end -- mine (or, not knowing mine, both)
     end
     if other then for _, r in ipairs(SIDES[other]) do out[#out + 1] = { r[1], r[2] }; skip(r) end end
-    local extra = {}
+    -- one per race name: some records of a race carry its token and some don't
+    -- ("High Order Skyborne", "Skyborne"); the token, if any has it
+    local extra, byName = {}, {}
     for _, e in pairs(Data.db and Data.db.players or {}) do
         local name = U.Str(e.race)
         if name and mine and e.faction ~= mine and (e.kills or 0) + (e.deaths or 0) > 0 then
-            local key = (U.Str(e.raceFile) or name):lower():gsub("%s", "")
-            if not have[key] and not have[name:lower():gsub("%s", "")] then
-                have[key] = true
-                extra[#extra + 1] = { U.Str(e.raceFile) or name, name }
+            local nkey, rf = name:lower():gsub("%s", ""), U.Str(e.raceFile)
+            local fkey = rf and rf:lower():gsub("%s", "")
+            local r = byName[nkey]
+            if r then
+                if rf and r[1] == name and not have[fkey] then r[1] = rf end
+            elseif not have[nkey] and not (fkey and have[fkey]) then
+                r = { rf or name, name }
+                byName[nkey] = r
+                extra[#extra + 1] = r
             end
         end
     end

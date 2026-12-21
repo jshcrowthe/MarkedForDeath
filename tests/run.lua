@@ -3098,7 +3098,13 @@ end)()
         for _, r in ipairs(P.Races()) do names[#names + 1] = r[2] end
         check("hunt: the other side's races, then others met", table.concat(names, ","), "Human,Dwarf,Night Elf,Gnome,High Order Skyborne")
         check("hunt: and its name", P.ShortName({ race = "High Order Skyborne" }), "High Order Skyborne")
-        Data.db.players["sky one"] = nil
+        -- the same race, recorded with and without its token: once, by its token
+        Data.db.players["sky two"] = { name = "Sky Two", race = "High Order Skyborne", raceFile = "Skyborne", faction = "Alliance", kills = 1, deaths = 0, log = {} }
+        Data.db.players["sky three"] = { name = "Sky Three", race = "High Order Skyborne", faction = "Alliance", kills = 0, deaths = 1, log = {} }
+        local sky = {}
+        for _, r in ipairs(P.Races()) do if r[2] == "High Order Skyborne" then sky[#sky + 1] = r[1] end end
+        check("hunt: a race met with and without its token is on offer once", table.concat(sky, ","), "Skyborne")
+        Data.db.players["sky one"], Data.db.players["sky two"], Data.db.players["sky three"] = nil, nil, nil
         -- over the wire
         local hm = P.Decode("P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=5")
         check("hunt: decodes its race and goal", hm.race .. " " .. hm.rf .. " " .. hm.goal, "Gnome Gnome 5")
