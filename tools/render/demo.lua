@@ -336,6 +336,7 @@ if ns.Purge and ns.Purge.Build then
         local g = demoPurge(true)
         g.id, g.guild = "war", "Bloodfang Raiders"
         only(g)
+        ns.Purge.Select(g.id) -- (its chip clicked: the form was typed in)
         ns.UI:Refresh()
         save("war-running", window)
         only(nil)
