@@ -603,13 +603,17 @@ end
 -------------------------------------------------------------------------------
 function Purge.Encode(a, p, kb, x)
     if a == "ask" then return "P1;a=ask" end
-    local text = "P1;a=" .. a .. ";id=" .. p.id
+    -- the kinds older copies of the addon don't know start as P2, which they
+    -- don't read (as P1 they would take a Guild War for a Purge, every kill counting);
+    -- the rest of what is said about it they drop, not knowing its id
+    local v = (a == "start" and (p.guild or p.zone or p.lms)) and "P2;" or "P1;"
+    local text = v .. "a=" .. a .. ";id=" .. p.id
     if a == "start" then
         text = text .. (";by=%s;sc=%s;len=%d;at=%d"):format(p.by, p.sc or "guild", p.len, p.at)
         if p.s then text = text .. (";s=%d;e=%d"):format(p.s, p.s + p.len * 60) end
         if p.dr then text = text .. (";dr=%s;dt=%d"):format(p.dr, since(p)) end
         if p.race then text = text .. ";race=" .. p.race .. (p.rf and (";rf=" .. p.rf) or "") end
-        if p.guild then text = text .. ";gw=" .. p.guild end
+        if p.guild then text = text .. ";gw=" .. (p.guild:gsub("[;=|]", "")) end
         if p.zone then text = text .. ";tz=" .. (p.zone:gsub("[;=|]", "")) end
         if p.lms then text = text .. ";lms=1" end
         if p.goal then text = text .. ";goal=" .. p.goal end
@@ -626,7 +630,8 @@ local function int(v)
 end
 
 function Purge.Decode(text)
-    if type(text) ~= "string" or text:sub(1, 3) ~= "P1;" then return nil end
+    local v = type(text) == "string" and text:sub(1, 3)
+    if v ~= "P1;" and v ~= "P2;" then return nil end
     local f = {}
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
     local a = f.a
@@ -756,8 +761,9 @@ function Purge:Propose(sc, minutes, hunt)
         board = {}, me = true, seen = true, asked = true }
     if type(hunt) == "table" then
         if U.Str(hunt.race) then p.race, p.rf = U.Str(hunt.race), U.Str(hunt.rf)
-        elseif U.Str(hunt.guild) then p.guild = U.Trim(hunt.guild)
-        elseif U.Str(hunt.zone) then p.zone = U.Trim(hunt.zone)
+        -- (as it goes over the wire: no ; = | in it, so everyone has the same name)
+        elseif U.Str(hunt.guild) then p.guild = U.Trim((hunt.guild:gsub("[;=|]", "")))
+        elseif U.Str(hunt.zone) then p.zone = U.Trim((hunt.zone:gsub("[;=|]", "")))
         elseif hunt.lms then p.lms = true end
         local goal = tonumber(hunt.goal)
         p.goal = (p.race or p.guild or p.zone) and goal and goal >= 1 and math.floor(goal) or nil
@@ -1591,7 +1597,7 @@ function Purge:Command(arg, kind)
         elseif kind == "turf" then
             -- the place's name ("here": where I am), then the last word may say who it is for
             local name = table.concat(named, " ")
-            local places = Purge.Places()
+            local places = Purge.Places(true) -- (every place fought in, and the zones)
             local function find(n)
                 local key, starts = U.Key(n), nil
                 if not key then return nil end
@@ -1617,6 +1623,10 @@ function Purge:Command(arg, kind)
                 hunt.zone = t and t[1]
             else
                 hunt.zone = find(name) or (#name <= 64 and name or nil)
+                -- (a name not fought in counts as typed: it must be the place's whole name)
+                if not find(name) and hunt.zone then
+                    ns.Print(("No place you've fought in is called \"%s\": only kills in a place of exactly that name will count."):format(name))
+                end
             end
             if not hunt.zone or U.Key(hunt.zone) == "unknown" then hunt.zone, why = nil, "Name a place: " .. KINDS.turf.cmd .. " propose Tarren Mill, or here." end
             if firstTo and not hunt.goal then hunt.goal = 10 end

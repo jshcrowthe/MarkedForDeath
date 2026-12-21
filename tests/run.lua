@@ -3327,6 +3327,15 @@ end)()
         local wm = P.Decode("P1;a=start;id=w1;by=War Boss;sc=guild;len=60;at=" .. time() .. ";gw=Gank Squad;goal=5")
         check("war: decodes its guild and goal", wm.guild .. " " .. wm.goal, "Gank Squad 5")
         check("war: and encodes them", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, guild = "Gank Squad", goal = 5 }):find(";gw=Gank Squad;goal=5", 1, true) ~= nil, true)
+        -- older copies of the addon read P1 only: a Guild War, Turf War or Last One Standing starts as P2,
+        -- so they don't take it for a Purge; The Purge and Pest Control stay P1 for them
+        local function v(p) return P.Encode("start", p):sub(1, 3) end
+        local base = { id = "x", by = "Me", sc = "guild", len = 15, at = 1 }
+        local function with(k, val) local t = {} for a, b in pairs(base) do t[a] = b end t[k] = val return t end
+        check("versions: new kinds start as P2", v(with("guild", "G")) .. v(with("zone", "Z")) .. v(with("lms", true)), "P2;P2;P2;")
+        check("versions: the old kinds stay P1", v(base) .. v(with("race", "Gnome")), "P1;P1;")
+        check("versions: and P2 is read", P.Decode(P.Encode("start", with("guild", "Gank Squad"))).guild, "Gank Squad")
+        check("versions: a guild with a ; in it can't split the message", P.Decode(P.Encode("start", with("guild", "Gank;Squad"))).guild, "GankSquad")
         check("war: a goal alone is no war", P.Decode("P1;a=start;id=w1;by=War Boss;sc=guild;len=60;at=1;goal=5").goal, nil)
         -- the guilds on offer: those met in fights, not my side's
         local h = Data.db.history
@@ -3485,6 +3494,15 @@ end)()
         Data.db.purges = {}
         SlashCmdList.MARKEDFORDEATH("turf propose here")
         check("turf: here", P.Mine() and P.Mine().zone, "Nesingwary's Expedition")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose hillsbrad")
+        check("turf: a whole zone, by part of its name", P.Mine() and P.Mine().zone, "Hillsbrad Foothills")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose nowhere i've been")
+        check("turf: a place never fought in: as typed, and said so", (P.Mine() and P.Mine().zone or "") .. " " .. tostring(said("only kills in a place of exactly that name will count")), "nowhere i've been true")
         SlashCmdList.MARKEDFORDEATH("turf cancel")
         Data.db.purges = {}
         -- only killing blows there count
