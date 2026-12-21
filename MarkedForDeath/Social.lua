@@ -214,7 +214,11 @@ end
 -------------------------------------------------------------------------------
 -- Sending
 -------------------------------------------------------------------------------
-local function queue(how, to, text) outbox[#outbox + 1] = { how = how, to = to, text = text } end
+-- (first: ahead of the rest, for what can't wait behind them, a call for help)
+local function queue(how, to, text, first)
+    local m = { how = how, to = to, text = text }
+    if first then table.insert(outbox, 1, m) else outbox[#outbox + 1] = m end
+end
 Social.Queue, Social.Friends, Social.BNFriends, Social.MARK = queue, friends, bnFriends, MARK -- also for Bounty.lua
 
 -- one message per call (a ticker calls this): the game drops bursts

@@ -3662,7 +3662,11 @@ end)()
         local pr = Hp.PromptFrame()
         check("help: after a death, the prompt", pr:IsShown() and pr.title.text, "|cffff4040CALL FOR HELP?|r")
         check("help: it says who", pr.text.text:find("Killed by Grim Halloway (60 Warrior) + 2.", 1, true) ~= nil, true)
+        -- released to the graveyard before clicking: the call still goes to where I died
+        local subWas = GetSubZoneText
+        GetSubZoneText = function() return "The Graveyard" end
         pr.yes.scripts.OnClick()
+        GetSubZoneText = subWas
         pump()
         local call
         for _, m in ipairs(sent) do if m.text:sub(1, 3) == "H1;" then call = m end end
@@ -3698,6 +3702,7 @@ end)()
         printed = {}
         Hp:OnMessage("MFD", "H1;a=sos;id=2-Dara;z=Southshore, Hillsbrad Foothills;k=1;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill-TestRealm")
         check("help: far away: a line in chat", said("Dara Quill needs help at Southshore, Hillsbrad Foothills: Grim Halloway (60 Warrior).") and Hp.PopupFrame() == nil, true)
+        now = now + 21 -- (one call a while from each player)
         Hp:OnMessage("MFD", "H1;a=sos;id=3-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=2;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill-TestRealm")
         local pp = Hp.PopupFrame()
         check("help: in my zone: a popup", pp and pp:IsShown() and pp.title.text, "|cffff4040DARA QUILL NEEDS HELP|r")
@@ -3716,11 +3721,19 @@ end)()
         -- the setting: no popups
         set.helpCalls = false
         pp:Hide()
+        now = now + 21 -- (one call a while from each player)
         Hp:OnMessage("MFD", "H1;a=sos;id=4-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
         check("help: popups off", pp:IsShown(), false)
+        -- one call a while from each player; nothing with the game's | codes in it
+        printed = {}
+        Hp:OnMessage("MFD", "H1;a=sos;id=4b-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
+        check("help: a second call from the same player at once: not heard", #printed, 0)
+        check("help: | codes refused", Hp.Decode("H1;a=sos;id=x;z=|TInterface\\Icons\\X:999|t;k=1"), nil)
+        check("help: the count kept sensible", Hp.Decode("H1;a=sos;id=y;z=Here;k=99999").k, 40)
         set.helpCalls = true
         check("help: a key for it", _G.BINDING_NAME_MARKEDFORDEATH_SOS, "Call for help")
         -- don't show again: the popup (calls for help off), the prompt (its own setting)
+        now = now + 21 -- (one call a while from each player)
         Hp:OnMessage("MFD", "H1;a=sos;id=5-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
         check("help: the popup has Don't show again", pp:IsShown() and pp.never.label.text, "Don't show again")
         printed = {}
@@ -3825,6 +3838,15 @@ end)()
         Sg:OnMessage("MFD", "V1;n=Nobody Special;z=Southshore, Hillsbrad Foothills", "GUILD", "Wren-TestRealm")
         check("sightings: nobody I'm after: nothing", Sg.Last("Nobody Special"), nil)
         check("sightings: junk refused", Sg.Decode("V1;z=Somewhere"), nil)
+        check("sightings: no | codes", Sg.Decode("V1;n=Grim Halloway;z=|cff00ff00Free gold|r"), nil)
+        check("sightings: told for a bounty or kill on sight by name", tostring(Sg.Told({ k = "b" })) .. " " .. tostring(Sg.Told({ k = "k" })), "true true")
+        check("sightings: not for a guild's members, my own watch list or a call's attackers",
+            tostring(Sg.Told({ k = "g" })) .. " " .. tostring(Sg.Told({ k = "w" })) .. " " .. tostring(Sg.Told({ k = "h" })) .. " " .. tostring(Sg.Told(nil)), "false false false false")
+        -- old ones are forgotten
+        Data.db.sightings["old one"] = { n = "Old One", z = "Duskwood", by = "Xeph", t = time() - 8 * 86400 }
+        Sg.Prune(time() + 7200)
+        check("sightings: a week old: forgotten", Data.db.sightings["old one"], nil)
+        check("sightings: newer kept", Data.db.sightings["grim halloway"] ~= nil, true)
         -- the views say where the guild last saw them
         local w = ns.Bounty:Place("Grim Halloway", "w")
         local cells = ns.Watch.Cells(w)

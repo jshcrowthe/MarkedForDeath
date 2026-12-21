@@ -25,6 +25,7 @@ local PROMPT_FOR = 60     -- seconds the prompt stays up
 local CALL_GAP = 20       -- seconds between two calls of mine
 local HUNT_FOR = 600      -- seconds the attackers stay marked for those on their way
 local POPUP_FOR = 90      -- seconds a call's popup stays up
+local HEARD_GAP = 20      -- seconds before another call from the same player is heard
 local MAX_NAMES = 3
 local TAG = "|cffff4040HELP|r "
 
@@ -32,6 +33,7 @@ Help.calls = {}  -- id -> { id, by, z, m, x, y, k, names = { { name, class, leve
 local mine       -- my last call
 local calledAt = -math.huge
 local hunting = {} -- key -> { name, by, z, t, until }: attackers I'm on my way to
+local heardFrom = {} -- sender key -> time() of their last call heard
 local prompt, popup
 
 local function me() return ns.Social.MyName() or "Me" end
@@ -101,7 +103,7 @@ function Help.Camper(now)
     for i = #h, 1, -1 do
         local ev = h[i]
         if now - ev.t > CAMP_WINDOW then break end
-        local key = ev.k == "d" and ev.n ~= "(unknown)" and U.Key(ev.n)
+        local key = ev.k == "d" and (ev.w or "w") == "w" and ev.n ~= "(unknown)" and U.Key(ev.n)
         if key then
             count[key] = (count[key] or 0) + 1
             names[key] = names[key] or ev.n
@@ -159,7 +161,9 @@ function Help.Decode(text)
     if not f.id or f.id == "" or #f.id > 64 then return nil end
     if f.a == "omw" then return { a = "omw", id = f.id } end
     if f.a ~= "sos" then return nil end
-    local c = { a = "sos", id = f.id, z = U.Str(f.z and U.Trim(f.z)), k = int(f.k) or 0, names = {} }
+    -- (nothing of the game's |c colour or |T texture codes from another player's text)
+    if text:find("|", 1, true) then return nil end
+    local c = { a = "sos", id = f.id, z = U.Str(f.z and U.Trim(f.z)), k = math.max(0, math.min(int(f.k) or 0, 40)), names = {} }
     c.m = int(f.m)
     local x, y = int(f.x), int(f.y)
     if x and y and x >= 0 and x <= 1000 and y >= 0 and y <= 1000 then c.x, c.y = x / 1000, y / 1000 end
@@ -178,8 +182,8 @@ end
 -- to the guild and to my group (not a battleground's)
 local function send(text)
     local any = false
-    if inGuild() then ns.Social.Queue("GUILD", nil, text); any = true end
-    if inGroup() and not inBattleground() then ns.Social.Queue(inRaid() and "RAID" or "PARTY", nil, text); any = true end
+    if inGuild() then ns.Social.Queue("GUILD", nil, text, true); any = true end
+    if inGroup() and not inBattleground() then ns.Social.Queue(inRaid() and "RAID" or "PARTY", nil, text, true); any = true end
     return any
 end
 
@@ -217,17 +221,26 @@ end
 -------------------------------------------------------------------------------
 -- Calling
 -------------------------------------------------------------------------------
--- Calls for help now. Returns the call, or nil and why not.
-function Help:Call(now)
+-- Calls for help now. Returns the call, or nil and why not. at: where (the prompt
+-- keeps where I died: a ghost on the way back calls to there, not the graveyard)
+function Help:Call(now, at)
     now = now or time()
     if inBattleground() then return nil, "Not in a battleground: your team is already there." end
     if U.True(U.Call(_G.IsInInstance)) then return nil, "Calls for help are for the open world." end
     if GetTime() - calledAt < CALL_GAP then return nil, "You called for help a moment ago." end
     local names, foes = Help.Threats(now)
     local m, x, y = Help.Position()
-    local c = { id = ("%d-%s"):format(now, me()), by = me(), z = ns.Track.Zone(), m = m, x = x, y = y, k = foes,
+    local z = ns.Track.Zone()
+    if at then m, x, y, z = at.m, at.x, at.y, at.z end
+    local c = { id = ("%d-%s"):format(now, me()), by = me(), z = z, m = m, x = x, y = y, k = foes,
         names = names, t = now, coming = {} }
-    if not send(Help.Encode(c)) then return nil, "You're not in a guild or group to call." end
+    -- (an addon message holds 255 characters: fewer names if they don't fit)
+    local text = Help.Encode(c)
+    while #text > 255 and #c.names > 0 do
+        table.remove(c.names)
+        text = Help.Encode(c)
+    end
+    if not send(text) then return nil, "You're not in a guild or group to call." end
     calledAt, mine = GetTime(), c
     if prompt then prompt:Hide() end
     local a = Help.Attackers(c)
@@ -309,7 +322,7 @@ function Help:Died(now)
         end)
         prompt.yes.label:SetText("Call for help")
         prompt.yes:SetScript("OnClick", function()
-            local _, why = Help:Call()
+            local _, why = Help:Call(nil, prompt.at)
             if why then ns.Print(TAG .. why) end
             prompt:Hide()
         end)
@@ -317,6 +330,8 @@ function Help:Died(now)
     end
     local c = { names = names, k = foes }
     local a = Help.Attackers(c)
+    local m, x, y = Help.Position()
+    prompt.at = { m = m, x = x, y = y, z = ns.Track.Zone() } -- (where I died: the call goes there)
     if camper then
         prompt.title:SetText("|cffff4040YOU'RE BEING CAMPED|r")
         prompt.text:SetText(("%s has killed you %d times in %d minutes.\nCall your guild and group for help?"):format(camper, n, CAMP_WINDOW / 60))
@@ -362,7 +377,6 @@ end
 function Help:Answer(c, now)
     now = now or time()
     if not c then return nil end
-    c.going = true
     send(Help.Encode({ a = "omw", id = c.id }))
     for _, e in ipairs(c.names) do
         local key = U.Key(e.name)
@@ -375,8 +389,13 @@ function Help:Answer(c, now)
         if type(tomtom) == "table" and type(tomtom.AddWaypoint) == "function" then
             U.Call(tomtom.AddWaypoint, tomtom, c.m, c.x, c.y, { title = c.by .. " needs help", from = "Marked for Death" })
         elseif type(maps) == "table" and type(maps.SetUserWaypoint) == "function" and _G.UiMapPoint then
-            local point = U.Call(_G.UiMapPoint.CreateFromCoordinates, c.m, c.x, c.y)
-            if point then U.Call(maps.SetUserWaypoint, point) end
+            local can = type(maps.CanSetUserWaypointOnMap) ~= "function" or U.True(U.Call(maps.CanSetUserWaypointOnMap, c.m))
+            local point = can and U.Call(_G.UiMapPoint.CreateFromCoordinates, c.m, c.x, c.y)
+            if point then
+                U.Call(maps.SetUserWaypoint, point)
+                local st = _G.C_SuperTrack -- (and followed, where the game has that)
+                if type(st) == "table" and type(st.SetSuperTrackedUserWaypoint) == "function" then U.Call(st.SetSuperTrackedUserWaypoint, true) end
+            end
         end
     end
     ns.Print(TAG .. ("On your way to %s at %s.%s"):format(c.by, Help.Where(c),
@@ -435,7 +454,12 @@ function Help:OnMessage(prefix, text, channel, sender)
         return
     end
     if Help.calls[c.id] then return end -- (heard on the guild and the group both)
-    c.by, c.t = sender, time()
+    local now = time()
+    local from = U.Key(sender)
+    if heardFrom[from] and now - heardFrom[from] < HEARD_GAP then return end -- (one call a while from each)
+    heardFrom[from] = now
+    for id, old in pairs(Help.calls) do if now - old.t > HUNT_FOR then Help.calls[id] = nil end end
+    c.by, c.t = sender, now
     Help.calls[c.id] = c
     local here = mainZone(ns.Track.Zone())
     local near = here and c.z and mainZone(c.z) == here

@@ -43,6 +43,7 @@ end
 
 function Sightings.Decode(text)
     if type(text) ~= "string" or text:sub(1, 3) ~= "V1;" then return nil end
+    if text:find("|", 1, true) then return nil end -- (none of the game's |c colour or |T texture codes)
     local f = {}
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
     local n = f.n and U.Trim(f.n)
@@ -51,6 +52,11 @@ function Sightings.Decode(text)
     return { n = n, z = U.Str(f.z and U.Trim(f.z)), c = f.c and f.c:match("^%u+$") or nil,
         l = l and l == math.floor(l) and l > 0 and l <= 200 and l or nil, g = U.Str(f.g and U.Trim(f.g)) }
 end
+
+-- is a player wanted for this told to the guild when seen? A bounty or kill on sight
+-- by name: yes. A whole guild on kill on sight: no (its every member, too many),
+-- nor my own watch list (mine alone), nor a call for help's attackers.
+function Sightings.Told(want) return want ~= nil and (want.k == "b" or want.k == "k") end
 
 -- I see a marked or wanted player (Track): tell the guild and group, now and then
 function Sightings:Saw(key, rec, now)
@@ -93,7 +99,11 @@ function Sightings:OnMessage(prefix, text, channel, sender)
     local reason = why(key, s.g)
     if not reason then return end -- nobody I'm after
     s.by, s.t = sender, time()
-    all()[key] = { n = s.n, z = s.z, by = s.by, t = s.t, c = s.c, l = s.l }
+    -- kept for the views when I'm after them by name (a whole guild's members are not listed anywhere)
+    if reason ~= "guild kill on sight" then
+        Sightings.Prune(s.t)
+        all()[key] = { n = s.n, z = s.z, by = s.by, t = s.t, c = s.c, l = s.l }
+    end
     -- in my own sight already: no news
     local rec = ns.Track.recent and ns.Track.recent[key]
     if rec and rec.t and GetTime() - rec.t < NEAR then return end
@@ -102,6 +112,17 @@ function Sightings:OnMessage(prefix, text, channel, sender)
     saidAt[key] = gt
     if Data:Settings().sightings ~= false then ns.Print(Sightings.Line(s, reason)) end
     if ns.UI then ns.UI:Refresh() end
+end
+
+-- forget sightings older than KEEP (now and then: at most once an hour)
+local prunedAt = -math.huge
+function Sightings.Prune(now)
+    now = now or time()
+    if now - prunedAt < 3600 then return end
+    prunedAt = now
+    for key, s in pairs(all()) do
+        if type(s) ~= "table" or not s.t or now - s.t > KEEP then all()[key] = nil end
+    end
 end
 
 -- where the guild last saw them: { n, z, by, t } (forgetting old ones), or nil
