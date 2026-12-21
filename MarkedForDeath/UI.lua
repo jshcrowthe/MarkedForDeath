@@ -141,14 +141,25 @@ local function button(parent, text, w, h)
     b.bg = fill(b, "BACKGROUND", PANEL)
     b.bg:SetAllPoints()
     b.edge = outline(b, LINE)
+    -- the text stays inside the button: too long, the game cuts it short ("...")
+    -- and the tooltip has it whole
     b.label = label(b, "GameFontHighlightSmall")
-    b.label:SetPoint("CENTER")
+    b.label:SetPoint("LEFT", 4, 0)
+    b.label:SetPoint("RIGHT", -4, 0)
+    b.label:SetJustifyH("CENTER")
     b.label:SetText(text)
     b.hover = function(on)
         if on then b.bg:SetColorTexture(0.20, 0.20, 0.23, 1) else b.bg:SetColorTexture(PANEL[1], PANEL[2], PANEL[3], 1) end
     end
-    b:SetScript("OnEnter", function() b.hover(true) end)
-    b:SetScript("OnLeave", function() b.hover(false) end)
+    b:SetScript("OnEnter", function()
+        b.hover(true)
+        if b.label.IsTruncated and b.label:IsTruncated() then
+            GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(b.label:GetText())
+            GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave", function() b.hover(false); GameTooltip:Hide() end)
     return b
 end
 
