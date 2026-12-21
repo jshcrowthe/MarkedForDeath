@@ -34,6 +34,7 @@ local DEFAULTS = {
     wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
     purgeInvites = "on", -- invitations to The Purge: "on" always, "world" not inside instances, "off" never (Purge)
     helpCalls = true, -- a popup when a guild or group member in my zone calls for help (Help)
+    sightings = true, -- a chat line when a guild or group member sees a player I'm after (Sightings)
     meter = false,  -- the leaderboard meter under the compact tracker (Compact)
     meterScope = "w", -- what it ranks by: "w" world kills, "b" battleground killing blows, "all" both
     realert = 30,   -- seconds a marked player must be out of sight before alerting again

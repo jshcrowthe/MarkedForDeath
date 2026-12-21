@@ -34,7 +34,8 @@ function Watch.Cells(w, now)
     now = now or time()
     local e = Data:Get(w.n)
     local class, level, race = w.c or (e and e.class), w.lv or (e and e.level), w.rc or (e and e.race)
-    local seen = w.ls or (e and e.lastSeen)
+    -- (mine, or the guild's if newer: "Tarren Mill (Xeph)")
+    local seen, where = ns.Sightings.Newest(w.n, w.ls or (e and e.lastSeen), w.lz or (e and e.seenZone), now)
     local what = {}
     if race then what[#what + 1] = race end
     if class then what[#what + 1] = className(class) end
@@ -42,7 +43,7 @@ function Watch.Cells(w, now)
         n = w.n, lv = level and tostring(level) or "?", what = table.concat(what, " "),
         since = U.Ago(w.t, now) .. " ago",
         seen = seen and (U.Ago(seen, now) == "now" and "just now" or (U.Ago(seen, now) .. " ago")) or "not yet",
-        where = w.lz or (e and e.seenZone) or "",
+        where = where or "",
         class = class,
     }
 end

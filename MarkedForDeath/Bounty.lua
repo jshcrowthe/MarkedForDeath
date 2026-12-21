@@ -631,10 +631,19 @@ local COLS = {
     { key = "r", title = "Reward", x = 252, w = 150 },
     { key = "by", title = "Put up by", x = 406, w = 160 },
     { key = "left", title = "Time left", x = 570, w = 80 },
-    { key = "state", title = "", x = 654, w = 150 },
+    { key = "state", title = "", x = 654, w = 170 },
 }
 local pane
 local show, offset, rows = "all", 0, {}
+
+-- an open one: where they were last seen, by me or the guild ("Seen 5m ago, Tarren Mill")
+local function seenText(w, now)
+    if w.k == "g" then return nil end
+    local e = Data:Get(w.n)
+    local t, _, place = ns.Sightings.Newest(w.n, w.ls or (e and e.lastSeen), w.lz or (e and e.seenZone), now)
+    if not t or now - t > DAY then return nil end
+    return ("Seen %s, %s"):format(U.Ago(t, now) == "now" and "just now" or (U.Ago(t, now) .. " ago"), place or "?")
+end
 
 -- what the cells of a row say (also for the tests)
 function Bounty.Cells(w, now)
@@ -645,7 +654,7 @@ function Bounty.Cells(w, now)
         k = ({ b = "Bounty", k = "Kill on sight", w = "Watch", g = "Guild KoS" })[w.k], r = w.r or "",
         by = w.k == "w" and "You (just you)" or (mine(w) and "You" or (w.by .. (w.via == "f" and "  (friend)" or ""))),
         left = open and left(w, now) or "",
-        state = w.cb and ("Claimed by " .. (ns.Social.IsMe(U.Key(w.cb)) and "you" or w.cb)) or "Open",
+        state = w.cb and ("Claimed by " .. (ns.Social.IsMe(U.Key(w.cb)) and "you" or w.cb)) or seenText(w, now) or "Open",
     }
 end
 

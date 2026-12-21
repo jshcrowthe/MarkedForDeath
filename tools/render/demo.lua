@@ -193,6 +193,11 @@ do
     up("Lorn Ashby", "b", "Kip Farrow", "f", 2 * DAY, 14)
     up("Grim Talon", "k", ME.name, "me", 6 * DAY, 30)
     up("Sim Hollis", "b", "Mira Voss", "g", 2 * DAY, 7, "25g", "Juno Hale", 2 * 3600)
+    -- where the guild last saw two of them (shared sightings)
+    Data.db.sightings = {
+        ["gorrak vex"] = { n = "Gorrak Vex", z = "Tarren Mill, Hillsbrad Foothills", by = "Oslo Brandt", t = NOW - 5 * 60 },
+        ["twin fang"] = { n = "Twin Fang", z = "The Crossroads, The Barrens", by = "Dara Quill", t = NOW - 2 * 3600 },
+    }
     -- kill on sight on whole guilds (Enemies > Guilds)
     local function guild(name, by, via, ago, days)
         up(name, "g", by, via, ago, days)

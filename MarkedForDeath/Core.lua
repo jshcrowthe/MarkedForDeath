@@ -92,6 +92,7 @@ function handlers.CHAT_MSG_ADDON(...)
     ns.Bounty:OnMessage(...)
     ns.Purge:OnMessage(...)
     ns.Help:OnMessage(...)
+    ns.Sightings:OnMessage(...)
 end
 function handlers.GROUP_ROSTER_UPDATE()
     ns.Announce:RosterChanged()

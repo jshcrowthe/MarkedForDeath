@@ -139,6 +139,8 @@ function Track:Scan(unit, now)
     local bg = ns.Match.InBattleground()
     if want and bg and want.k ~= "w" then want = nil end -- friends' and guild's: world PvP only
     if want and want.k == "w" then ns.Bounty.Seen(want, rec, Track.Zone()) end
+    -- a marked or wanted player in world PvP: the guild and group hear where
+    if alive and not bg and ns.Sightings and ((e and Data:IsMarked(key)) or (want and want.k ~= "h")) then ns.Sightings:Saw(key, rec, now) end
     if alive and e and Data:IsMarked(key) then
         ns.Alert:Sighted(key, rec, now)
     elseif want and bg then

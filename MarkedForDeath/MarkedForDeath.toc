@@ -29,6 +29,7 @@ Events.lua
 Purge.lua
 HuntTarget.lua
 Help.lua
+Sightings.lua
 Settings.lua
 Compact.lua
 Core.lua

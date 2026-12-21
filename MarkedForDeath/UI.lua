@@ -200,6 +200,10 @@ local function rowTooltip(self)
     if e.lastSeen then
         GameTooltip:AddLine("Last seen " .. U.Ago(e.lastSeen) .. (e.seenZone and (" in " .. e.seenZone) or ""), 0.8, 0.8, 0.8)
     end
+    local s = ns.Sightings.Last(e.name)
+    if s and (not e.lastSeen or s.t > e.lastSeen) then
+        GameTooltip:AddLine(("Seen by %s %s ago in %s"):format(s.by, U.Ago(s.t), s.z or "?"), 0.8, 0.8, 0.8)
+    end
     -- the groups they were part of
     for _, kind in ipairs({ "d", "k" }) do
         local groups = Data:GroupsOf(e.name, kind)

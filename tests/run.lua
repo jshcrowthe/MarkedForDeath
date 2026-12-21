@@ -66,7 +66,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Help", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Help", "Sightings", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -1174,6 +1174,8 @@ check("a huge number is refused", Social.Decode("S1;n=X;w=99999999,2,3,4,5,6,7,8
 check("text for a number is refused", Social.Decode("S1;n=X;w=a,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("a bad class is dropped, the rest kept", Social.Decode("S1;n=X;c=<b>;w=1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8").class, nil)
 
+-- (out of the way first: what the checks above queued, the sightings of marked players)
+for _ = 1, 50 do Social:Pump() end
 -- sending: the guild, and friends who are on
 local sent = {}
 C_ChatInfo = {
@@ -3474,6 +3476,40 @@ end)()
         check("help: popups off", pp:IsShown(), false)
         set.helpCalls = true
         check("help: a key for it", _G.BINDING_NAME_MARKEDFORDEATH_SOS, "Call for help")
+    end
+
+    -- shared sightings: a marked player I see is told to the guild; one they see, to me
+    do
+        local Sg = ns.Sightings
+        pump()
+        sent, printed = {}, {}
+        Data.db.players["grim halloway"] = { name = "Grim Halloway", deaths = 2, kills = 0, log = {}, verified = 1 }
+        Sg:Saw("grim halloway", { name = "Grim Halloway", class = "WARRIOR", level = 60, guild = "Gank Squad" }, 1000)
+        Sg:Saw("grim halloway", { name = "Grim Halloway", class = "WARRIOR", level = 60 }, 1030)
+        pump()
+        local v = {}
+        for _, m in ipairs(sent) do if m.text:sub(1, 3) == "V1;" then v[#v + 1] = m end end
+        check("sightings: told to the guild, once a minute", #v, 1)
+        check("sightings: what and where", v[1] and v[1].text, "V1;n=Grim Halloway;z=Nesingwary's Expedition, Stranglethorn Vale;c=WARRIOR;l=60;g=Gank Squad")
+        -- one a guild member sees: news if I'm after them
+        local before = time()
+        Sg:OnMessage("MFD", "V1;n=Grim Halloway;z=Tarren Mill, Hillsbrad Foothills;c=WARRIOR;l=60", "GUILD", "Xeph-TestRealm")
+        check("sightings: a line in chat", said("Grim Halloway|r (marked) seen by Xeph at Tarren Mill, Hillsbrad Foothills."), true)
+        check("sightings: kept", Sg.Last("Grim Halloway") and Sg.Last("Grim Halloway").by, "Xeph")
+        printed = {}
+        Sg:OnMessage("MFD", "V1;n=Grim Halloway;z=Southshore, Hillsbrad Foothills", "GUILD", "Wren-TestRealm")
+        check("sightings: not again for a while", #printed, 0)
+        check("sightings: but kept", Sg.Last("Grim Halloway").z, "Southshore, Hillsbrad Foothills")
+        Sg:OnMessage("MFD", "V1;n=Nobody Special;z=Southshore, Hillsbrad Foothills", "GUILD", "Wren-TestRealm")
+        check("sightings: nobody I'm after: nothing", Sg.Last("Nobody Special"), nil)
+        check("sightings: junk refused", Sg.Decode("V1;z=Somewhere"), nil)
+        -- the views say where the guild last saw them
+        local w = ns.Bounty:Place("Grim Halloway", "w")
+        local cells = ns.Watch.Cells(w)
+        check("sightings: the watch list", cells.where .. " / " .. cells.seen, "Southshore (Wren) / just now")
+        ns.Bounty:Remove(w.id)
+        Data.db.players["grim halloway"], Data.db.sightings = nil, nil
+        check("sightings: the setting is on by default", set.sightings, true)
     end
 
     Data.db.purges, Data.db.board = {}, {}

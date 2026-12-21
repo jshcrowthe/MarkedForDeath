@@ -20,6 +20,7 @@ local SECTIONS = {
         { "chat", "Chat line", "Says in chat who is nearby and what they did to you." },
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
         { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
+        { "sightings", "Guild sightings", "A chat line when someone in your guild or group sees a player you're after, and where." },
         { "helpCalls", "Calls for help", "A popup when someone in your guild or group calls for help in your zone. Off: a line in chat." },
         { "purgeInvites", "Event invites", choices = {
             { "on", "Always", "Show Purge and Pest Control invites from your party, raid or guild." },
@@ -177,10 +178,10 @@ function Settings:Build(parent)
         title:SetPoint("TOPLEFT", 0, y)
         title:SetText(s[1])
         local rule = W.fill(pane, "BORDER", W.LINE)
-        rule:SetPoint("TOPLEFT", 0, y - 15)
-        rule:SetPoint("TOPRIGHT", 0, y - 15)
+        rule:SetPoint("TOPLEFT", 0, y - 14)
+        rule:SetPoint("TOPRIGHT", 0, y - 14)
         rule:SetHeight(1)
-        y = y - 20
+        y = y - 18
         for _, item in ipairs(s[2]) do
             if item.voices then
                 y = y - voiceRow(pane, item, y) * ROW_H -- a second row when voices are installed
@@ -192,7 +193,7 @@ function Settings:Build(parent)
                 y = y - ROW_H
             end
         end
-        y = y - 7
+        y = y - 4
     end
 
     -- try it: what the alert and a kill look and sound like with these settings
