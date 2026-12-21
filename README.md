@@ -9,6 +9,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **PvP Tracking:** Track kills, deaths, K/D, kill streaks, revenge kills, and more across world PvP and battlegrounds.
 - **Kill Lists:** Keep a record of your enemies and get visual and audio alerts when marked players are nearby.
 - **Leaderboards:** Compete with friends and guildies who use the addon. World PvP and battlegrounds have separate leaderboards.
+- **Guild Sightings:** When a guildie spots a player you're after, you hear where: "Grim Halloway seen by Xeph at Tarren Mill".
 - **Call for Help:** Ganked? One click tells your guild and group where you are and who is on you. Those who answer get a waypoint, and your attackers count as marked for them.
 - **Bounties and Kill on Sight:** Put a bounty (with a reward if you like) or a kill-on-sight order on a player. Friends and guildies who use the addon get an alert when that player is near. Whoever kills them first claims the bounty, and your guild hears about it.
 - **Matchups:** See how you fare against different classes, races, levels, and group sizes.
@@ -219,6 +220,13 @@ Drawn from demo data (the players and numbers are made up).
   members who are on send what they hold of the rest of the guild, so the guild's board fills in even
   for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
   addon channel, and as addon whispers to friends and Battle.net friends who are on.
+- **Guild sightings**: when you see a player you have marked, or one with a bounty or kill on sight on them,
+  in world PvP, the addon tells your guild and group where (at most once a minute per player). Whoever there is
+  after that player too gets a line in chat: "Grim Halloway (bounty) seen by Xeph at Tarren Mill, Hillsbrad
+  Foothills" (at most once in 5 minutes per player, and not while you can see them yourself). The Bounties view
+  says where an open one was last seen ("Seen 5m ago, Tarren Mill"), Watching shows the guild's sighting when it
+  is newer than yours ("Tarren Mill (Xeph)"), and a player's tooltip on the list says who saw them. Settings >
+  Guild sightings turns the chat line off; your own sightings are still shared.
 - **Call for help** (`/mfd sos`, or a key under Key Bindings > AddOns > Marked for Death): tells your guild,
   and your party or raid, where you are and who is on you, to everyone there who runs the addon.
   - **After a death.** When enemy players kill you in world PvP, a prompt offers to call for help on them
