@@ -14,6 +14,19 @@ A World of Warcraft addon for the WoW: Forever client. The addon is the `MarkedF
 - Merge with a merge commit or by rebasing, not by squashing: each commit's prefix sets the version and
   its changelog line (below), and a squash would leave one.
 
+### Stacks
+
+A change that builds on one still open goes on top of it as a GitHub stack (`gh stack`, the `github/gh-stack`
+extension), not into the same pull request. Each layer is its own pull request against the one below, so its
+comment and pictures show only that layer's changes, and each layer can be reviewed and merged on its own.
+
+- `gh stack init <bottom> <next> ...` adopts existing branches (bottom first); `gh stack add <branch>` starts a
+  new layer on top of the current one. `gh stack submit --auto --open` pushes and opens or links the pull
+  requests; `gh stack link <pr> <pr> ...` stacks pull requests that already exist.
+- After changing a lower layer, `gh stack rebase` then `gh stack push` carries it up through the layers above.
+- Merge from the bottom up, and only as far up as the user says: `gh stack merge <pr> --merge` merges every
+  layer up to that pull request in one go (never `--squash`). Layers left open are moved onto `main` by GitHub,
+  and their pictures are drawn again against `main`.
 ## Control-flow charts
 
 `docs/flows.md` charts how the parts of the addon work together (Mermaid; the names, timings and message codes
