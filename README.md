@@ -9,6 +9,7 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **PvP Tracking:** Track kills, deaths, K/D, kill streaks, revenge kills, and more across world PvP and battlegrounds.
 - **Kill Lists:** Keep a record of your enemies and get visual and audio alerts when marked players are nearby.
 - **Leaderboards:** Compete with friends and guildies who use the addon. World PvP and battlegrounds have separate leaderboards.
+- **Call for Help:** Ganked? One click tells your guild and group where you are and who is on you. Those who answer get a waypoint, and your attackers count as marked for them.
 - **Bounties and Kill on Sight:** Put a bounty (with a reward if you like) or a kill-on-sight order on a player. Friends and guildies who use the addon get an alert when that player is near. Whoever kills them first claims the bounty, and your guild hears about it.
 - **Matchups:** See how you fare against different classes, races, levels, and group sizes.
 - **PvP History:** Look back through your fights, see who you've fought alongside, and keep track of your rivalries.
@@ -78,6 +79,10 @@ Drawn from demo data (the players and numbers are made up).
 ![Call a Guild War](docs/images/war.svg)
 
 ![Guild War in progress](docs/images/war-running.svg)
+
+**Call for help**: after an enemy player kills you, or with `/mfd sos` or its key at any time. A guild or group member in your zone gets the popup; one further away, a line in chat.
+
+![Call for help?](docs/images/help-prompt.svg) ![A guild member needs help](docs/images/help-call.svg)
 
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
@@ -214,6 +219,21 @@ Drawn from demo data (the players and numbers are made up).
   members who are on send what they hold of the rest of the guild, so the guild's board fills in even
   for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
   addon channel, and as addon whispers to friends and Battle.net friends who are on.
+- **Call for help** (`/mfd sos`, or a key under Key Bindings > AddOns > Marked for Death): tells your guild,
+  and your party or raid, where you are and who is on you, to everyone there who runs the addon.
+  - **After a death.** When enemy players kill you in world PvP, a prompt offers to call for help on them
+    ("Killed by Grim Halloway (60 Warrior) + 2"). When the same player has killed you 3 times in 5 minutes, it
+    says you're being camped. Call for help, or Not now (it goes by itself after a minute).
+  - **At any time.** `/mfd sos` calls on whoever has had you targeted in the last 30 seconds, or your enemy
+    target, or with nobody on you, just says where you are. Not in battlegrounds or instances, and not twice in
+    20 seconds.
+  - **Getting a call.** In the same zone, a popup with where (and the map coordinates, when the game gives
+    them) and who: **On my way** or **Can't**. Further away, a line in chat. `/mfd sos answer` is On my way to
+    the last call, `/mfd sos show` brings it back. Settings > Calls for help turns the popups off (the line in
+    chat stays).
+  - **On my way** tells the caller ("Wren is on the way (2 coming)"), puts a waypoint on the map (with TomTom,
+    or the game's own map pin where it has one), and for 10 minutes their attackers count as marked for you:
+    the alert, under HELP, and the target button find them.
 - **Bounties** tab (`/mfd bounties`): bounties and kill on sight, shared with the friends and guild
   members who also run the addon. Type a player's name (or target them) at the bottom and choose
   **Put up a bounty**, with an optional reward, or **Kill on sight**. `/mfd bounty <name> [reward]` and
