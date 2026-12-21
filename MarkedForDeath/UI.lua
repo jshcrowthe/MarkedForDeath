@@ -317,6 +317,8 @@ local function combo(parent, w, source, pick, o)
     box:SetScript("OnEnterPressed", function(self) self.Choose() end)
     box:SetScript("OnTabPressed", function(self) self.Choose() end)
     box:SetScript("OnEscapePressed", function(self) list:Hide(); self:ClearFocus(); self.ShowPick() end)
+    -- the window closed (or another tab) while typing: let go of the keyboard
+    box:SetScript("OnHide", function(self) list:Hide(); self:ClearFocus() end)
     if box.SetAltArrowKeyMode then box:SetAltArrowKeyMode(false) end
     box:SetScript("OnArrowPressed", function(_, key)
         local n = #(list.items or {})
