@@ -1,25 +1,30 @@
-name: Renders
+name: Pull request pictures
 
-# On a pull request that touches the addon: draws every window with demo data
-# (tools/render.sh; no game needed), compares them with the base branch, and
-# attaches the pictures to the run as the artifact "ui-renders". A comment on
-# the pull request says which views changed and links the artifact:
-#   after/   every view as it is in the pull request (PNG and SVG)
-#   before/  the views that changed, as they are on the base branch
+# On every pull request: what it changes, to look at (tools/pr_artifacts.sh).
+# Every window of the addon, drawn with demo data, and every control-flow chart
+# in docs/flows.md, as they are on the base branch and in the pull request,
+# with a picture of the difference for each one that changed. All of it is
+# attached to the run as the artifact "pr-pictures":
+#   renders/after/   every window as it is in the pull request (PNG and SVG)
+#   renders/before/  the windows that changed, as they are on the base branch
+#   renders/diff/    Before | After | Changes (the pixels that differ, in red)
+#   flows/after/     every chart (Mermaid source and PNG)
+#   flows/before/    the charts that changed, as they are on the base branch
+#   flows/diff/      Before | After with what changed in red, and the source's diff
+# A comment on the pull request says what changed and links the artifact.
 on:
   pull_request:
-    paths: ["MarkedForDeath/**", "tools/render/**", "tools/render*.sh", "docs/images/**", ".github/workflows/renders.yml"]
 
 permissions:
   contents: read
   pull-requests: write
 
 concurrency:
-  group: renders-${{ github.event.pull_request.number }}
+  group: pr-pictures-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  render:
+  pictures:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -29,10 +34,14 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation
+          sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation fonts-dejavu-core python3-pil
 
-      - name: Render and compare
-        run: tools/render_compare.sh "origin/${{ github.base_ref }}" renders
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Draw and compare
+        run: tools/pr_artifacts.sh "origin/${{ github.base_ref }}" pr
 
       - name: README pictures up to date?
         id: readme
@@ -47,8 +56,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         id: upload
         with:
-          name: ui-renders
-          path: renders
+          name: pr-pictures
+          path: pr
           if-no-files-found: error
 
       - name: Comment
@@ -60,19 +69,20 @@ jobs:
           STALE: ${{ steps.readme.outputs.stale }}
         run: |
           {
-            echo "<!-- ui-renders -->"
-            echo "### UI renders"
+            echo "<!-- pr-pictures -->"
+            echo "### What this changes, to look at"
             echo
-            cat renders/summary.md
+            # (a comment holds 65536 characters: a long chart diff is cut, the artifact has it all)
+            head -c 60000 pr/summary.md
             echo
-            echo "[Download the pictures]($URL) (before and after, drawn with demo data at ${GITHUB_SHA::7})."
+            echo "[Download the pictures]($URL): the windows and the charts, before and after, with their differences (drawn at ${GITHUB_SHA::7})."
             if [ -n "$STALE" ]; then
               echo
               echo "The README pictures are out of date for:$STALE. Run \`tools/render.sh docs/images\` and commit the result."
             fi
           } > comment.md
           cat comment.md >> "$GITHUB_STEP_SUMMARY"
-          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- ui-renders -->")) | .id' | head -1)"
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- pr-pictures -->") or startswith("<!-- ui-renders -->")) | .id' | head -1)"
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
           else
