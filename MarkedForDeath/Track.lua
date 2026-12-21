@@ -134,7 +134,8 @@ function Track:Scan(unit, now)
         Data:Seen(key, rec, Track.Zone())
         if unverified and e.verified then ns.Verify:OnFirstSight(e) end
     end
-    local want = alive and ns.Bounty:Wanted(key, rec.guild, rec.faction)
+    -- (or on someone who called for help, whom I'm on my way to)
+    local want = alive and (ns.Bounty:Wanted(key, rec.guild, rec.faction) or (ns.Help and ns.Help.Wanted(key)))
     local bg = ns.Match.InBattleground()
     if want and bg and want.k ~= "w" then want = nil end -- friends' and guild's: world PvP only
     if want and want.k == "w" then ns.Bounty.Seen(want, rec, Track.Zone()) end
@@ -580,7 +581,7 @@ function Track:OnPlayerDead()
                 Data:IsMarked(key) and " Marked for death." or "")) end
             ns.Debug("attributed by", via[key])
         end
-        if bg then ns.Match:Death(names) end
+        if bg then ns.Match:Death(names) elseif ns.Help then ns.Help:Died() end -- (world PvP: call for help?)
         ns.UI:Refresh()
     end)
 end

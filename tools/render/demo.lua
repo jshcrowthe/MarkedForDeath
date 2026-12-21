@@ -417,3 +417,16 @@ if ns.Purge and ns.Purge.ShowResults then
     if MarkedForDeathPurgeResults then save("purge-results", MarkedForDeathPurgeResults, 28); MarkedForDeathPurgeResults:Hide() end
     only(nil)
 end
+-- call for help: the prompt after a death, and the call as a guild member nearby sees it
+if ns.Help then
+    local h = Data.db.history
+    h[#h + 1] = { t = time(), k = "d", n = "Grim Halloway", c = "WARRIOR", l = 60, w = "w" }
+    Data.foes = 3
+    ns.Help:Died()
+    table.remove(h)
+    local f = ns.Help.PromptFrame()
+    if f and f:IsShown() then save("help-prompt", f, 28); f:Hide() end
+    ns.Help:OnMessage("MFD", "H1;a=sos;id=demo-Dara;z=" .. ns.Track.Zone() .. ";k=3;x=452;y=601;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill")
+    f = ns.Help.PopupFrame()
+    if f and f:IsShown() then save("help-call", f, 28); f:Hide() end
+end

@@ -417,7 +417,7 @@ function Alert:Sighted(key, rec, now, kos, want)
     near[key] = { t = now, since = (not fresh and st.since) or now, name = rec.name, class = rec.class }
     if fresh then
         if want then
-            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT", g = "KILL ON SIGHT" })[want.k])
+            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT", g = "KILL ON SIGHT", h = "HELP" })[want.k])
         elseif kos then
             local quiet = now - kosLoud < KOS_QUIET
             if not quiet then kosLoud = now end

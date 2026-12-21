@@ -28,6 +28,7 @@ Guilds.lua
 Events.lua
 Purge.lua
 HuntTarget.lua
+Help.lua
 Settings.lua
 Compact.lua
 Core.lua

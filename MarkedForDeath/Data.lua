@@ -33,6 +33,7 @@ local DEFAULTS = {
     wanted = true,  -- alerts for the bounties and kill on sight that friends and guild members put up (Bounty)
     wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
     purgeInvites = "on", -- invitations to The Purge: "on" always, "world" not inside instances, "off" never (Purge)
+    helpCalls = true, -- a popup when a guild or group member in my zone calls for help (Help)
     meter = false,  -- the leaderboard meter under the compact tracker (Compact)
     meterScope = "w", -- what it ranks by: "w" world kills, "b" battleground killing blows, "all" both
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
@@ -428,8 +429,11 @@ function Data:SweepNames()
             have[U.Key(e.name)] = true
         end
     end
-    -- then the players friends and guild members want dead
+    -- then the players friends and guild members want dead, and those on a guild member who called for help
     for _, n in ipairs(ns.Bounty and ns.Bounty:Names() or {}) do
+        if not have[U.Key(n)] then names[#names + 1] = n; have[U.Key(n)] = true end
+    end
+    for _, n in ipairs(ns.Help and ns.Help.Names() or {}) do
         if not have[U.Key(n)] then names[#names + 1] = n end
     end
     return names

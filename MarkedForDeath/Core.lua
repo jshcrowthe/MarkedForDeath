@@ -7,6 +7,7 @@ _G.BINDING_HEADER_MARKEDFORDEATH = "Marked for Death"
 _G["BINDING_NAME_CLICK MarkedForDeathTargetButton:LeftButton"] = "Target marked player / scan for one"
 _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"] = "Pest Control / Guild War: target them"
 _G.BINDING_NAME_MARKEDFORDEATH_KOS = "Kill on Sight on / off"
+_G.BINDING_NAME_MARKEDFORDEATH_SOS = "Call for help"
 
 local frame = CreateFrame("Frame")
 local handlers = {}
@@ -54,6 +55,7 @@ function handlers.PLAYER_LOGIN()
         ns.Announce:Pump()
         ns.Bounty:Pump()
         ns.Purge:Pump()
+        ns.Help:Pump()
     end)
     ns.Announce:RosterChanged() -- after a /reload in a group
     -- the game's statistics are not there yet at login
@@ -89,6 +91,7 @@ function handlers.CHAT_MSG_ADDON(...)
     ns.Announce:OnMessage(...)
     ns.Bounty:OnMessage(...)
     ns.Purge:OnMessage(...)
+    ns.Help:OnMessage(...)
 end
 function handlers.GROUP_ROSTER_UPDATE()
     ns.Announce:RosterChanged()
@@ -140,6 +143,7 @@ local function help()
     print("  /mfd kos <name> - put a player on kill on sight for your friends and guild")
     print("  /mfd bounties - the bounties and kill on sight that are up")
     print("  /mfd scan - what the addon can see around you right now")
+    print("  /mfd sos - call your guild and group for help: where you are and who is on you (sos answer: on my way)")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
     print("  /mfd meter - open or close the leaderboard bars under the tracker")
@@ -236,6 +240,8 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         ns.Purge:Command(arg)
     elseif cmd == "pest" or cmd == "hunt" then -- (hunt: its first name)
         ns.Purge:Command(arg, "hunt")
+    elseif cmd == "sos" or cmd == "911" then
+        ns.Help:Command(arg)
     elseif cmd == "war" or cmd == "guildwar" then
         ns.Purge:Command(arg, "war")
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
@@ -277,3 +283,4 @@ end
 
 function MarkedForDeath_OnAddonCompartmentClick() UI:Toggle() end
 function MarkedForDeath_ToggleKoS() SlashCmdList.MARKEDFORDEATH("kos") end -- the key binding
+function MarkedForDeath_CallForHelp() SlashCmdList.MARKEDFORDEATH("sos") end -- the key binding

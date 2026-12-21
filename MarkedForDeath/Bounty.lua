@@ -390,6 +390,7 @@ end
 -- one line about an entry, for the alert and the target badge
 function Bounty.Describe(w)
     if w.k == "w" then return "On your watch list (just you)" end
+    if w.k == "h" then return ns.Help.Describe(w) end -- (a call for help I answered)
     if w.k == "g" then
         return ("Guild <%s> is kill on sight, put up by %s  -  %s left"):format(w.n, from(w), left(w))
     end

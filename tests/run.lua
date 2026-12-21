@@ -66,7 +66,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Help", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -3400,6 +3400,80 @@ end)()
         check("test: and says so", said("made-up Purges cleared"), true)
         if P.ResultsFrame() then P.ResultsFrame():Hide() end
         popup:Hide()
+    end
+
+    -- call for help: after a death, or /mfd sos; the guild hears it, and helps
+    do
+        local Hp = ns.Help
+        local h = Data.db.history
+        local hn = #h
+        pump()
+        sent, printed = {}, {}
+        -- killed by Grim, in a 1v3
+        h[#h + 1] = { t = time(), k = "d", n = "Grim Halloway", c = "WARRIOR", l = 60, w = "w", z = "Nesingwary's Expedition, Stranglethorn Vale" }
+        Data.foes = 3
+        Hp:Died()
+        local pr = Hp.PromptFrame()
+        check("help: after a death, the prompt", pr:IsShown() and pr.title.text, "|cffff4040CALL FOR HELP?|r")
+        check("help: it says who", pr.text.text:find("Killed by Grim Halloway (60 Warrior) + 2.", 1, true) ~= nil, true)
+        pr.yes.scripts.OnClick()
+        pump()
+        local call
+        for _, m in ipairs(sent) do if m.text:sub(1, 3) == "H1;" then call = m end end
+        check("help: the call goes to the guild", call and call.how, "GUILD")
+        check("help: with where and who", call and call.text:find("z=Nesingwary's Expedition, Stranglethorn Vale;k=3;n=Grim Halloway;c=WARRIOR;l=60", 1, true) ~= nil, true)
+        check("help: I am told", said("You called for help at Nesingwary's Expedition, Stranglethorn Vale on Grim Halloway (60 Warrior) + 2."), true)
+        check("help: the prompt goes", pr:IsShown(), false)
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("sos")
+        check("help: not twice in a row", said("You called for help a moment ago."), true)
+        -- someone comes
+        local id = call.text:match("id=([^;]+)")
+        printed = {}
+        Hp:OnMessage("MFD", "H1;a=omw;id=" .. id, "GUILD", "Wren Ashby-TestRealm")
+        Hp:OnMessage("MFD", "H1;a=omw;id=" .. id, "GUILD", "Wren Ashby-TestRealm")
+        Hp:OnMessage("MFD", "H1;a=omw;id=" .. id, "GUILD", "Kip Farrow-TestRealm")
+        check("help: who is coming, once each", said("Wren Ashby is on the way (1 coming).") and said("Kip Farrow is on the way (2 coming)."), true)
+        -- camping: the same player three times in five minutes
+        h[#h + 1] = { t = time() - 100, k = "d", n = "Grim Halloway", w = "w" }
+        h[#h + 1] = { t = time() - 50, k = "d", n = "Grim Halloway", w = "w" }
+        check("help: camping", select(2, Hp.Camper()), 3)
+        Hp:Died()
+        check("help: the prompt says so", pr.title.text, "|cffff4040YOU'RE BEING CAMPED|r")
+        pr:Hide()
+        while #h > hn do table.remove(h) end
+        -- over the wire
+        local c = Hp.Decode("H1;a=sos;id=1-Dara;z=Southshore, Hillsbrad Foothills;k=3;m=1424;x=452;y=601;n=Grim Halloway,Otho Brack;c=WARRIOR,HUNTER;l=60,")
+        check("help: decodes", c and (c.z .. " " .. c.k .. " " .. c.names[2].name .. " " .. c.names[2].class .. " " .. tostring(c.names[2].level)), "Southshore, Hillsbrad Foothills 3 Otho Brack HUNTER nil")
+        c.by = "Dara"
+        check("help: in words", Hp.Line(c), "Dara needs help at Southshore, Hillsbrad Foothills (45, 60): Grim Halloway (60 Warrior) + 2.")
+        check("help: a call with nothing in it is not one", Hp.Decode("H1;a=sos"), nil)
+        -- a call from far away: a line in chat; from my zone: a popup
+        printed = {}
+        Hp:OnMessage("MFD", "H1;a=sos;id=2-Dara;z=Southshore, Hillsbrad Foothills;k=1;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill-TestRealm")
+        check("help: far away: a line in chat", said("Dara Quill needs help at Southshore, Hillsbrad Foothills: Grim Halloway (60 Warrior).") and Hp.PopupFrame() == nil, true)
+        Hp:OnMessage("MFD", "H1;a=sos;id=3-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=2;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill-TestRealm")
+        local pp = Hp.PopupFrame()
+        check("help: in my zone: a popup", pp and pp:IsShown() and pp.title.text, "|cffff4040DARA QUILL NEEDS HELP|r")
+        Hp:OnMessage("MFD", "H1;a=sos;id=3-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=2;n=Grim Halloway", "PARTY", "Dara Quill-TestRealm")
+        check("help: heard twice, shown once", #(function() local t = {} for _, l in ipairs(printed) do if l:find("needs help at Grom'gol", 1, true) then t[#t + 1] = l end end return t end)(), 1)
+        -- on my way: the caller is told, and Grim counts as marked for me
+        sent = {}
+        pp.yes.scripts.OnClick()
+        pump()
+        check("help: on my way, to the caller", sent[1] and sent[1].text, "H1;a=omw;id=3-Dara")
+        check("help: their attacker is wanted", Hp.Wanted("grim halloway") and Hp.Wanted("grim halloway").by, "Dara Quill")
+        check("help: and on the target button's scan", table.concat(Data:SweepNames(), ","):find("Grim Halloway", 1, true) ~= nil, true)
+        check("help: the alert says why", ns.Bounty.Describe(Hp.Wanted("grim halloway")):find("Help called by Dara Quill at Grom'gol Base Camp", 1, true) ~= nil, true)
+        now = now + 601
+        check("help: for ten minutes", Hp.Wanted("grim halloway"), nil)
+        -- the setting: no popups
+        set.helpCalls = false
+        pp:Hide()
+        Hp:OnMessage("MFD", "H1;a=sos;id=4-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
+        check("help: popups off", pp:IsShown(), false)
+        set.helpCalls = true
+        check("help: a key for it", _G.BINDING_NAME_MARKEDFORDEATH_SOS, "Call for help")
     end
 
     Data.db.purges, Data.db.board = {}, {}

@@ -20,6 +20,7 @@ local SECTIONS = {
         { "chat", "Chat line", "Says in chat who is nearby and what they did to you." },
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
         { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
+        { "helpCalls", "Calls for help", "A popup when someone in your guild or group calls for help in your zone. Off: a line in chat." },
         { "purgeInvites", "Event invites", choices = {
             { "on", "Always", "Show Purge and Pest Control invites from your party, raid or guild." },
             { "world", "World only", "No popups in dungeons, raids, BGs or arenas. Shows after you leave." },
@@ -40,7 +41,7 @@ local SECTIONS = {
         { "meter", "Leaderboard bars", "Open the tracker's leaderboard line into bars, like a damage meter. Event standings too." },
     } },
 }
-local ROW_H = 20
+local ROW_H = 18
 local VOICES_PER_ROW = 5
 local pane
 local boxes = {}
