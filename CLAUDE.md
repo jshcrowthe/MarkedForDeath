@@ -8,7 +8,9 @@ A World of Warcraft addon for the WoW: Forever client. The addon is the `MarkedF
 - Work on a branch, never on `main`. Push the branch and open a pull request into `main`; nothing is pushed
   or merged to `main` directly, and a pull request is merged only when the user says so.
 - Each pull request gets a comment and a `pr-pictures` artifact (`.github/workflows/pr-artifacts.yml`): every
-  window and every control-flow chart before and after, with their differences. Point the user at it.
+  window and every control-flow chart before and after, with their differences. The comment shows the difference
+  pictures themselves (kept on the `pr-pictures` branch), so they can be seen in the GitHub app; the artifact is a
+  zip of everything. Point the user at the comment.
 - Merge with a merge commit or by rebasing, not by squashing: each commit's prefix sets the version and
   its changelog line (below), and a squash would leave one.
 
