@@ -119,6 +119,12 @@ Drawn from demo data (the players and numbers are made up).
 
 ![History](docs/images/history.svg)
 
+**History, 12 weeks** (one column per calendar week, Monday to Sunday; **< Earlier** pages back)
+
+![History, 12 weeks](docs/images/history-weeks.svg)
+
+![History, the 12 weeks before](docs/images/history-earlier.svg)
+
 **Matchups**
 
 ![Matchups](docs/images/matchups.svg)
@@ -395,6 +401,11 @@ Drawn from demo data (the players and numbers are made up).
 - **History** tab (`/mfd history [name]`): every kill and death is kept. A chart shows
   kills and deaths over time (7 days to all time), with type and search filters; click
   a chart column to list just that span, click a player anywhere to see only them.
+  12 weeks has one column per calendar week (Monday to Sunday), and its tooltip gives the
+  week's kills, deaths and kills per death. **< Earlier** and **Later >** under the chart
+  page back and forth one range at a time (the 12 weeks before, the 30 days before, and so
+  on), the list with it, so you can see how any week went. All time, once it covers more
+  than two months, is drawn in whole weeks too. Kills on crimes count like any other kill.
   The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
 - **Watching** (Enemies > Watching): Killed me and My kills only hold real kills and deaths. To be
   alerted about any other enemy, type their name in the box at the bottom and press **Watch** or
