@@ -3823,26 +3823,29 @@ end)()
             check("move: it starts somewhere: " .. k, all:find(k, 1, true) ~= nil, true)
         end
         -- dropped somewhere: kept, and put there when built; reset: back where it starts
+        -- (on spots of the tests' own, so the real parts keep their frames)
+        M.Spot("testPos", { "TOP", "TOP", 0, -200 })
+        M.Spot("testSecurePos", { "CENTER", "CENTER", 0, 0 }, { secure = true })
         local f = widget()
         function f:GetPoint() return "TOPLEFT", UIParent, "TOPLEFT", 120, -80 end
         local placed
         function f:SetPoint(...) placed = { ... } end
-        M.Save(f, "countdownPos")
-        check("move: where it was left is kept", table.concat(set.countdownPos, " "), "TOPLEFT TOPLEFT 120 -80")
-        M.Place(f, "countdownPos")
+        M.Save(f, "testPos")
+        check("move: where it was left is kept", table.concat(set.testPos, " "), "TOPLEFT TOPLEFT 120 -80")
+        M.Place(f, "testPos")
         check("move: and it goes there", placed[1] .. " " .. placed[3] .. " " .. placed[4] .. " " .. placed[5], "TOPLEFT TOPLEFT 120 -80")
-        M.Reset("countdownPos")
-        check("move: reset: back where it starts", tostring(set.countdownPos) .. " " .. placed[1] .. " " .. placed[3] .. " " .. placed[5], "nil TOP TOP -200")
+        M.Reset("testPos")
+        check("move: reset: back where it starts", tostring(set.testPos) .. " " .. placed[1] .. " " .. placed[3] .. " " .. placed[5], "nil TOP TOP -200")
         -- a secure one in combat: after it
         combat = true
-        set.buttonPos = { "CENTER", "CENTER", 5, 5 }
+        set.testSecurePos = { "CENTER", "CENTER", 5, 5 }
         placed = nil
-        M.Place(f, "buttonPos")
+        M.Place(f, "testSecurePos")
         check("move: a secure part waits for the end of combat", placed, nil)
         combat = false
         M.Flush()
         check("move: and moves after it", placed and placed[4], 5)
-        set.buttonPos = nil
+        set.testSecurePos = nil
         -- the banner, the countdown: clicks go through them, but for a shift-drag
         local banner = frames.MarkedForDeathBanner
         banner:Show()
