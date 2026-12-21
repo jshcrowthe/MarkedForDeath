@@ -720,12 +720,20 @@ end
 
 -- Counts events into n equal spans of time starting at `from`, each `width`
 -- seconds: { { from =, to =, kills =, deaths = }, ... }. A death shared by
--- several players counts once.
-function Data.Buckets(events, from, width, n)
+-- several players counts once. edges: the n + 1 times the spans run between,
+-- when they are not all the same length (days by the calendar).
+function Data.Buckets(events, from, width, n, edges)
     local out, died = {}, {}
-    for i = 1, n do out[i] = { from = from + (i - 1) * width, to = from + i * width, kills = 0, deaths = 0 } end
+    for i = 1, n do
+        out[i] = { from = edges and edges[i] or from + (i - 1) * width, to = edges and edges[i + 1] or from + i * width, kills = 0, deaths = 0 }
+    end
     for _, ev in ipairs(events) do
-        local b = out[math.floor((ev.t - from) / width) + 1]
+        -- a first guess, then by the edges (an hour either side of a clock change
+        -- is in the column before or after the guess)
+        local i = math.max(1, math.min(n, math.floor((ev.t - from) / width) + 1))
+        while out[i] and ev.t < out[i].from do i = i - 1 end
+        while out[i] and ev.t >= out[i].to do i = i + 1 end
+        local b = out[i]
         if b then
             if ev.k == "k" then
                 b.kills = b.kills + 1

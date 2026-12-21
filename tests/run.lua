@@ -364,7 +364,17 @@ Data.db.history = {
 H.Set("12w", "all")
 l, cols = H.Compute(T)
 check("weeks: 12 columns of a week", #cols .. " " .. (cols[1].to - cols[1].from) / 86400, "12 7")
-check("weeks: each starts on a Monday", date("*t", cols[1].from).wday .. " " .. date("*t", cols[12].from).wday, "2 2")
+check("weeks: each starts on a Monday, at midnight (also across a clock change)", (function()
+    for _, c in ipairs(cols) do
+        local d = date("*t", c.from)
+        if d.wday ~= 2 or d.hour ~= 0 or d.min ~= 0 then return date("%c", c.from) end
+    end
+    return true
+end)(), true)
+check("weeks: each ends where the next starts", (function()
+    for i = 2, #cols do if cols[i].from ~= cols[i - 1].to then return i end end
+    return true
+end)(), true)
 check("weeks: the last is this week", cols[12].from <= T and T < cols[12].to, true)
 check("weeks: this one has my kill", cols[12].kills .. " " .. #l, "1 1")
 H.Set("12w", "all", "", nil, 1)
@@ -377,7 +387,13 @@ check("weeks: and further back", #l, 1)
 -- all time over a few months: whole weeks
 H.Set("all", "all")
 l, cols = H.Compute(T)
-check("all time: whole weeks", (cols[1].to - cols[1].from) % (7 * 86400) == 0 and date("*t", cols[1].from).wday, 2)
+check("all time: whole weeks, from a Monday midnight", (function()
+    for _, c in ipairs(cols) do
+        local d = date("*t", c.from)
+        if d.wday ~= 2 or d.hour ~= 0 then return date("%c", c.from) end
+    end
+    return true
+end)(), true)
 check("all time: from the first kill", cols[1].from <= T - 200 * 86400 and #cols <= 30, true)
 H.Set("30d", "all")
 Data.db.history = hist

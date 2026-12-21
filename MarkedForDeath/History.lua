@@ -80,46 +80,52 @@ function History.Rows(list)
 end
 function History.Open(inst, on) opened[inst.id] = on or nil end
 
+-- midnight, `days` days after the day `now` is in (by the calendar: a day
+-- with a clock change is 23 or 25 hours, and the edges stay on midnight)
+local function midnight(now, days)
+    local d = date("*t", now)
+    return time({ year = d.year, month = d.month, day = d.day + days, hour = 0, min = 0, sec = 0 })
+end
+-- how many days after `now`'s day the week after it starts (Monday)
+local function toNextWeek(now)
+    local back = (date("*t", now).wday + 5) % 7 -- days since Monday (wday: 1 is Sunday)
+    return 7 - back
+end
 -- the start of the day after `now`: where the chart ends
-local function tomorrow(now)
-    local d = date("*t", now)
-    d.hour, d.min, d.sec = 0, 0, 0
-    return time(d) + DAY
-end
-
+local function tomorrow(now) return midnight(now, 1) end
 -- the start of the week after the one `now` is in (Monday, midnight)
-local function nextWeek(now)
-    local d = date("*t", now)
-    local back = (d.wday + 5) % 7 -- days since Monday (wday: 1 is Sunday)
-    return time({ year = d.year, month = d.month, day = d.day - back + 7, hour = 0, min = 0, sec = 0 })
-end
+local function nextWeek(now) return midnight(now, toNextWeek(now)) end
 History.NextWeek = nextWeek
 
--- Where the chosen range starts and how it is cut into columns:
--- from, column width in seconds, number of columns. back: how many ranges
--- back (Earlier), 0 for the one up to today.
+-- Where the chosen range starts and how it is cut into columns: from, column
+-- width in days (as seconds), number of columns, and the columns' edges (n + 1
+-- times, each a midnight). back: how many ranges back (Earlier), 0 for the one
+-- up to today.
+local function edges(now, stopDay, per, n)
+    local out = {}
+    for i = 0, n do out[i + 1] = midnight(now, stopDay - (n - i) * per) end
+    return out[1], per * DAY, n, out
+end
 function History.Span(key, now, first, back)
     back = back or 0
     for _, r in ipairs(RANGES) do
         if r[1] == key and r[3] then
-            local stop = (r.weeks and nextWeek(now) or tomorrow(now)) - back * r[3] * r[4] * DAY
-            return stop - r[3] * r[4] * DAY, r[4] * DAY, r[3]
+            local stopDay = (r.weeks and toNextWeek(now) or 1) - back * r[3] * r[4]
+            return edges(now, stopDay, r[4], r[3])
         end
     end
     -- all time: whole days per column, as few columns as cover it, at most MAX_BARS;
-    -- over two months, whole weeks (Monday to Sunday)
-    local stop = tomorrow(now)
-    local days = math.max(1, math.ceil((stop - (first or now)) / DAY))
+    -- over two months, whole weeks (Monday to Sunday). (+1: a clock change in
+    -- between makes the count an hour short of whole days)
+    local days = math.max(1, math.ceil((tomorrow(now) - (first or now) + 3600) / DAY))
     if days > 60 then
-        stop = nextWeek(now)
-        days = math.ceil((stop - (first or now)) / DAY)
+        local stopDay = toNextWeek(now)
+        days = math.ceil((nextWeek(now) - (first or now) + 3600) / DAY)
         local per = 7 * math.ceil(days / (7 * MAX_BARS))
-        local n = math.ceil(days / per)
-        return stop - n * per * DAY, per * DAY, n
+        return edges(now, stopDay, per, math.ceil(days / per))
     end
     local per = math.ceil(days / MAX_BARS)
-    local n = math.max(7, math.ceil(days / per))
-    return stop - n * per * DAY, per * DAY, n
+    return edges(now, 1, per, math.max(7, math.ceil(days / per)))
 end
 
 local function span(b)
@@ -360,8 +366,8 @@ end
 -- columns; also used by the tests.
 function History.Compute(now)
     local h = Data.db.history
-    local from, width, n = History.Span(range, now, h[1] and h[1].t, page)
-    local base = Data:History({ text = search, from = from, to = page > 0 and (from + width * n) or nil })
+    local from, width, n, cuts = History.Span(range, now, h[1] and h[1].t, page)
+    local base = Data:History({ text = search, from = from, to = page > 0 and cuts[n + 1] or nil })
     if group then
         local only = {}
         for _, ev in ipairs(base) do
@@ -369,7 +375,7 @@ function History.Compute(now)
         end
         base = only
     end
-    local cols = Data.Buckets(base, from, width, n)
+    local cols = Data.Buckets(base, from, width, n, cuts)
     local list = {}
     for _, ev in ipairs(base) do
         if (kindFilter == "all" or ev.k == kindFilter)
@@ -421,6 +427,13 @@ function History:Refresh()
     local first = Data.db.history[1]
     if range ~= "all" and first and cols[1] and first.t < cols[1].from then pane.earlier:Show() else pane.earlier:Hide() end
     if range ~= "all" and page > 0 then pane.later:Show() else pane.later:Hide() end
+    -- the dates sit beside the buttons, or at the chart's edges without them
+    pane.axisFrom:ClearAllPoints()
+    if pane.earlier:IsShown() then pane.axisFrom:SetPoint("LEFT", pane.earlier, "RIGHT", 8, 0)
+    else pane.axisFrom:SetPoint("TOPLEFT", pane.chart, "BOTTOMLEFT", 0, -6) end
+    pane.axisTo:ClearAllPoints()
+    if pane.later:IsShown() then pane.axisTo:SetPoint("RIGHT", pane.later, "LEFT", -8, 0)
+    else pane.axisTo:SetPoint("TOPRIGHT", pane.chart, "BOTTOMRIGHT", 0, -6) end
     local slot = (W.WIDTH - 24) / #cols
     local bw = math.max(2, math.floor((slot - 6) / 2))
     for i, b in ipairs(bars) do
@@ -543,7 +556,7 @@ end
 
 -- typed into the window's search box: narrows what is shown, the range stays
 function History:Type(text)
-    search, drill, offset = U.Trim(text or ""), nil, 0
+    search, drill, offset, page = U.Trim(text or ""), nil, 0, 0 -- (a search starts from today, as a new range does)
     self:Refresh()
 end
 
