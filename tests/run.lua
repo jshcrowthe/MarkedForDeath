@@ -276,6 +276,43 @@ Data:Remove("Gank Er")
 local _, deaths, kills = Data:Totals()
 check("totals survive removal", deaths + kills, 4)
 
+-- no recap and nobody targeting me: my target as I died is blamed, even if it changes before the timer runs
+do
+    local keepDied, prompted = ns.Help.Died, 0
+    ns.Help.Died = function() prompted = prompted + 1 end
+    now = now + 30
+    units.nameplate1target, units.nameplate2 = nil, nil
+    units.nameplate4 = { name = "Tar Getted", enemy = true }
+    Track:Tick()
+    Track:CombatStart()
+    units.target = units.nameplate4
+    Track:OnPlayerDead()
+    units.target = nil -- (released, or tabbed to someone else)
+    runTimers()
+    check("my target at the death is blamed", Data:Get("Tar Getted") and Data:Get("Tar Getted").deaths, 1)
+    check("and asked to call for help", prompted, 1)
+    -- nobody to blame, but enemies about: not counted, still asked to call for help
+    now = now + 30
+    Track:Tick()
+    printed = {}
+    Track:OnPlayerDead()
+    runTimers()
+    check("unblamed: nobody counted", Data:Get("Tar Getted").deaths, 1)
+    check("unblamed: told so", said("could not tell who did it"), true)
+    check("unblamed: still asked to call for help", prompted, 2)
+    -- and no enemies about at all: not asked
+    local keep1, keep3 = units.nameplate1, units.nameplate3
+    units.nameplate1, units.nameplate3, units.nameplate4 = nil, nil, nil
+    now = now + 60
+    Track:OnPlayerDead()
+    runTimers()
+    check("alone: not asked", prompted, 2)
+    units.nameplate1, units.nameplate3 = keep1, keep3
+    Track.inCombat = false
+    Data:Remove("Tar Getted")
+    ns.Help.Died = keepDied
+end
+
 -- adding by name: my own watch list, not a kill or a death (enemies have no /who)
 printed = {}
 ns.Verify:Add("jane doe")
