@@ -347,7 +347,7 @@ Drawn from demo data (the players and numbers are made up).
   - **Taking over.** If the leader leaves, goes AFK or disconnects, any participant can take over. If
     two players take over at the same time, the first name alphabetically wins.
   - Only world PvP killing blows count. Assists and BGs don't.
-  - **Event invites** (Settings > Alert, for The Purge and Pest Control alike): **Always**, **World only**
+  - **Event invites** (Settings > Alert, for every event): **Always**, **World only**
     (no popups in dungeons, raids, BGs or arenas; it shows after you leave) or **Never** (join from
     the Events tab). Without a popup you get one line in chat instead. **Don't show again** on an invite or
     someone else's sign-up check sets it to Never.
@@ -416,7 +416,7 @@ Drawn from demo data (the players and numbers are made up).
   week's kills, deaths and kills per death. **< Earlier** and **Later >** under the chart
   page back and forth one range at a time (the 12 weeks before, the 30 days before, and so
   on), the list with it, so you can see how any week went. All time, once it covers more
-  than two months, is drawn in whole weeks too. Kills on crimes count like any other kill.
+  than two months, is drawn in whole weeks too. Crimes (dishonorable kills) count in it like any other kill.
   The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
 - **Watching** (Enemies > Watching): Killed me and My kills only hold real kills and deaths. To be
   alerted about any other enemy, type their name in the box at the bottom and press **Watch** or
