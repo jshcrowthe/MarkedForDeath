@@ -1925,8 +1925,8 @@ function Purge.Picked()
     return pickSize or Purge.DefaultScope(), (KINDS[viewKind].goal and pickWin == "goal") and GOAL_LIMIT or pickLength
 end
 -- who counts, as the form has picked for this kind: { key, text }, the first on offer unless one was picked
-function Purge.PickedTarget(kind)
-    local list = Purge.Targets(kind)
+function Purge.PickedTarget(kind, list)
+    list = list or Purge.Targets(kind)
     for _, t in ipairs(list) do if t[1] == picks[kind] then return t end end
     return list[1]
 end
@@ -2015,7 +2015,6 @@ function Purge:Build(frame)
     W.tip(f.sizes.raid, "Your raid", "Everyone in your raid who uses the addon, guildies or not.")
     W.tip(f.sizes.guild, "Your guild", "Everyone online in your guild who uses the addon.")
     f.targets = {} -- one button per race to hunt, made as needed
-    f.races = f.targets -- (its first name)
     -- a guild or a place: typed, with the list narrowed as you type (or the v for all of it)
     f.combo = W.combo(f, 300, function() return Purge.Targets(viewKind, true) end, function(key, _, asTyped)
         -- (part of a name met: that guild, unless "Use" was picked to take it as typed)
@@ -2343,7 +2342,8 @@ function Purge:Refresh()
             for _, b in pairs(buttons) do b:Hide() end
         end
     end
-    local targets, target = Purge.Targets(viewKind), Purge.PickedTarget(viewKind)
+    local targets = Purge.Targets(viewKind)
+    local target = Purge.PickedTarget(viewKind, targets)
     local shownTargets = {}
     local typed = k.pick and viewKind ~= "hunt" -- (a guild or a place: the box to type in)
     if typed then
@@ -2356,7 +2356,7 @@ function Purge:Refresh()
     end
     if k.pick and not typed then -- one button per race on offer, as wide as fits
         local n = math.max(1, #targets)
-        local w = math.min(viewKind == "hunt" and 96 or 160, math.floor((W.WIDTH - 24 - 140) / n) - 6)
+        local w = math.min(96, math.floor((W.WIDTH - 24 - 140) / n) - 6)
         for i, t in ipairs(targets) do
             local b = f.targets[i]
             if not b then
