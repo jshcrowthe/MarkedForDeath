@@ -1,8 +1,11 @@
 name: Release
 
 # Every push to main that changes the addon is released: tested, versioned,
-# packaged, uploaded to CurseForge, then tagged and published as a GitHub
-# release with the same zip attached.
+# packaged, tagged with a draft GitHub release holding the zip, uploaded to
+# CurseForge, then the GitHub release is published. The tag comes first so a
+# version is never uploaded twice: if tagging fails nothing is uploaded, and if
+# the upload fails the tag stays (with an unpublished draft release), so the
+# next run picks the next version.
 #
 # The version follows Semantic Versioning, read from the commit messages since
 # the last tag (see tools/next_version.sh): "feat: ..." raises the minor number,
@@ -99,6 +102,21 @@ jobs:
           name: screenshots
           path: dist/renders/*.png
 
+      # creates the tag v<version> on this commit, and a draft GitHub release
+      # with the zip CurseForge gets and the pictures of this version. Fails
+      # if the tag already exists, before anything is uploaded.
+      - name: Tag and draft GitHub release
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" >/dev/null \
+            || { echo "::error::Could not create the tag v$VERSION (does it exist already?); nothing was uploaded."; exit 1; }
+          gh release create "v$VERSION" "$ZIP" dist/renders/*.png --verify-tag --draft \
+            --title "Marked for Death $VERSION" --notes-file changelog.md
+
       - name: Upload to CurseForge
         if: github.event_name == 'push'
         env:
@@ -108,7 +126,8 @@ jobs:
           GAME: ${{ steps.pkg.outputs.game }}
         run: |
           [ -n "$CF_API_TOKEN" ] || { echo "::error::The CF_API_TOKEN secret is not set."; exit 1; }
-          curl -fsS -H "X-Api-Token: $CF_API_TOKEN" "$CF_API/game/versions" > versions.json
+          curl -fsS --retry 3 --max-time 300 -H "X-Api-Token: $CF_API_TOKEN" "$CF_API/game/versions" > versions.json \
+            || { echo "::error::Could not read the game versions from CurseForge."; exit 1; }
           ids=$(jq -c --arg v "$GAME" '[.[] | select(.name == $v) | .id]' versions.json)
           if [ "$ids" = "[]" ]; then
             echo "::error::CurseForge has no game version named $GAME. Close matches:"
@@ -118,22 +137,21 @@ jobs:
           echo "game version $GAME -> ids $ids"
           metadata=$(jq -n --rawfile log changelog-addon.md --arg name "Marked for Death $VERSION" --argjson ids "$ids" \
             '{changelog: $log, changelogType: "markdown", displayName: $name, gameVersions: $ids, releaseType: "release"}')
-          code=$(curl -sS -o response.json -w '%{http_code}' \
+          code=$(curl -sS --retry 3 --max-time 300 -o response.json -w '%{http_code}' \
             -H "X-Api-Token: $CF_API_TOKEN" \
             --form-string "metadata=$metadata" \
             -F "file=@$ZIP" \
-            "$CF_API/projects/$CF_PROJECT_ID/upload-file")
+            "$CF_API/projects/$CF_PROJECT_ID/upload-file") \
+            || { echo "::error::The upload to CurseForge failed (HTTP ${code:-none}). The draft release v$VERSION is left unpublished."; exit 1; }
           cat response.json; echo
-          [ "$code" = 200 ] || { echo "::error::CurseForge answered HTTP $code"; exit 1; }
+          case "$code" in
+            2??) ;;
+            *) echo "::error::CurseForge answered HTTP $code. The draft release v$VERSION is left unpublished."; exit 1 ;;
+          esac
 
-      # creates the tag v<version> on this commit, with the zip CurseForge got
-      # and the pictures of this version
-      - name: Tag and GitHub release
+      - name: Publish GitHub release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          ZIP: ${{ steps.pkg.outputs.zip }}
           VERSION: ${{ steps.pkg.outputs.version }}
-        run: |
-          gh release create "v$VERSION" "$ZIP" dist/renders/*.png --target "$GITHUB_SHA" \
-            --title "Marked for Death $VERSION" --notes-file changelog.md
+        run: gh release edit "v$VERSION" --draft=false

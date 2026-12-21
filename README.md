@@ -553,9 +553,9 @@ outside the game, so simple stand-ins are drawn in its place.
 ## Releasing
 
 There is nothing to do but push. Every push to `main` that changes a file under `MarkedForDeath/` is
-released by GitHub Actions: it runs the tests, picks the version, zips the addon, uploads it to
-[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531), then tags the commit `v<version>`
-and publishes a GitHub release with the same zip attached.
+released by GitHub Actions: it runs the tests, picks the version, zips the addon, tags the commit
+`v<version>` with a draft GitHub release holding the zip, uploads the same zip to
+[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531), then publishes the GitHub release.
 
 - **Version:** [Semantic Versioning](https://semver.org), worked out from the commit messages since the
   last tag, which follow [Conventional Commits](https://www.conventionalcommits.org):
