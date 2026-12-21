@@ -1217,10 +1217,12 @@ check("a short score is refused", Social.Decode("S1;n=X;w=1,2,3;b=1,2,3,4,5,6,7,
 check("a negative number is refused", Social.Decode("S1;n=X;w=-1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("a huge number is refused", Social.Decode("S1;n=X;w=99999999,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("text for a number is refused", Social.Decode("S1;n=X;w=a,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
+check("a newer version's extra numbers are passed over", Social.Decode("S1;n=X;w=1,2,3,4,5,6,7,8,9;b=1,2,3,4,5,6,7,8,9") ~= nil, true)
+check("game codes in a name are refused", Social.Decode("S1;n=|cffff0000X|r;w=1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("a bad class is dropped, the rest kept", Social.Decode("S1;n=X;c=<b>;w=1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8").class, nil)
 
 -- (out of the way first: what the checks above queued, the sightings of marked players)
-for _ = 1, 50 do Social:Pump() end
+for _ = 1, 50 do Social.Refill(); Social:Pump() end
 -- sending: the guild, and friends who are on
 local sent = {}
 C_ChatInfo = {
@@ -1234,12 +1236,46 @@ function GetRealmName() return "Test Realm" end
 me.guild, me.class, me.level = "Good Guys", "ROGUE", 60
 Social:Init()
 check("prefix registered", sent.prefix, "MFD")
-local function pump() for _ = 1, 20 do Social:Pump() end end
+local function pump() for _ = 1, 20 do Social.Refill(); Social:Pump() end end
 Social:Broadcast(true)
 check("one message per tick", (function() Social:Pump() return #sent end)(), 1)
 pump()
 check("guild and the friend who is on", #sent, 2)
 check("to the guild", sent[1].how, "GUILD")
+-- the game's limit: a burst, then about one a second; refused for speed: tried again
+do
+    local was, kept = #sent, now
+    Social.Refill()
+    for i = 1, 12 do Social.Queue("GUILD", nil, "T" .. i) end
+    for _ = 1, 12 do Social:Pump() end
+    check("send: no more than a burst at once", #sent - was, 8)
+    now = now + 2
+    for _ = 1, 12 do Social:Pump() end
+    check("send: then about one a second", #sent - was, 10)
+    -- refused for speed: back to the front, after a moment
+    local send = C_ChatInfo.SendAddonMessage
+    C_ChatInfo.SendAddonMessage = function() return 3 end
+    now = now + 2
+    Social:Pump()
+    C_ChatInfo.SendAddonMessage = send
+    Social:Pump()
+    check("send: refused for speed, it waits", #sent - was, 10)
+    now = now + 1.5
+    Social:Pump()
+    check("send: and is sent after", sent[#sent].text, "T11")
+    -- the urgent first: a call for help, then an event's, then the rest
+    Social.Refill()
+    for _ = 1, 12 do Social:Pump() end
+    Social.Queue("GUILD", nil, "plain")
+    Social.Queue("GUILD", nil, "event", 1)
+    Social.Queue("GUILD", nil, "help", true)
+    Social.Queue("GUILD", nil, "event2", 1)
+    was = #sent
+    for _ = 1, 4 do Social:Pump() end
+    check("send: the urgent first, in order within", sent[was + 1].text .. " " .. sent[was + 2].text .. " " .. sent[was + 3].text .. " " .. sent[was + 4].text, "help event event2 plain")
+    now = kept
+    Social.Refill()
+end
 check("whispered to the friend", sent[2].how .. " " .. sent[2].to, "WHISPER Pal One")
 check("hello asks for theirs", sent[1].text:match(";q=1$") ~= nil, true)
 check("my name is in it", sent[1].text:match("n=Me Myself;") ~= nil, true)
@@ -1741,7 +1777,7 @@ do
     check("guild on, party auto by default", tostring(set.guildPosts) .. " " .. tostring(set.partyPosts), "true auto")
     local lines = {}
     SendChatMessage = function(text, kind) lines[#lines + 1] = kind .. ": " .. text end
-    local function pumpFor(sec) for _ = 1, sec * 2 do now = now + 0.5; An:Pump() end end
+    local function pumpFor(sec) for _ = 1, sec * 2 do now = now + 0.5; An:Pump(); Social:Pump() end end
     check("party: a first kill", An.PartyLine({ name = "Vic Tim", kills = 1, deaths = 0 }, 1, 1), "[Marked for Death] Me Myself killed Vic Tim: FIRST BLOOD")
     check("party: a double kill in a streak", An.PartyLine({ name = "Vic Tim", kills = 4, deaths = 0 }, 3, 2), "[Marked for Death] Me Myself killed Vic Tim: DOUBLE KILL, 3 in a row")
     check("party: a plain kill", An.PartyLine({ name = "Vic Tim", kills = 4, deaths = 0 }, 1, 1), "[Marked for Death] Me Myself killed Vic Tim")
@@ -1780,6 +1816,7 @@ do
     end
     local function partyLines() local n = {} for _, l in ipairs(lines) do if l:find("^PARTY") then n[#n + 1] = l end end return n end
     slay({ "Foe One", "Foe Two" })
+    pump()
     check("each kill told to the group", sent[#sent].text, "G1;k=Foe Two;i=" .. An.MARK)
     pumpFor(5)
     check("auto, nobody else has the addon: nothing in party chat", #partyLines(), 0)
@@ -1789,6 +1826,7 @@ do
     check("Pal runs the addon", An.OthersHaveAddon(), true)
     for k = #sent, 1, -1 do sent[k] = nil end
     An:OnMessage("MFD", "G1;q=1", "PARTY", "Pal Buddy")
+    pump()
     check("a hello is answered", sent[1] and sent[1].text, "G1;i=" .. An.MARK)
     lines = {}
     now = now + 60
@@ -2003,6 +2041,11 @@ end
     check("from a friend", Bo:On("lorn ashby")[1] and Bo:On("lorn ashby")[1].via, "f")
     check("a malformed one is refused", Bo.Decode("W1;n=X;k=z;by=Y;t=1;e=2;u=1"), nil)
     check("one that lasts too long is refused", Bo.Decode("W1;n=X;k=b;by=Y;t=1;e=" .. (1 + 60 * DAY) .. ";u=1"), nil)
+    local far = time() + 3 * DAY
+    check("one from the far future is refused", Bo.Decode(("W1;n=X;k=b;by=Y;t=%d;e=%d;u=%d"):format(time(), time() + DAY, far)), nil)
+    local long = Bo.Encode({ n = ("N"):rep(48), k = "b", by = ("B"):rep(48), t = time(), e = time() + DAY, u = time(),
+        r = ("R"):rep(40), cb = ("C"):rep(48), ct = time() })
+    check("one too long for the game gives up some of its reward", #long <= 255 and Bo.Decode(long) ~= nil and #(Bo.Decode(long).r or "") < 40, true)
 
     -- seen: alerted as wanted
     printed = {}
@@ -2384,6 +2427,18 @@ end)()
     end
     check("purge: a proposal decodes", P.Decode(prop("1-X", "X", 500, 60)).at, 500)
     check("purge: a final one decodes", P.Decode(prop("1-X", "X", 500, 60, "guild", 600)).e, 4200)
+    check("purge: a number past belief is refused", P.Decode("P1;a=in;id=x;kb=inf"), nil)
+    check("purge: game codes in a name are refused", P.Decode("P1;a=start;id=x;by=|cffff0000Red|r;sc=guild;len=60;at=1"), nil)
+    do -- made up by someone outside it: a driver who isn't in it, a start far off
+        local t = time()
+        P:OnMessage("MFD", prop("f1", "Fair Boss", t - 30, 60, "guild", t - 20) .. ";dr=Fair Boss;dt=" .. (t - 20), "GUILD", "Fair Boss")
+        local f1 = P.Get("f1")
+        P:OnMessage("MFD", prop("f1", "Fair Boss", t - 30, 60, "guild", t - 20) .. ";dr=Stranger;dt=" .. t, "GUILD", "Stranger")
+        check("purge: one not in it can't make himself its driver", f1 and f1.dr, "Fair Boss")
+        P:OnMessage("MFD", prop("f2", "Far Off", t, 60, "guild", t + 86400), "GUILD", "Far Off")
+        check("purge: one starting a day from now is made up", P.Get("f2"), nil)
+        Data.db.purges.f1, Data.db.purges.f2 = nil, nil
+    end
     check("purge: an end that does not match its length is refused", P.Decode("P1;a=start;id=1;by=X;sc=guild;len=60;su=5;s=10;e=20"), nil)
     check("purge: too long is refused", P.Decode(prop("1-X", "X", 500, 9999)), nil)
     check("purge: too short is refused", P.Decode(prop("1-X", "X", 500, 1)), nil)

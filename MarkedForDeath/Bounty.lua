@@ -176,7 +176,17 @@ function Bounty.Encode(w, relay)
     if w.fa then parts[#parts + 1] = "fa=" .. w.fa end
     if relay then parts[#parts + 1] = "y=1" end
     parts[#parts + 1] = "i=" .. ns.Social.MARK
-    return table.concat(parts, ";")
+    local text = table.concat(parts, ";")
+    -- (the game refuses a message over 255 bytes: the reward gives way, the rest is needed)
+    if #text > 255 and w.r then
+        local keep = math.max(0, #w.r - (#text - 255))
+        local short = U.Trim(w.r:sub(1, keep)) or ""
+        local copy = {}
+        for k, v in pairs(w) do copy[k] = v end
+        copy.r = short ~= "" and short or nil
+        return Bounty.Encode(copy, relay)
+    end
+    return text
 end
 
 local function fields(text)
@@ -193,6 +203,9 @@ function Bounty.Decode(text)
     local t, e, u = tonumber(f.t), tonumber(f.e), tonumber(f.u)
     if not n or not by or (f.k ~= "b" and f.k ~= "k" and f.k ~= "g") or not t or not e or not u then return nil end
     if e <= t or e - t > MAX_DAYS * DAY or u < t then return nil end
+    -- (from the future, past a clock set a day wrong: made up, and it would win every merge for good)
+    local soon = time() + DAY
+    if t > soon or u > soon or (tonumber(f.ct) or 0) > soon then return nil end
     local w = { n = n, k = f.k, by = by, t = t, e = e, u = u, r = clean(f.r, 40), x = f.x == "1" or nil }
     w.id = idOf(by, w.k, n)
     if w.k ~= "b" then w.r = nil end

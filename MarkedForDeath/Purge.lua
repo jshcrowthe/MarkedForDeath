@@ -636,12 +636,13 @@ end
 
 local function int(v)
     v = tonumber(v)
-    return v and v == math.floor(v) and v or nil
+    return v and v == math.floor(v) and math.abs(v) < 2 ^ 31 and v or nil -- (not "inf", nor a time past 2038)
 end
 
 function Purge.Decode(text)
     local v = type(text) == "string" and text:sub(1, 3)
     if v ~= "P1;" and v ~= "P2;" then return nil end
+    if text:find("|", 1, true) then return nil end -- (no colours, links or textures in the names it brings)
     local f = {}
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
     local a = f.a
@@ -689,7 +690,7 @@ end
 local function send(text, fam)
     local channel = channelFor(fam)
     if not channel then return false end
-    ns.Social.Queue(channel, nil, text)
+    ns.Social.Queue(channel, nil, text, 1) -- (ahead of the leaderboard's and bounties': an event can't wait)
     return true
 end
 -- this message about this Purge, to everyone it is for
@@ -902,7 +903,10 @@ local function heardStart(m, sender, fam)
     if p then
         local r = R(p)
         r.answerAt = nil -- somebody answered the ask already
-        if m.dr and m.dt and m.dt > since(p) then p.dr, p.dt, p.gone = m.dr, m.dt, nil end -- a newer driver
+        -- a newer driver: who proposed it or one signed up to it (not from the future)
+        local d = m.dr and p.board[U.Key(m.dr) or ""]
+        local may = m.dr and ((d and not d.no) or U.Key(m.dr) == U.Key(p.by))
+        if may and m.dt and m.dt > since(p) and m.dt <= now + 300 then p.dr, p.dt, p.gone = m.dr, m.dt, nil end
         if m.s and not p.s and not p.stop and U.Key(sender) == U.Key(driver(p)) then -- started: the countdown begins
             p.s, p.e = m.s, m.e
             if p.me then Purge.SayCountdown(p) end
@@ -911,6 +915,8 @@ local function heardStart(m, sender, fam)
         return
     end
     if m.e and m.e <= now then return end -- over
+    if m.s and m.s > now + 300 then return end -- (the countdown is seconds: one starting far off is made up)
+    if m.dt and m.dt > now + 300 then m.dr, m.dt = nil, nil end
     if not m.s and (now > (m.dt or m.at) + LAPSE + GRACE or m.at > now + 300) then return end -- a proposal nobody started
     if Purge.OnCount(now) >= MAX_ON then return end -- (enough to keep track of)
     p = { id = m.id, by = m.by, sc = m.sc, len = m.len, at = m.at, s = m.s, e = m.e, dr = m.dr, dt = m.dt, board = {},
@@ -1023,7 +1029,7 @@ function Purge:OnMessage(prefix, text, channel, sender)
         p.gone = true
         if p.me then ns.Print(("%s is no longer leading %s. You can take over."):format(sender, the(p))) end
     elseif m.a == "lead" then
-        if over(p) then return end
+        if over(p) or m.dt > time() + 300 then return end
         local had = p.board[key]
         if not had or had.no then return end -- only those in it
         -- two at once: the one first by name drives, the same for everyone

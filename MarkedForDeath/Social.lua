@@ -186,10 +186,10 @@ local function unpackScore(text)
     for n in (text or ""):gmatch("[^,]+") do
         i = i + 1
         local v = tonumber(n)
-        if not FIELDS[i] or not v or v < 0 or v > MAX or v ~= math.floor(v) then return nil end
-        s[FIELDS[i]] = v
+        if not v or v < 0 or v > MAX or v ~= math.floor(v) then return nil end
+        if FIELDS[i] then s[FIELDS[i]] = v end -- (more than we know: a newer version's, the ones we know still count)
     end
-    if i ~= #FIELDS then return nil end
+    if i < #FIELDS then return nil end
     return s
 end
 
@@ -201,7 +201,7 @@ function Social.Decode(text)
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
     local w, b = unpackScore(f.w), unpackScore(f.b)
     local name = f.n and U.Trim(f.n)
-    if not w or not b or not name or name == "" or #name > 48 then return nil end
+    if not w or not b or not name or name == "" or #name > 48 or name:find("|", 1, true) then return nil end
     local level = tonumber(f.l)
     return {
         name = name, w = w, b = b, ask = f.q == "1", mine = f.i == MARK,
@@ -214,27 +214,59 @@ end
 -------------------------------------------------------------------------------
 -- Sending
 -------------------------------------------------------------------------------
--- (first: ahead of the rest, for what can't wait behind them, a call for help)
+-- what is sent, in order of how urgent (first: a number, the higher the sooner; true
+-- is the most urgent, a call for help), and in the order queued within that
+local URGENT = 2
 local function queue(how, to, text, first)
-    local m = { how = how, to = to, text = text }
-    if first then table.insert(outbox, 1, m) else outbox[#outbox + 1] = m end
+    local m = { how = how, to = to, text = text, prio = first == true and URGENT or tonumber(first) or 0 }
+    local at = #outbox + 1
+    while at > 1 and outbox[at - 1].prio < m.prio do at = at - 1 end
+    table.insert(outbox, at, m)
 end
 Social.Queue, Social.Friends, Social.BNFriends, Social.MARK = queue, friends, bnFriends, MARK -- also for Bounty.lua
 
--- one message per call (a ticker calls this): the game drops bursts
+-- The game lets an addon send a burst of about 10 messages, then about 1 a second,
+-- and drops (or refuses) the rest. Spend no more than that: a budget that fills
+-- back up at that rate. A message the game refuses for being too fast goes back
+-- to the front of the line and waits a moment; anything else refused is dropped.
+local BURST, PER_SECOND = 8, 1
+local budget, budgetAt, waitUntil = BURST, nil, 0
+local RETRIES = 5
+-- Enum.SendAddonMessageResult: too many, too fast (on the addon, or on the channel)
+local THROTTLED = { [3] = true, [8] = true }
+local function refused(result)
+    if result == nil or result == true or result == 0 then return false end
+    if result == false then return "dropped" end
+    if type(result) == "number" then return THROTTLED[result] and "throttled" or "dropped" end
+    return false
+end
+function Social.Budget() return budget end -- (for the tests)
+function Social.Refill() budget, budgetAt, waitUntil = BURST, nil, 0 end -- (for the tests: time stands still there)
+
 function Social:Pump()
     if owed and myGuild() then
         owed = false
         self:PlanRelay(nil, HELLO_WAIT)
     end
     if relayAt and GetTime() >= relayAt then self:Relay() end
+    local now = GetTime()
+    budget = math.min(BURST, budget + (budgetAt and math.max(0, now - budgetAt) * PER_SECOND or 0))
+    budgetAt = now
+    if budget < 1 or now < waitUntil then return end
     local m = table.remove(outbox, 1)
     if not m then return end
+    local result
     if m.how == "BN" then
-        U.Call(_G.BNSendGameData, m.to, PREFIX, m.text)
+        result = U.Call(_G.BNSendGameData, m.to, PREFIX, m.text)
     else
         local C = _G.C_ChatInfo
-        U.Call(C and C.SendAddonMessage, PREFIX, m.text, m.how, m.to)
+        result = U.Call(C and C.SendAddonMessage, PREFIX, m.text, m.how, m.to)
+    end
+    budget = budget - 1
+    if refused(result) == "throttled" then
+        m.tries = (m.tries or 0) + 1
+        if m.tries <= RETRIES then table.insert(outbox, 1, m) end
+        budget, waitUntil = 0, now + 1
     end
 end
 

@@ -107,8 +107,7 @@ end
 local function send(text)
     local how = groupChannel()
     if not how or ns.Match.InBattleground() then return end
-    local C = _G.C_ChatInfo
-    U.Call(C and C.SendAddonMessage, PREFIX, text .. ";i=" .. MARK, how)
+    ns.Social.Queue(how, nil, text .. ";i=" .. MARK) -- (in line with the rest: the game limits them all together)
 end
 
 -------------------------------------------------------------------------------
