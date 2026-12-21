@@ -160,7 +160,9 @@ function Region:SetFrameStrata(st) self._strata = st end
 function Region:SetWordWrap(on) self._wrap = on and true or false end
 function Region:SetFontObject(font) self._font = FONTS[font] or DEFAULT_FONT end
 function Region:SetTextInsets(l) self._inset = l end
-function Region:GetStringWidth() return textWidth(self._text or "", (self._font or DEFAULT_FONT)[1]) end
+-- (while checking for overflow, as wide as the game draws it: what sizes itself to its text then does so as in the game)
+local WIDER = os.getenv("OVERFLOW") and math.max(1.12, tonumber(os.getenv("OVERFLOW")) or 1.12) or 1
+function Region:GetStringWidth() return textWidth(self._text or "", (self._font or DEFAULT_FONT)[1]) * WIDER end
 function Region:GetStringHeight()
     local _, n = (self._text or ""):gsub("\n", "")
     return (n + 1) * (self._font or DEFAULT_FONT)[1] * 1.25
@@ -375,13 +377,35 @@ end
 -- wider than the one these pictures use, by about GAME. Lists each text that
 -- runs out of the button or frame it is in, or that the game cuts short ("..."),
 -- as { what, text }. After wow.svg of the same frame.
-local GAME = tonumber(os.getenv("OVERFLOW") or "") or 1.12
+-- (OVERFLOW=1, or anything not above 1, just turns the check on: the usual 1.12)
+local GAME = math.max(1.12, tonumber(os.getenv("OVERFLOW") or "") or 1.12)
 function wow.overflows(frame)
     local out = {}
-    local function boxOf(r) -- the region this text has to fit in: the nearest one with a size
-        local p = r._parent
+    local function sized(p)
         while p and not ((p._w and p._w > 0) or #p._points >= 2) do p = p._parent end
         return p
+    end
+    local function ancestor(a, r) -- a is r's parent, or its parent's, ...
+        local p = r._parent
+        while p do if p == a then return true end; p = p._parent end
+        return false
+    end
+    -- the region this text has to fit in: the nearest one with a size. Text pinned
+    -- (maybe through a button or two) to a region outside its parent, such as a
+    -- footer line in a tab pinned to the window's foot, fits in that region instead.
+    local function boxOf(r)
+        local at = r
+        local function within(x, p) -- x is p, or inside it
+            while x do if x == p then return true end; x = x._parent end
+            return false
+        end
+        for _ = 1, 8 do
+            local to = at._points[1] and at._points[1][2]
+            if not to or to == r._parent then break end
+            if ancestor(to, r) or not within(to, r._parent) then return sized(to) end
+            at = to
+        end
+        return sized(r._parent)
     end
     local function visit(f)
         if not f._shown then return end
