@@ -557,8 +557,10 @@ fills the addon with a few made-up months of PvP and opens each view. It needs `
 
 Every pull request gets these drawn by GitHub Actions (`pr-artifacts.yml`, running `tools/pr_artifacts.sh`
 against the pull request's base, which in a stack is the pull request below it). The difference pictures go
-to the pull request's Artifacts tab as two documents, "Windows" and "Control-flow charts" (written to
-`report/` by the script, published with `gh pr-artifact`), with a new version for each push. A comment says
+to the pull request's Artifacts tab (written to `report/` by the script, published with `gh pr-artifact`), with a
+new version for each push: "Windows compared" and "Control-flow charts compared" are pages to compare each one
+on, side by side, as a swipe, as an onion skin and in redline (`tools/compare_html.py`), and "Windows" and
+"Control-flow charts" have the same as plain pictures. A comment says
 which windows and charts changed, with each changed chart's source diff, and the run's `pr-pictures` download
 holds them all, before, after and the difference.
 
