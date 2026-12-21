@@ -114,11 +114,13 @@ local function stamp(where, allies, foes)
     Data.myLevel, Data.where, Data.allies, Data.foes = ME.level, where, allies, foes
 end
 
-clock = NOW - 30 * DAY
+-- sixteen weeks of fights, fewer before the last month: enough for History's
+-- 12 weeks to have an Earlier
+clock = NOW - 112 * DAY
 Data.db.stats.since = clock
 local fight = 0
 while clock < NOW - 600 do
-    clock = clock + rnd(9) * 3600 + rnd(3000)
+    clock = clock + rnd(9) * 3600 * (clock < NOW - 30 * DAY and 3 or 1) + rnd(3000)
     if clock >= NOW - 600 then break end
     local where = rnd(10) <= 6 and "w" or "b"
     local zone = ZONES[where][rnd(#ZONES[where])]
@@ -251,6 +253,10 @@ view("my-kills", "My kills")
 view("watching", "Watching")
 view("guilds", "Guilds")
 view("history", "History")
+view("history-weeks", "12 weeks")
+view("history-earlier", "< Earlier")
+wow.click("Later >")
+wow.click("30 days")
 view("matchups", "Matchups")
 view("leaderboard", "Friends & Guild", "Leaderboard")
 view("leaderboard-battlegrounds", "BGs")

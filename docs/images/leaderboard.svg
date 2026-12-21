@@ -11,7 +11,7 @@
 <g opacity="1.00"><circle cx="22.0" cy="16.5" r="8.2" fill="#f2f2f2"/><rect x="17.5" y="21.0" width="9.0" height="6.2" rx="1.5" fill="#f2f2f2"/>
 <circle cx="18.7" cy="16.5" r="2.2" fill="#16161a"/><circle cx="25.3" cy="16.5" r="2.2" fill="#16161a"/></g>
 <text x="40.0" y="23.7" font-size="16" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Marked for Death</text>
-<text x="178.6" y="22.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16 alerting   <tspan fill="#ff5c5c">59 deaths</tspan>   <tspan fill="#6be67a">107 kills</tspan></text>
+<text x="178.6" y="22.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16 alerting   <tspan fill="#ff5c5c">109 deaths</tspan>   <tspan fill="#6be67a">223 kills</tspan></text>
 <rect x="831.0" y="7.0" width="22.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="831.0" y="7.0" width="22.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="831.0" y="28.0" width="22.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -170,10 +170,10 @@
 <text x="220.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">1937</text>
 <text x="316.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">517</text>
 <text x="372.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">3.75</text>
-<text x="426.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">67</text>
+<text x="426.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">132</text>
 <text x="516.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">10</text>
-<text x="596.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">25</text>
-<text x="688.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">9</text>
+<text x="596.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">51</text>
+<text x="688.0" y="200.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">18</text>
 <rect x="12.0" y="208.0" width="836.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
 <rect x="44.0" y="212.0" width="14.0" height="14.0" rx="3" fill="rgb(135,135,237)" fill-opacity="1.00"/>
 <text x="51.0" y="222.6" font-size="10.1" font-weight="700" text-anchor="middle" fill="#111">W</text>

@@ -354,6 +354,31 @@ for _, c in ipairs(cols) do total = total + c.kills end
 check("all time counts every kill", total, 3)
 H.Set("7d", "all", "", { from = cols[#cols].from, to = cols[#cols].to })
 check("a clicked column narrows the list", #H.Compute(T), 2)
+-- weeks: Monday to Sunday, 12 at a time, back to the first kill
+Data.db.history = {
+    { t = T - 200 * 86400, k = "k", n = "First Ever", z = "Duskwood" },
+    { t = T - 100 * 86400, k = "k", n = "Long Ago", z = "Ashenvale" },
+    { t = T - 100 * 86400 + 60, k = "d", n = "Long Ago", z = "Ashenvale" },
+    { t = T - 600, k = "k", n = "Mean One", z = "Hillsbrad" },
+}
+H.Set("12w", "all")
+l, cols = H.Compute(T)
+check("weeks: 12 columns of a week", #cols .. " " .. (cols[1].to - cols[1].from) / 86400, "12 7")
+check("weeks: each starts on a Monday", date("*t", cols[1].from).wday .. " " .. date("*t", cols[12].from).wday, "2 2")
+check("weeks: the last is this week", cols[12].from <= T and T < cols[12].to, true)
+check("weeks: this one has my kill", cols[12].kills .. " " .. #l, "1 1")
+H.Set("12w", "all", "", nil, 1)
+l, cols = H.Compute(T)
+check("weeks: earlier, the 12 before", cols[12].to == H.Span("12w", T, nil, 0), true)
+check("weeks: and only what happened then", #l .. " " .. (function() local k, d = 0, 0 for _, c in ipairs(cols) do k, d = k + c.kills, d + c.deaths end return k .. "/" .. d end)(), "2 1/1")
+H.Set("12w", "all", "", nil, 2)
+l, cols = H.Compute(T)
+check("weeks: and further back", #l, 1)
+-- all time over a few months: whole weeks
+H.Set("all", "all")
+l, cols = H.Compute(T)
+check("all time: whole weeks", (cols[1].to - cols[1].from) % (7 * 86400) == 0 and date("*t", cols[1].from).wday, 2)
+check("all time: from the first kill", cols[1].from <= T - 200 * 86400 and #cols <= 30, true)
 H.Set("30d", "all")
 Data.db.history = hist
 -- an older save without a history gets one from the players' logs
