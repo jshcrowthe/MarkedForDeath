@@ -14,19 +14,24 @@ name: Pull request pictures
 # A comment on the pull request says what changed, shows the difference
 # pictures (kept on the branch "pr-pictures" under pr-<number>/<commit>/, so
 # they show in the browser and the GitHub app) and links the artifact.
+# A stacked pull request (gh stack) is compared with the one below it; when
+# that one merges and GitHub moves this one onto main, it is drawn again
+# ("edited" with a new base), so the comment always matches the base shown.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: write # (only to keep the comment's pictures on the pr-pictures branch)
   pull-requests: write
 
-concurrency:
-  group: pr-pictures-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
   pictures:
+    if: github.event.action != 'edited' || github.event.changes.base != null
+    # (on the job, so a title edit, which skips it, cancels nothing)
+    concurrency:
+      group: pr-pictures-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -101,11 +106,20 @@ jobs:
           URL: ${{ steps.upload.outputs.artifact-url }}
           PICS: ${{ steps.pics.outputs.url }}
           STALE: ${{ steps.readme.outputs.stale }}
+          BASE: ${{ github.base_ref }}
         run: |
           shopt -s nullglob
+          # in a stack the base is the pull request below this one: name it
+          below="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BASE" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
           {
             echo "<!-- pr-pictures -->"
             echo "### What this changes, to look at"
+            echo
+            if [ -n "$below" ]; then
+              echo "Compared with #$below (\`$BASE\`), the pull request below this one in its stack: only this layer's changes are shown."
+            else
+              echo "Compared with \`$BASE\`."
+            fi
             echo
             if [ -n "$PICS" ]; then
               for kind in renders flows; do
