@@ -11,12 +11,14 @@ name: Pull request pictures
 #   flows/after/     every chart (Mermaid source and PNG)
 #   flows/before/    the charts that changed, as they are on the base branch
 #   flows/diff/      Before | After with what changed in red, and the source's diff
-# A comment on the pull request says what changed and links the artifact.
+# A comment on the pull request says what changed, shows the difference
+# pictures (kept on the branch "pr-pictures" under pr-<number>/<commit>/, so
+# they show in the browser and the GitHub app) and links the artifact.
 on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write # (only to keep the comment's pictures on the pr-pictures branch)
   pull-requests: write
 
 concurrency:
@@ -60,18 +62,66 @@ jobs:
           path: pr
           if-no-files-found: error
 
+      - name: Pictures for the comment
+        id: pics
+        continue-on-error: true # a pull request from a fork may not push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          shopt -s nullglob
+          pics=(pr/renders/diff/*.png pr/flows/diff/*.png)
+          [ ${#pics[@]} -gt 0 ] || exit 0
+          dir="pr-$PR/${HEAD_SHA::7}"
+          src="$PWD"
+          work="$RUNNER_TEMP/pics"
+          mkdir -p "$work" && cd "$work"
+          git init -q
+          git remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          if git fetch -q --depth 1 origin pr-pictures; then git checkout -q -b pr-pictures FETCH_HEAD; else git checkout -q --orphan pr-pictures; fi
+          rm -rf "pr-$PR" # (only this pull request's latest pictures are kept)
+          mkdir -p "$dir/renders" "$dir/flows"
+          for f in "$src"/pr/renders/diff/*.png; do cp "$f" "$dir/renders/"; done
+          for f in "$src"/pr/flows/diff/*.png; do cp "$f" "$dir/flows/"; done
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Pictures for #$PR at ${HEAD_SHA::7}"
+          for try in 1 2 3; do
+            git push -q origin pr-pictures && break
+            git pull -q --rebase origin pr-pictures
+          done
+          echo "url=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/pr-pictures/$dir" >> "$GITHUB_OUTPUT"
+
       - name: Comment
         continue-on-error: true # a pull request from a fork may not comment
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
           URL: ${{ steps.upload.outputs.artifact-url }}
+          PICS: ${{ steps.pics.outputs.url }}
           STALE: ${{ steps.readme.outputs.stale }}
         run: |
+          shopt -s nullglob
           {
             echo "<!-- pr-pictures -->"
             echo "### What this changes, to look at"
             echo
+            if [ -n "$PICS" ]; then
+              for kind in renders flows; do
+                files=(pr/$kind/diff/*.png)
+                [ ${#files[@]} -gt 0 ] || continue
+                [ "$kind" = renders ] && echo "#### Windows that look different" || echo "#### Charts that changed (red: what is new or different)"
+                echo
+                for f in "${files[@]}"; do
+                  name="$(basename "$f" .png)"
+                  echo "**$name**"
+                  echo
+                  echo "![$name]($PICS/$kind/$name.png)"
+                  echo
+                done
+              done
+            fi
             # (a comment holds 65536 characters: a long chart diff is cut, the artifact has it all)
             head -c 60000 pr/summary.md
             echo
