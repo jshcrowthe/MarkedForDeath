@@ -118,6 +118,14 @@
 <rect x="451.0" y="166.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="356.0" y="188.0" width="96.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="404.0" y="181.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Guild</text>
+<rect x="152.0" y="200.0" width="300.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="152.0" y="200.0" width="300.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="223.0" width="300.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="451.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
+<rect x="152.0" y="222.0" width="300.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="160.0" y="215.5" font-size="10" fill="#ffffff" fill-opacity="1.00">Bloodfang Raiders</text>
+<text x="437.3" y="215.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">v</text>
 <rect x="152.0" y="234.0" width="140.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="152.0" y="234.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="152.0" y="257.0" width="140.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -168,29 +176,4 @@
 <rect x="152.0" y="338.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="331.0" y="338.0" width="1.0" height="30.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <text x="242.0" y="356.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Propose</text>
-<rect x="152.0" y="200.0" width="160.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="152.0" y="200.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="223.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="311.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="152.0" y="222.0" width="160.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="232.0" y="215.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Bloodfang Raiders</text>
-<rect x="318.0" y="200.0" width="160.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="318.0" y="200.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="318.0" y="223.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="318.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="477.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="398.0" y="215.6" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Ashen Covenant</text>
-<rect x="484.0" y="200.0" width="160.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="484.0" y="200.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="484.0" y="223.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="484.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="643.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="564.0" y="215.6" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Thunder Totem</text>
-<rect x="650.0" y="200.0" width="160.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="650.0" y="200.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="650.0" y="223.0" width="160.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="650.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<rect x="809.0" y="200.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="730.0" y="215.6" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Gutter Kings</text>
 </svg>

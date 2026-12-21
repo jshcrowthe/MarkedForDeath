@@ -163,8 +163,189 @@ local function button(parent, text, w, h)
     return b
 end
 
+-- the items of a list ({ { key, text } }) that go with what is typed: those
+-- starting with it (or a word in them starting with it) first, then any with it
+-- inside. Nothing typed: all of them, as they are.
+function UI.Filter(list, typed)
+    typed = type(typed) == "string" and typed:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
+    if typed == "" then return list end
+    local first, rest = {}, {}
+    for _, it in ipairs(list) do
+        local t = tostring(it[2] or it[1]):lower()
+        local at = t:find(typed, 1, true)
+        if at == 1 or (at and t:sub(at - 1, at - 1):match("[%s%p]")) then first[#first + 1] = it
+        elseif at then rest[#rest + 1] = it end
+    end
+    for _, it in ipairs(rest) do first[#first + 1] = it end
+    return first
+end
+
+-- A box to type in with a list under it, narrowed as you type: pick with a click,
+-- the arrow keys and Enter, or Enter on what is typed (free: anything typed may be
+-- picked, not just what is on the list). The v on the right opens the whole list.
+--   source(): { { key, text } }   pick(key, text)   o.free, o.ghost (the grey text when empty)
+local COMBO_ROWS, COMBO_ROW_H = 8, 20
+local function combo(parent, w, source, pick, o)
+    o = o or {}
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetSize(w, 24)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(48)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(8, 26, 0, 0)
+    local bg = fill(box, "BACKGROUND", PANEL)
+    bg:SetAllPoints()
+    outline(box, LINE)
+    box.under = fill(box, "ARTWORK", ACCENT)
+    box.under:SetPoint("BOTTOMLEFT")
+    box.under:SetPoint("BOTTOMRIGHT")
+    box.under:SetHeight(2)
+    box.ghost = label(box, "GameFontDisableSmall")
+    box.ghost:SetPoint("LEFT", 8, 0)
+    box.ghost:SetText(o.ghost or "Type to search")
+    box.picked = "" -- what it shows when not being typed in: the pick
+
+    local list = CreateFrame("Frame", nil, box)
+    list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
+    list:SetWidth(w)
+    list:SetFrameStrata("FULLSCREEN_DIALOG") -- over the window it is in
+    list:EnableMouse(true)
+    local lbg = fill(list, "BACKGROUND", { 0.09, 0.09, 0.1 }, 1)
+    lbg:SetAllPoints()
+    outline(list, LINE)
+    list:Hide()
+    box.list = list
+    list.rows = {}
+    list.off, list.at = 0, 1
+    for i = 1, COMBO_ROWS do
+        local r = CreateFrame("Button", nil, list)
+        r:SetHeight(COMBO_ROW_H)
+        r:SetPoint("TOPLEFT", 1, -1 - (i - 1) * COMBO_ROW_H)
+        r:SetPoint("RIGHT", -1, 0)
+        r.glow = fill(r, "BACKGROUND", { 1, 1, 1 }, 0.10)
+        r.glow:SetAllPoints()
+        r.glow:Hide()
+        r.label = label(r, "GameFontHighlightSmall")
+        r.label:SetPoint("LEFT", 8, 0)
+        r.label:SetPoint("RIGHT", -8, 0)
+        r:SetScript("OnEnter", function() list.at = list.off + i; box.Draw() end)
+        r:SetScript("OnClick", function() box.Choose(list.off + i) end)
+        list.rows[i] = r
+    end
+    list.more = label(list, "GameFontDisableSmall")
+    list.more:SetPoint("BOTTOMLEFT", 8, 4)
+    list.none = label(list, "GameFontDisableSmall")
+    list.none:SetPoint("TOPLEFT", 8, -5)
+    list.none:SetPoint("RIGHT", -8, 0)
+    list:EnableMouseWheel(true)
+    list:SetScript("OnMouseWheel", function(_, delta)
+        local most = math.max(0, #(list.items or {}) - COMBO_ROWS)
+        list.off = math.max(0, math.min(most, list.off - delta))
+        box.Draw()
+    end)
+
+    function box.Draw()
+        local items = list.items or {}
+        for i, r in ipairs(list.rows) do
+            local it = items[list.off + i]
+            if it then
+                r.label:SetText(it[2])
+                if list.off + i == list.at then r.glow:Show() else r.glow:Hide() end
+                r:Show()
+            else
+                r:Hide()
+            end
+        end
+        local typed = U.Trim(box:GetText() or "") or ""
+        if #items == 0 then
+            list.none:SetText(o.free and typed ~= "" and ('Enter: "' .. typed .. '"') or (o.none or "Nothing to pick yet."))
+            list.none:Show()
+        else
+            list.none:Hide()
+        end
+        local more = #items - list.off - COMBO_ROWS
+        if more > 0 then list.more:SetText(("%d more: keep typing, or scroll"):format(more)); list.more:Show() else list.more:Hide() end
+        list:SetHeight(math.max(1, math.min(#items, COMBO_ROWS)) * COMBO_ROW_H + 2 + (#items == 0 and 6 or 0) + (more > 0 and 16 or 0))
+    end
+    -- the list, for what is typed (all of it: nothing typed, or the v)
+    function box.Open(all)
+        list.items = UI.Filter(source() or {}, all and "" or box:GetText())
+        list.off, list.at = 0, 1
+        box.Draw()
+        list:Show()
+    end
+    function box.Close() list:Hide() end
+    -- pick the i-th on the list, or what is typed when nothing is (free)
+    function box.Choose(i)
+        local it = list.items and list.items[i or list.at]
+        local typed = U.Trim(box:GetText() or "")
+        list:Hide()
+        box:ClearFocus()
+        if it then
+            pick(it[1], it[2])
+        elseif o.free and typed and typed ~= "" and typed ~= box.picked then
+            pick(typed, typed)
+        end
+        box.ShowPick()
+    end
+    -- what it shows when not typed in
+    function box.Set(text)
+        box.picked = text or ""
+        if not (box.HasFocus and box:HasFocus()) then box.ShowPick() end
+    end
+    function box.ShowPick()
+        box:SetText(box.picked)
+        if box.picked == "" then box.ghost:Show() else box.ghost:Hide() end
+    end
+
+    box:SetScript("OnEditFocusGained", function(self)
+        self:SetText("") -- (type over it; Escape or clicking away puts it back)
+        self.ghost:Show()
+        self.Open(true)
+    end)
+    box:SetScript("OnEditFocusLost", function(self)
+        -- (a click on the list takes the focus first: let its click land)
+        C_Timer.After(0.2, function()
+            if not (self.HasFocus and self:HasFocus()) then list:Hide(); self.ShowPick() end
+        end)
+    end)
+    box:SetScript("OnTextChanged", function(self, user)
+        local t = self:GetText() or ""
+        if t == "" then self.ghost:Show() else self.ghost:Hide() end
+        if user then self.Open(false) end
+    end)
+    box:SetScript("OnEnterPressed", function(self) self.Choose() end)
+    box:SetScript("OnTabPressed", function(self) self.Choose() end)
+    box:SetScript("OnEscapePressed", function(self) list:Hide(); self:ClearFocus(); self.ShowPick() end)
+    if box.SetAltArrowKeyMode then box:SetAltArrowKeyMode(false) end
+    box:SetScript("OnArrowPressed", function(_, key)
+        local n = #(list.items or {})
+        if n == 0 then return end
+        if key == "DOWN" then list.at = math.min(n, list.at + 1) elseif key == "UP" then list.at = math.max(1, list.at - 1) else return end
+        if list.at > list.off + COMBO_ROWS then list.off = list.at - COMBO_ROWS end
+        if list.at <= list.off then list.off = list.at - 1 end
+        box.Draw()
+    end)
+
+    -- the v: the whole list
+    local v = CreateFrame("Button", nil, box)
+    v:SetSize(22, 22)
+    v:SetPoint("RIGHT", -1, 0)
+    v.label = label(v, "GameFontHighlightSmall", DIM)
+    v.label:SetPoint("CENTER", 0, 0)
+    v.label:SetText("v")
+    v:SetScript("OnClick", function()
+        if list:IsShown() then list:Hide(); box:ClearFocus(); box.ShowPick() return end
+        box:SetFocus()
+        box.Open(true)
+    end)
+    box.toggle = v
+    return box
+end
+
 -- shared with History.lua
 ns.W = {
+    combo = combo,
     fill = fill, outline = outline, label = label, button = button, tip = tip, WIDTH = WIDTH, SUB = SUB,
     BG = BG, PANEL = PANEL, LINE = LINE, ACCENT = ACCENT, DIM = DIM, RED = RED, GREEN = GREEN,
     SKULL = SKULL, CLASS_ICONS = CLASS_ICONS,

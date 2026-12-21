@@ -324,6 +324,15 @@ if ns.Purge and ns.Purge.Build then
     -- Guild War: the form (the guilds fought), then one on
     if wow.find("Guild War") then
         view("war", "Guild War")
+        -- the guild box, typed in: the guilds fought, narrowed to what is typed
+        local box = ns.Purge.Pane() and ns.Purge.Pane().form.combo
+        if box then
+            box._scripts.OnEditFocusGained(box)
+            box:SetText("r")
+            box._scripts.OnTextChanged(box, true)
+            save("war-pick", window)
+            box._scripts.OnEscapePressed(box)
+        end
         local g = demoPurge(true)
         g.id, g.guild = "war", "Bloodfang Raiders"
         only(g)
@@ -334,6 +343,12 @@ if ns.Purge and ns.Purge.Build then
     -- Turf War: the form (where I am, then where I fought most), then one on
     if wow.find("Turf War") then
         view("turf", "Turf War")
+        local box = ns.Purge.Pane() and ns.Purge.Pane().form.combo
+        if box then
+            box._scripts.OnEditFocusGained(box)
+            save("turf-pick", window)
+            box._scripts.OnEscapePressed(box)
+        end
         local g = demoPurge(true)
         g.id, g.zone, g.goal = "turf", "Tarren Mill", 10
         only(g)

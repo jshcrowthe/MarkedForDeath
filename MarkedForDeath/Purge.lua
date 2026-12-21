@@ -436,11 +436,13 @@ end
 -- the enemy guilds to war on: my target's (when it is an enemy player in one),
 -- then those of the players I have fought, most fights first. { { name, name } }
 local MAX_PICKS = 5
-function Purge.EnemyGuilds()
+-- (max: how many; the form's picker lists them all)
+function Purge.EnemyGuilds(max)
+    max = max or MAX_PICKS
     local out, have = {}, {}
     local function add(name)
         local key = U.Key(name)
-        if key and not have[key] and #out < MAX_PICKS then have[key] = true; out[#out + 1] = { name, name } end
+        if key and not have[key] and #out < max then have[key] = true; out[#out + 1] = { name, name } end
     end
     if picks.war then add(picks.war) end -- (picked from Enemies > Guilds)
     if ns.Track and ns.Track:IsEnemyPlayer("target") then
@@ -455,22 +457,29 @@ function Purge.EnemyGuilds()
 end
 
 -- the places to fight over: the one picked (by name), where I am, then where I have
--- fought most in world PvP. { { name, name } }
-function Purge.Places()
+-- fought most in world PvP. { { name, name } } With all: the zones too, after the
+-- subzones (a Turf War on a zone counts anywhere in it).
+function Purge.Places(all)
+    local max = all and math.huge or MAX_PICKS
     local out, have = {}, {}
     local here = ns.Track and ns.Track.Zone and ns.Track.Zone()
     here = type(here) == "string" and U.Key(here:match("^([^,]+),") or here) or nil
     local function add(name)
         name = type(name) == "string" and U.Trim(name) or nil
         local key = U.Key(name)
-        if key and key ~= "unknown" and not have[key] and #out < MAX_PICKS then
+        if key and key ~= "unknown" and not have[key] and #out < max then
             have[key] = true
             out[#out + 1] = { name, key == here and (name .. " (here)") or name }
         end
     end
     local function place(z) return type(z) == "string" and (z:match("^([^,]+),") or z) or nil end
+    local function zoneOf(z) return type(z) == "string" and U.Trim(z:match(",%s*(.+)$") or "") or nil end
     if picks.turf then add(picks.turf) end
     if ns.Track and ns.Track.Zone then add(place(ns.Track.Zone())) end
+    if all and ns.Track and ns.Track.Zone then
+        local z = zoneOf(ns.Track.Zone())
+        if z and z ~= "" then add(z) end
+    end
     local count, list = {}, {}
     for _, ev in ipairs(Data.db and Data.db.history or {}) do
         local z = (ev.w or "w") == "w" and (ev.k == "k" or ev.k == "d") and place(ev.z)
@@ -482,14 +491,23 @@ function Purge.Places()
     end
     table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name < b.name end)
     for _, c in ipairs(list) do add(c.name) end
+    if all then
+        local zones = {}
+        for _, ev in ipairs(Data.db and Data.db.history or {}) do
+            local z = (ev.w or "w") == "w" and zoneOf(ev.z)
+            if z and z ~= "" and not zones[z] then zones[z] = true; zones[#zones + 1] = z end
+        end
+        table.sort(zones)
+        for _, z in ipairs(zones) do add(z) end
+    end
     return out
 end
 
 -- what can be picked for this kind: { { key, text } } (races, guilds, places), and the spec each makes
-function Purge.Targets(kind)
+function Purge.Targets(kind, all)
     if kind == "hunt" then return Purge.Races() end
-    if kind == "war" then return Purge.EnemyGuilds() end
-    if kind == "turf" then return Purge.Places() end
+    if kind == "war" then return Purge.EnemyGuilds(all and math.huge or nil) end
+    if kind == "turf" then return Purge.Places(all) end
     return {}
 end
 local function specOf(kind, t)
@@ -1971,8 +1989,14 @@ function Purge:Build(frame)
     W.tip(f.sizes.party, "Your party", "Everyone in your party who uses the addon, guildies or not.")
     W.tip(f.sizes.raid, "Your raid", "Everyone in your raid who uses the addon, guildies or not.")
     W.tip(f.sizes.guild, "Your guild", "Everyone online in your guild who uses the addon.")
-    f.targets = {} -- one button per race to hunt or guild to war on, made as needed
+    f.targets = {} -- one button per race to hunt, made as needed
     f.races = f.targets -- (its first name)
+    -- a guild or a place: typed, with the list narrowed as you type (or the v for all of it)
+    f.combo = W.combo(f, 300, function() return Purge.Targets(viewKind, true) end, function(key)
+        if viewKind == "war" then key = Purge.GuildNamed(key) or key end -- (part of a name met: that guild)
+        picks[viewKind], lastWhy = key, nil
+        Purge:Refresh()
+    end, { free = true })
     f.wins = options(f, WINS, 140, 0, 140, function(v) pickWin = v; Purge:Refresh() end)
     W.tip(f.wins.most, "Most in the time", "Whoever has the most killing blows on them when the time is up wins.")
     W.tip(f.wins.goal, "First to", "The first to that many killing blows on them wins, and it ends there (or after " .. length(GOAL_LIMIT) .. " if nobody gets there).")
@@ -2292,7 +2316,16 @@ function Purge:Refresh()
     end
     local targets, target = Purge.Targets(viewKind), Purge.PickedTarget(viewKind)
     local shownTargets = {}
-    if k.pick then -- one button per race or guild on offer, as wide as fits
+    local typed = k.pick and viewKind ~= "hunt" -- (a guild or a place: the box to type in)
+    if typed then
+        f.combo.x = 140
+        f.combo.ghost:SetText(viewKind == "war" and "Type an enemy guild's name" or "Type a place: a subzone or zone")
+        f.combo.Set(target and target[2] or "")
+        shownTargets[1] = f.combo
+    else
+        f.combo:Hide()
+    end
+    if k.pick and not typed then -- one button per race on offer, as wide as fits
         local n = math.max(1, #targets)
         local w = math.min(viewKind == "hunt" and 96 or 160, math.floor((W.WIDTH - 24 - 140) / n) - 6)
         for i, t in ipairs(targets) do
@@ -2309,7 +2342,7 @@ function Purge:Refresh()
             shownTargets[i] = b
         end
     end
-    for i = #shownTargets + 1, #f.targets do f.targets[i]:Hide() end
+    for i = typed and 1 or #shownTargets + 1, #f.targets do f.targets[i]:Hide() end
     f.labels.target:SetText(k.pick or "")
     light(f.wins, pickWin)
     light(f.goals, pickGoal)
