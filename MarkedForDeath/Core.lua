@@ -118,6 +118,10 @@ function handlers.PLAYER_REGEN_DISABLED()
 end
 function handlers.PLAYER_REGEN_ENABLED()
     ns.Move.Flush()
+    -- a target button let go in combat: the drag ends now
+    for _, b in ipairs({ _G.MarkedForDeathTargetButton, _G.MarkedForDeathHuntButton }) do
+        if b then Alert.LetGo(b) end
+    end
     Alert:Refresh()
     ns.HuntTarget:Refresh()
 end
@@ -257,7 +261,7 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         ns.Purge:Command(arg, "lms")
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         UI:ShowSettings()
-    elseif cmd == "move" or cmd == "unlock" or cmd == "lock" then
+    elseif cmd == "move" then
         ns.Move.Command(arg)
     elseif cmd == "board" or cmd == "leaderboard" then
         UI:ShowBoard()

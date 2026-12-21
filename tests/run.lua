@@ -6,6 +6,10 @@ local units, timers, printed, combat = {}, {}, {}, false
 local function widget()
     local w = { scripts = {}, attrs = {}, shown = true }
     function w:SetScript(k, f) self.scripts[k] = f end
+    function w:HookScript(k, f)
+        local old = self.scripts[k]
+        self.scripts[k] = old and function(...) old(...); f(...) end or f
+    end
     function w:SetAttribute(k, v) self.attrs[k] = v end
     function w:Show() self.shown = true end
     function w:Hide()
@@ -3803,6 +3807,21 @@ end)()
         banner.GetPoint = function() return "TOP", UIParent, "TOP", 0, -300 end
         banner.scripts.OnDragStop(banner)
         check("move: and stays where it was left", set.bannerPos and set.bannerPos[4], -300)
+        -- kept by its top left corner, where the game can say (so a part that grows still grows down)
+        local g = widget()
+        function g:GetLeft() return 300 end
+        function g:GetTop() return 700 end
+        M.Save(g, "checkPos")
+        check("move: kept by its top left corner", table.concat(set.checkPos, " "), "TOPLEFT BOTTOMLEFT 300 700")
+        set.checkPos = nil
+        -- hidden mid-drag (Escape, or gone by itself): the drag ends, and where it got to is kept
+        banner:Show()
+        banner.scripts.OnDragStart(banner)
+        local stopped
+        banner.StopMovingOrSizing = function() stopped = true end
+        banner.GetPoint = function() return "TOP", UIParent, "TOP", 0, -320 end
+        banner.scripts.OnHide(banner)
+        check("move: hidden mid-drag: let go", tostring(stopped) .. " " .. tostring(banner.moving) .. " " .. set.bannerPos[4], "true false -320")
         shift = false
         M.Tick()
         check("move: shift let go: clicks go through again", banner.mfdMouse, false)

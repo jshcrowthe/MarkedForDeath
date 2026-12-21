@@ -54,16 +54,35 @@ function Move.Place(f, key)
     put(f, key)
 end
 
--- keep where the part was dropped
+-- keep where the part was dropped: by its top left corner (after a drag the game
+-- anchors it by whichever corner is nearest, and a part that grows with its
+-- players, like the sign-up check, should still grow down)
 function Move.Save(f, key)
+    local left, top = U.Num(U.Call(f.GetLeft, f)), U.Num(U.Call(f.GetTop, f))
+    if left and top then
+        local fs, us = U.Num(U.Call(f.GetEffectiveScale, f)), U.Num(U.Call(UIParent.GetEffectiveScale, UIParent))
+        local k = (fs and us and us > 0) and fs / us or 1 -- (in the screen's units)
+        Data:Settings()[key] = { "TOPLEFT", "BOTTOMLEFT", left * k, top * k }
+        return
+    end
     local point, _, rel, x, y = f:GetPoint(1)
     if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings()[key] = { point, rel, x, y } end
 end
 
+-- end a drag: let go, and keep where it was left
+local function letGo(f, key)
+    if not f.moving then return end
+    f.moving = false
+    f:StopMovingOrSizing()
+    Move.Save(f, key)
+end
+
 -- a window or popup: drag it anywhere on it. o.shift: only with shift held (a
 -- part that is clicked). o.through: clicks go through it to the game, but for a
--- shift-drag (it takes the mouse only while shift is held)
+-- shift-drag (it takes the mouse only while shift is held). (Not the target
+-- buttons: secure, they have their own, in Alert.lua.)
 local through = {}
+local watch -- (MODIFIER_STATE_CHANGED: shift held or let go)
 function Move.Drag(f, key, o)
     o = o or {}
     local shift = o.shift or o.through
@@ -72,22 +91,20 @@ function Move.Drag(f, key, o)
     if o.through then
         through[#through + 1] = f
         Move.Mouse(f, false)
+        f:HookScript("OnShow", function(self) Move.Mouse(self, U.True(U.Call(_G.IsShiftKeyDown))) end)
+        if watch then watch:RegisterEvent("MODIFIER_STATE_CHANGED") end
     else
         f:EnableMouse(true)
     end
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function(self)
         if shift and not U.True(U.Call(_G.IsShiftKeyDown)) then return end
-        if byKey[key] and byKey[key].secure and inCombat() then return end
         self.moving = true
         self:StartMoving()
     end)
-    f:SetScript("OnDragStop", function(self)
-        if not self.moving then return end
-        self.moving = false
-        self:StopMovingOrSizing()
-        Move.Save(self, key)
-    end)
+    f:SetScript("OnDragStop", function(self) letGo(self, key) end)
+    -- hidden mid-drag (Escape, or it goes by itself): the drag ends there
+    f:HookScript("OnHide", function(self) letGo(self, key) end)
 end
 
 -- after combat: the secure parts moved in it
@@ -109,7 +126,7 @@ function Move.ResetAll()
 end
 
 -- the parts clicks go through: the mouse only while shift is held (or one is
--- being dragged), checked every frame while any is shown
+-- being dragged): as shift goes down or up, and as one shows
 function Move.Mouse(f, on)
     if f.mfdMouse == on then return end
     f.mfdMouse = on
@@ -117,12 +134,10 @@ function Move.Mouse(f, on)
 end
 function Move.Tick()
     local shift = U.True(U.Call(_G.IsShiftKeyDown))
-    for _, f in ipairs(through) do
-        if f:IsShown() then Move.Mouse(f, shift or f.moving or false) end
-    end
+    for _, f in ipairs(through) do Move.Mouse(f, shift or f.moving or false) end
 end
-local ticker = CreateFrame("Frame")
-ticker:SetScript("OnUpdate", function() if #through > 0 then Move.Tick() end end)
+watch = CreateFrame("Frame")
+watch:SetScript("OnEvent", function() Move.Tick() end)
 
 function Move.Spots() return SPOTS end -- (for the tests)
 
@@ -130,6 +145,6 @@ function Move.Spots() return SPOTS end -- (for the tests)
 function Move.Command(arg)
     if arg == "reset" then Move.ResetAll() return end
     ns.Print("Drag the window, the tracker or a popup to move it. Shift-drag the target buttons, the tag on your target, "
-        .. "the alert banner and the countdown. /mfd move reset puts everything back where it starts.")
+        .. "the alert banner, the battleground streak and the countdown. /mfd move reset puts everything back where it starts.")
 end
 

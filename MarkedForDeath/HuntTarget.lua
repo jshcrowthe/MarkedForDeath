@@ -76,7 +76,7 @@ function HuntTarget.Names(p, now)
 end
 
 local function build()
-    btn = ns.Alert.TargetButton("MarkedForDeathHuntButton", "huntButtonPos", -292, "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7")
+    btn = ns.Alert.TargetButton("MarkedForDeathHuntButton", "huntButtonPos", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7")
     btn:SetScript("OnEnter", function(self)
         local p = HuntTarget.Hunt()
         if not p or self:GetAlpha() == 0 then return end

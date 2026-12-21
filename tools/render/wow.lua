@@ -120,6 +120,10 @@ end
 function Region:SetAlpha(a) self._alpha = a end
 function Region:SetScript(k, f) self._scripts[k] = f end
 function Region:GetScript(k) return self._scripts[k] end
+function Region:HookScript(k, f)
+    local old = self._scripts[k]
+    self._scripts[k] = old and function(...) old(...); f(...) end or f
+end
 function Region:GetFrameLevel() return 1 end
 function Region:GetParent() return self._parent end
 function Region:SetAttribute(k, v) self._attrs = self._attrs or {}; self._attrs[k] = v end

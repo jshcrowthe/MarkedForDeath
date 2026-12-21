@@ -266,7 +266,7 @@ local function redButton(parent, text, w, h)
     return b
 end
 
-ns.Move.Spot("helpPromptPos", { "TOP", "TOP", 0, -150 })
+ns.Move.Spot("helpPromptPos", { "TOP", "TOP", 0, -270 }) -- (under the alert banner)
 ns.Move.Spot("helpPopupPos", { "TOP", "TOP", 0, -110 })
 
 -- a popup: drag it to move it (it stays there); "Don't show again" at its foot
@@ -277,7 +277,6 @@ local function panel(name, w, h, posKey, never)
     ns.Move.Place(f, posKey)
     ns.Move.Drag(f, posKey)
     f:SetFrameStrata("DIALOG")
-    f:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames, name) end -- Escape closes it
     local bg = W.fill(f, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
     bg:SetAllPoints()

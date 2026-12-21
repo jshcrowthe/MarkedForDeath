@@ -212,7 +212,7 @@ function Settings:Build(parent)
     local move = W.button(pane, "Reset positions", 120, 24)
     move:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -12, 9)
     move:SetScript("OnClick", function() ns.Move.ResetAll() end)
-    W.tip(move, "Reset positions", "Puts every part of the addon on screen back where it starts. To move one: drag the window, the tracker or a popup; shift-drag the target buttons, the tag on your target, the alert banner or the countdown. Or /mfd move reset.")
+    W.tip(move, "Reset positions", "Puts every part of the addon on screen back where it starts. To move one: drag the window, the tracker or a popup; shift-drag the target buttons, the tag on your target, the alert banner, the battleground streak or the countdown. Or /mfd move reset.")
     pane:Hide()
     return pane
 end

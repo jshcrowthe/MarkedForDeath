@@ -169,7 +169,7 @@ end
 -- (in combat too), styled like the alert's: dark, a red edge, an icon and a
 -- line of text. Shift-drag moves it; its place is kept in Settings[posKey].
 -- Shared by the alert's button and the race hunt's (ns.HuntTarget).
-function Alert.TargetButton(name, posKey, y, icon)
+function Alert.TargetButton(name, posKey, icon)
     local b = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
     b:SetSize(250, 36)
     ns.Move.Place(b, posKey)
@@ -279,7 +279,7 @@ function Alert.ButtonMacro(macro, name, icon, said)
 end
 
 local function buildButton()
-    btn = Alert.TargetButton("MarkedForDeathTargetButton", "buttonPos", -250)
+    btn = Alert.TargetButton("MarkedForDeathTargetButton", "buttonPos")
     btn:SetScript("OnEnter", function(self)
         if not self.lit then return end
         U.TipFor(self)
@@ -635,17 +635,7 @@ local function buildBadge()
     badge.text = badge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     badge.text:SetPoint("LEFT", icon, "RIGHT", 6, 0)
 
-    badge:SetMovable(true)
-    badge:RegisterForDrag("LeftButton")
-    badge:SetScript("OnDragStart", function(self)
-        if IsShiftKeyDown() then self.moving = true; self:StartMoving() end
-    end)
-    badge:SetScript("OnDragStop", function(self)
-        if not self.moving then return end
-        self.moving = false
-        self:StopMovingOrSizing()
-        ns.Move.Save(self, "badgePos")
-    end)
+    ns.Move.Drag(badge, "badgePos", { shift = true }) -- (a click opens the history)
     badge:SetScript("OnClick", function(self)
         if self.name then ns.UI:ShowHistory(self.name) end
     end)

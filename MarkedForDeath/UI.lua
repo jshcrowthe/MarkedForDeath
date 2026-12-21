@@ -980,7 +980,7 @@ local function build()
         if user then suggest() end
     end)
     add:SetScript("OnClick", submit)
-    frame:SetScript("OnHide", function() pop:Hide() end)
+    frame:HookScript("OnHide", function() pop:Hide() end) -- (after Move.Drag's: both run)
 
     local hint = label(frame, "GameFontDisableSmall")
     hint:SetPoint("LEFT", add, "RIGHT", 12, 0)

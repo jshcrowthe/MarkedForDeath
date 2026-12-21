@@ -213,14 +213,8 @@ local function build()
     frame.kos = switch("MarkedForDeathCompactKoS", -60, "kos", "Kill on Sight",
         "In world PvP, every enemy player you can attack counts as marked: the alert, and the target key targets them.")
 
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
+    ns.Move.Drag(frame, "compactPos")
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        ns.Move.Save(self, "compactPos")
-    end)
     frame:SetScript("OnClick", function(_, button)
         if button == "RightButton" then Compact:Toggle() else ns.UI:Toggle() end
     end)
