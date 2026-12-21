@@ -3357,6 +3357,75 @@ end)()
         me.faction = factionWas
     end
 
+    -- Turf War: only killing blows in one place count
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local t = { zone = "Tarren Mill", goal = 10 }
+        check("turf: its name", P.Name(t) .. " / " .. P.ShortName(t) .. " / " .. P.Kind(t), "Turf War: Tarren Mill / Tarren Mill / turf")
+        check("turf: its rules", P.Rules(t) .. " " .. P.Rules({ zone = "Tarren Mill" }), "The first to 10 killing blows in Tarren Mill wins. Whoever gets the most killing blows in Tarren Mill wins.")
+        check("turf: over the wire", P.Decode("P1;a=start;id=t1;by=Boss;sc=guild;len=60;at=1;tz=Tarren Mill;goal=10").zone, "Tarren Mill")
+        check("turf: and back", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, zone = "Tarren Mill" }):find(";tz=Tarren Mill", 1, true) ~= nil, true)
+        -- a kill there: by its sub zone, or a whole zone
+        check("turf: a kill in that place", P.InPlace(t, "Tarren Mill, Hillsbrad Foothills"), true)
+        check("turf: or elsewhere", P.InPlace(t, "Southshore, Hillsbrad Foothills"), false)
+        check("turf: a whole zone", P.InPlace({ zone = "Hillsbrad Foothills" }, "Southshore, Hillsbrad Foothills"), true)
+        -- the places on offer: where I am, then where I have fought most
+        local kept = Data.db.history
+        Data.db.history = {
+            { t = time() - 300, k = "k", n = "A", w = "w", z = "Tarren Mill, Hillsbrad Foothills" },
+            { t = time() - 200, k = "d", n = "B", w = "w", z = "Tarren Mill, Hillsbrad Foothills" },
+            { t = time() - 100, k = "k", n = "C", w = "w", z = "Southshore, Hillsbrad Foothills" },
+            { t = time() - 50, k = "k", n = "D", w = "b", z = "Warsong Gulch" },
+        }
+        local names = {}
+        for _, pl in ipairs(P.Places()) do names[#names + 1] = pl[1] end
+        check("turf: here, then where I fought most (world only)", table.concat(names, ","), "Nesingwary's Expedition,Tarren Mill,Southshore")
+        -- proposed from the command
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose tarren first 5 raid")
+        check("turf: a place I fought in, by part of its name; the group stays apart", said("You're not in a raid."), true)
+        SlashCmdList.MARKEDFORDEATH("turf propose tarren first 5 guild 30")
+        local tp = P.Mine()
+        check("turf: proposed from the command", tp and (tp.zone .. "/" .. tp.goal .. "/" .. tp.len), "Tarren Mill/5/30")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose here")
+        check("turf: here", P.Mine() and P.Mine().zone, "Nesingwary's Expedition")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        -- only killing blows there count
+        P:OnMessage("MFD", "P1;a=start;id=t2;by=Turf Boss;sc=guild;len=60;at=" .. (time() - 30) .. ";tz=Tarren Mill;s=" .. (time() - 20) .. ";e=" .. (time() - 20 + 3600), "GUILD", "Turf Boss-TestRealm")
+        local tg = P.Get("t2")
+        P:OptIn(tg)
+        tg.jt = time() - 20
+        local h = Data.db.history
+        h[#h + 1] = { t = time(), k = "k", n = "E", w = "w", v = "blow", z = "Tarren Mill, Hillsbrad Foothills" }
+        h[#h + 1] = { t = time(), k = "k", n = "F", w = "w", v = "blow", z = "Southshore, Hillsbrad Foothills" }
+        check("turf: only killing blows there count", P.Count(tg), 1)
+        SlashCmdList.MARKEDFORDEATH("turf leave")
+        -- the tab
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("turf")
+        P:Refresh()
+        local f = pane.form
+        check("turf: its tab, the places", P.ViewKind() .. " " .. f.labels.target.text .. " " .. f.targets[1].label.text .. " " .. f.targets[2].label.text, "turf Place Nesingwary's Expedition (here) Tarren Mill")
+        f.targets[2].scripts.OnClick()
+        f.wins.most.scripts.OnClick()
+        check("turf: the form says what counts", f.intro.text, "Whoever gets the most killing blows in Tarren Mill wins. Only killing blows there count.")
+        f.start.scripts.OnClick()
+        check("turf: proposed from the form", P.Mine() and P.Mine().zone, "Tarren Mill")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.history = kept
+        P.Pick("turf", nil)
+        P.SetKind("purge")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+    end
+
     -- Last One Standing: die to an enemy player and you're out; the last one standing wins
     do
         Data.db.purges = {}

@@ -322,6 +322,16 @@ if ns.Purge and ns.Purge.Build then
         save("war-running", window)
         only(nil)
     end
+    -- Turf War: the form (where I am, then where I fought most), then one on
+    if wow.find("Turf War") then
+        view("turf", "Turf War")
+        local g = demoPurge(true)
+        g.id, g.zone, g.goal = "turf", "Tarren Mill", 10
+        only(g)
+        ns.UI:Refresh()
+        save("turf-running", window)
+        only(nil)
+    end
     -- Last One Standing: the form, then one on with two players out
     if wow.find("Last Standing") then
         view("last", "Last Standing")
