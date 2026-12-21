@@ -1469,6 +1469,12 @@ Social:OnMessage("MFD", stat("New Comer", 1, 1, true), "GUILD", "New Comer-TestR
 now = now + 11
 pump()
 check("not again within a minute", #sent, 0)
+now = now + 20
+pump()
+check("a hello within the half minute is answered once it is over", #sent == 1 and sent[1].how .. " " .. sent[1].text:sub(1, 3), "GUILD S1;")
+now = now + 60
+pump()
+check("and only once", #sent, 1)
 Data.db.board["off line"], Data.db.board["new comer"] = nil, nil
 
 -- the board
@@ -1830,7 +1836,9 @@ do
     for k = #sent, 1, -1 do sent[k] = nil end
     An:RosterChanged()
     pumpFor(1)
-    check("a hello to the party", sent[#sent] and (sent[#sent].how .. " " .. sent[#sent].text), "PARTY G1;q=1;i=" .. An.MARK)
+    local hello
+    for _, m in ipairs(sent) do if m.how == "PARTY" then hello = m end end
+    check("a hello to the party", hello and (hello.how .. " " .. hello.text), "PARTY G1;q=1;i=" .. An.MARK)
     -- the game sends my own messages back, under my "First Last" name
     Data.db.myNames["Me Myself"] = "Me Myself Junior"
     An:OnMessage("MFD", "G1;q=1;i=" .. An.MARK, "PARTY", "Me Myself Junior-Test Realm")
