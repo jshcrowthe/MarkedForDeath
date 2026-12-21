@@ -23,14 +23,14 @@ local SECTIONS = {
         { "sightings", "Guild sightings", "A chat line when someone in your guild or group sees a player you're after, and where." },
         { "helpCalls", "Calls for help", "A popup when someone in your guild or group calls for help in your zone. Off: a line in chat." },
         { "purgeInvites", "Event invites", choices = {
-            { "on", "Always", "Show Purge and Pest Control invites from your party, raid or guild." },
+            { "on", "Always", "Show event invites (Purge, Pest Control, Guild War ...) from your party, raid or guild." },
             { "world", "World only", "No popups in dungeons, raids, BGs or arenas. Shows after you leave." },
             { "off", "Never", "No popups. You can still join from the Events tab." },
         } },
     } },
     { "Kills", {
         { "brag", "Kill announcements", "The banner for a world PvP kill and the small one for a battleground streak." },
-        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and guild event wrap-ups (Purge, Pest Control)." },
+        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and the wrap-ups of guild events." },
         { "partyPosts", "Post to group chat", choices = {
             { "auto", "Auto", "Your kills, if another group member runs the addon, and event wrap-ups." },
             { "on", "Always", "Each of your kills in any party or raid, and event wrap-ups." },
