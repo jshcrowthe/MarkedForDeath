@@ -29,6 +29,7 @@ function handlers.PLAYER_LOGIN()
     ns.HuntTarget:Init()
     ns.Compact:Init()
     Data:Backfill(U.Num(U.Call(_G.UnitLevel, "player")))
+    Data:Claim(U.Num(U.Call(_G.UnitLevel, "player")))
     frame:RegisterEvent("PLAYER_LOGOUT")
     for _, ev in ipairs({
         "PLAYER_ENTERING_WORLD", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",

@@ -12,7 +12,9 @@
 --     ml = my own level then, w = "w" world | "b" battleground | "i" other instance,
 --     a = players on my side in the fight (me included), f = enemy players in it,
 --     cb = on a kill: the combat it was made in (the time that combat began),
---     b = on a kill: the group members who were there, { names } }
+--     b = on a kill: the group members who were there, { names },
+--     ch = the character it happened to (Data.Me) }
+-- Entries from before ch was kept are the character's in db.legacy (Data:Claim).
 -- A death pinned on several players is one entry per player, all with the same t.
 local _, ns = ...
 local U = ns.U
@@ -44,6 +46,45 @@ local LOG_MAX = 25
 local SESSION_GAP = 300 -- seconds logged out that end a play session
 
 Data.rev = 0 -- goes up whenever the list changes (Alert rebuilds its macro then)
+
+-- Which character this is: the game's own id for it (UnitGUID). The saved data
+-- is the whole account's, and a name is not enough to tell its characters
+-- apart: on this client several can share one and the realm name is empty.
+-- Data.me is set at login (Data:Claim).
+function Data.Me()
+    return Data.me or U.Str(U.Call(_G.UnitGUID, "player"))
+end
+
+-- whether an entry of the history happened to this character (always, when
+-- the game gives no id)
+function Data:IsMine(ev)
+    local me = Data.Me()
+    if not me then return true end
+    if ev.ch then return ev.ch == me end
+    return self.db.legacy == me
+end
+
+-- At login: who I am, and whose the history from before entries said so is.
+-- That goes to the first character to log in that is at least as high a level
+-- as any of it was made at (levels never go down, so a lower character cannot
+-- have made it). /mfd claim gives it to the character logged in (force).
+-- -> true when this character has it now
+function Data:Claim(myLevel, force)
+    Data.me = U.Str(U.Call(_G.UnitGUID, "player"))
+    local db, me = self.db, Data.me
+    if not me then return false end
+    if db.legacy and not force then return db.legacy == me end
+    local top = 0
+    for _, ev in ipairs(db.history) do
+        if not ev.ch and (ev.ml or 0) > top then top = ev.ml end
+    end
+    if force or (myLevel and myLevel >= top) then
+        db.legacy = me
+        self.rev = self.rev + 1
+        return true
+    end
+    return false
+end
 
 function Data:Init()
     local db = _G.MarkedForDeathDB
@@ -149,7 +190,7 @@ local function log(e, kind, zone, via, when, revenge)
     local h = Data.db.history
     h[#h + 1] = { t = when, k = kind, n = e.name, c = e.class, l = e.level, rc = e.race, rf = e.raceFile, g = e.guild, z = zone, v = via,
         r = revenge or nil, ml = Data.myLevel, w = Data.where, a = Data.allies, f = Data.foes, cb = Data.fight,
-        b = Data.BuddyNames() }
+        b = Data.BuddyNames(), ch = Data.Me() }
     Data.rev = Data.rev + 1
     Data.lastEvent = h[#h]
     while #e.log > LOG_MAX do table.remove(e.log, 1) end
@@ -175,7 +216,7 @@ function Data:RecordUnknownDeath(zone, via)
     self:CountDeath(zone)
     local h = self.db.history
     h[#h + 1] = { t = time(), k = "d", n = "(unknown)", z = zone, v = via, ml = Data.myLevel, w = Data.where,
-        a = Data.allies, f = Data.foes }
+        a = Data.allies, f = Data.foes, ch = Data.Me() }
     self.rev = self.rev + 1
 end
 
@@ -528,6 +569,7 @@ local LEVELS = { -- how their level compares with mine: bracket, label, lowest d
 }
 
 -- How I do against whom. scope: "w" world PvP, "b" battlegrounds, "all".
+-- mine: only what happened to the character logged in (Data:IsMine).
 --   classes  { key = "MAGE", k =, d = } best first (kills minus deaths)
 --   races    { key = "Orc", k =, d = } most met first
 --   levels   { key =, label =, k =, d = } one per bracket that has entries, highest first
@@ -539,10 +581,12 @@ local LEVELS = { -- how their level compares with mine: bracket, label, lowest d
 -- A death pinned on several players is shared between them: each gets an
 -- equal part of it (two killers half a death each), so the deaths by class,
 -- race and level add up to the times I died. k and d can be fractions.
-function Data:Matchups(scope)
+function Data:Matchups(scope, mine)
     local classes, races, levels, odds, total = {}, {}, {}, {}, 0
     local G, done = self:Groups(), {} -- a group death or a fight with several kills counts once
-    local function counts(ev) return (scope == "all" or (ev.w or "w") == scope) and ev.n ~= "(unknown)" end
+    local function counts(ev)
+        return (scope == "all" or (ev.w or "w") == scope) and ev.n ~= "(unknown)" and (not mine or self:IsMine(ev))
+    end
     local killers = {} -- time of a death -> how many players it is pinned on
     for _, ev in ipairs(self.db.history) do
         if ev.k == "d" and counts(ev) then killers[ev.t] = (killers[ev.t] or 0) + 1 end
@@ -654,24 +698,27 @@ end
 -- have the total but no battleground counts, the battleground deaths the
 -- addon recorded are taken off instead.) Battleground killing blows also
 -- start from the game's count; it has none for the world that leaves out mobs.
+-- mine: the character logged in only, as the leaderboard has it; otherwise
+-- every character of the account, as the Stats tab has it.
 local scores = {}
-function Data:Score(scope)
+function Data:Score(scope, mine)
     local h = self.db.history
-    local c = scores[scope]
-    local all, allDeaths = ns.Life:Scoped(scope)
-    if scope == "b" then all = ns.Life:Blows() end
-    local anywhere = ns.Life:PlayerDeaths()
-    local blows = nil
-    if c and c.rev == self.rev and c.n == #h and c.all == all and c.allDeaths == allDeaths and c.anywhere == anywhere and c.blows == blows then return c.s end
+    local slot = mine and scope .. "!" or scope
+    local c = scores[slot]
+    local all, allDeaths = ns.Life:Scoped(scope, mine)
+    if scope == "b" then all = ns.Life:Blows(mine) end
+    local anywhere = ns.Life:PlayerDeaths(mine)
+    if c and c.rev == self.rev and c.n == #h and c.all == all and c.allDeaths == allDeaths and c.anywhere == anywhere and c.me == Data.Me() then return c.s end
     local s = { k = 0, d = 0, kb = 0, bs = 0, o = 0, u = 0, dk = 0 }
     local run, died, victims, inside = 0, {}, {}, {}
     local insideDeaths = 0 -- recorded deaths in battlegrounds and arenas
     for _, ev in ipairs(h) do
-        if ev.k == "d" and ev.w == "b" and not inside[ev.t] then
+        local counted = not mine or self:IsMine(ev)
+        if counted and ev.k == "d" and ev.w == "b" and not inside[ev.t] then
             inside[ev.t] = true
             insideDeaths = insideDeaths + 1
         end
-        if (ev.w or "w") == scope and not (scope == "b" and ev.k == "k" and ev.v ~= "blow") then
+        if counted and (ev.w or "w") == scope and not (scope == "b" and ev.k == "k" and ev.v ~= "blow") then
             if ev.k == "k" then
                 s.k = s.k + 1
                 if ev.v == "blow" then s.kb = s.kb + 1 end
@@ -687,7 +734,7 @@ function Data:Score(scope)
             end
         end
     end
-    for _, o in ipairs(self:Matchups(scope).odds) do
+    for _, o in ipairs(self:Matchups(scope, mine).odds) do
         if o.key == "out" then s.o = o.k end
     end
     s.rk = s.k
@@ -699,7 +746,7 @@ function Data:Score(scope)
         if allDeaths > s.d then s.d = allDeaths end
         s.rk = s.k
     end
-    scores[scope] = { rev = self.rev, n = #h, s = s, all = all, allDeaths = allDeaths, anywhere = anywhere, blows = blows }
+    scores[slot] = { rev = self.rev, n = #h, s = s, all = all, allDeaths = allDeaths, anywhere = anywhere, me = Data.Me() }
     return s
 end
 

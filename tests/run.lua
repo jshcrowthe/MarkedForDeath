@@ -88,6 +88,7 @@ end
 local me = { name = "Me Myself", guid = "Player-1-AAAA", enemy = false }
 units.player = me
 Data:Init()
+Data.db.legacy = me.guid -- (the entries the tests make by hand are mine, as after a login; see "per character")
 Alert:Init()
 local btn = frames.MarkedForDeathTargetButton
 
@@ -4075,6 +4076,74 @@ end)()
     me.guild = nil
     IsInGuild = nil
 end)()
+
+-- per character: the saved data is the account's, the leaderboard numbers are one character's
+do
+    local keepH, keepLegacy, keepChars, keepNames = Data.db.history, Data.db.legacy, Data.db.stats.chars, Data.db.myNames
+    local keepRealm, keepStat, keepInfo = GetRealmName, GetStatistic, GetAchievementInfo
+    -- on this client characters can share a name, and the realm name is empty
+    local main = { name = "Xeph", guid = "Player-91-MAIN", level = 58 }
+    local alt = { name = "Xeph", guid = "Player-91-ALT", level = 1 }
+    function GetRealmName() return "" end
+    Data.db.history = {
+        { t = time() - 300, k = "k", n = "Old Kill", w = "w", v = "blow", ml = 56 },
+        { t = time() - 200, k = "d", n = "Old Killer", w = "w", ml = 58 },
+    }
+    Data.db.legacy, Data.me = nil, nil
+    units.player = alt
+    check("per character: a character below the old entries' level does not take them", Data:Claim(1), false)
+    check("per character: so they are not its", Data:IsMine(Data.db.history[1]), false)
+    units.player = main
+    check("per character: one at least as high does", Data:Claim(58), true)
+    check("per character: its now", Data:IsMine(Data.db.history[1]), true)
+    check("per character: they stay with it", Data.db.legacy, main.guid)
+    Data.me = nil
+    units.player = alt
+    check("per character: another character, later: not its", Data:Claim(60), false)
+    Data.me = nil
+    -- new entries say whose they are
+    Data.where, Data.myLevel = "w", 1
+    Data:RecordKill("Alt Victim", { class = "MAGE", level = 1 }, "Elwynn Forest", "blow")
+    check("per character: a new entry says whose", Data.db.history[#Data.db.history].ch, alt.guid)
+    check("per character: the alt's leaderboard kills are its own", Data:Score("w", true).k, 1)
+    check("per character: and no deaths", Data:Score("w", true).d, 0)
+    check("per character: the Stats tab still counts the account", Data:Score("w").k, 2)
+    check("per character: what the alt sends", Social:Mine().w.k, 1)
+    units.player = main
+    check("per character: the main's", Data:Score("w", true).k .. "/" .. Data:Score("w", true).d, "1/1")
+    -- the game's numbers: one entry per character, where the name and realm are the same
+    local stats = { [381] = "40" }
+    function GetAchievementInfo(id) return id, ({ [381] = "World Honorable Kills" })[id] end
+    function GetStatistic(id) return stats[id] end
+    Data.db.stats.chars = { ["Xeph-"] = { name = "Xeph", whk = 30, wBefore = 7 } } -- as an older version kept it
+    now = now + 61
+    L:Read()
+    check("per character: the old entry goes to the character with the old history", Data.db.stats.chars["Xeph-"], nil)
+    check("per character: under its id", Data.db.stats.chars[main.guid].whk, 40)
+    check("per character: with its world kill gap", Data.db.stats.chars[main.guid].wBefore >= 7, true)
+    units.player, stats[381] = alt, "3"
+    now = now + 61
+    L:Read()
+    check("per character: the alt of the same name gets its own", Data.db.stats.chars[alt.guid].whk, 3)
+    check("per character: the alt's leaderboard kills", Data:Score("w", true).k, 3)
+    units.player = main
+    check("per character: the main's leaderboard kills", Data:Score("w", true).k, 40)
+    check("per character: the Stats tab adds them up", L:Scoped("w"), 43)
+    -- the name I go by on the board
+    Data.db.myNames = { Xeph = "Xeph Shadowsbane" } -- as an older version kept it
+    check("per character: the old name is the main's", Social.MyName(), "Xeph Shadowsbane")
+    units.player = alt
+    check("per character: not the alt's", Social.MyName(), "Xeph")
+    Data.db.myNames[alt.guid] = "Xeph Lockson"
+    check("per character: the alt's own", Social.MyName(), "Xeph Lockson")
+    -- /mfd claim: the old entries go to the character logged in
+    check("per character: claimed by hand", Data:Claim(nil, true), true)
+    check("per character: now the alt's", Data:IsMine(Data.db.history[1]), true)
+    units.player, Data.me = me, nil
+    Data.db.history, Data.db.legacy, Data.db.stats.chars, Data.db.myNames = keepH, keepLegacy, keepChars, keepNames
+    GetRealmName, GetStatistic, GetAchievementInfo = keepRealm, keepStat, keepInfo
+    Data.rev = Data.rev + 1
+end
 
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
