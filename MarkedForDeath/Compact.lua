@@ -4,10 +4,11 @@
 -- Click opens the full window, drag moves it, right-click hides it. A switch
 -- at the bottom turns Kill on Sight on and off.
 -- Under it, one line says where I stand on the leaderboard: me against my
--- friends and guild by kills, or, during The Purge and for an hour after, the
--- Purge's killing blows. A click on it opens bars as in a damage meter (the
--- setting, or /mfd meter); a right-click switches world PvP, battlegrounds,
--- both (or, for The Purge, opens its tab).
+-- friends and guild by kills, or, during an event (The Purge, Pest Control,
+-- Guild War, Turf War, Last One Standing) and for an hour after, its
+-- standings. A click on it opens bars as in a damage meter (the setting, or
+-- /mfd meter); a right-click switches world PvP, battlegrounds, both (or, for
+-- an event, opens its tab).
 local _, ns = ...
 local U, Data, W = ns.U, ns.Data, ns.W
 
@@ -31,10 +32,14 @@ end
 
 -- The lines shown: session, today, and the latest kill or death
 function Compact.Lines(now)
-    local sk, sd = Data:Since(Data.db.sessionStart or now)
-    local tk, td = Data:Since(midnight(now))
+    -- (this character's, as the leaderboard line under them)
+    local sk, sd = Data:Since(Data.db.sessionStart or now, true)
+    local tk, td = Data:Since(midnight(now), true)
     local streak = ns.Track.streak or 0
-    local last = Data.db.history[#Data.db.history]
+    local h, last = Data.db.history, nil
+    for i = #h, math.max(1, #h - 200), -1 do
+        if Data:IsMine(h[i]) then last = h[i] break end
+    end
     local third = "|cff8c8c94No kills or deaths yet|r"
     if last then
         local ago = U.Ago(last.t, now)
@@ -135,7 +140,7 @@ local function buildMeter()
         local P = ns.Purge and ns.Purge.Shown()
         if P then
             GameTooltip:AddLine(ns.Purge.Name(P))
-            GameTooltip:AddLine("Players ranked by killing blows on " .. ns.Purge.Prey(P) .. " in world PvP. " .. ns.Purge.Rules(P), 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine((P.lms and "" or ("Players ranked by killing blows on " .. ns.Purge.Prey(P) .. " in world PvP. ")) .. ns.Purge.Rules(P), 0.8, 0.8, 0.8, true)
             GameTooltip:AddLine((open and "Click to hide the bars." or "Click to show the bars.") .. "  Right-click: its tab.", 0.6, 0.6, 0.6)
         else
             GameTooltip:AddLine("Leaderboard")

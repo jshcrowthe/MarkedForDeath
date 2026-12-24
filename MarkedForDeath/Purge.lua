@@ -88,11 +88,8 @@ local focus -- the id of the one commands act on (when I am in none): the one on
 local rt = {}
 local picks = {} -- what the form has picked for each kind: the race's token, the guild's name (the view, below)
 
-local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
-local function inGuild() return U.True(U.Call(_G.IsInGuild)) or myGuild() ~= nil end
+local inGuild, inRaid, inGroup = U.InGuild, U.InRaid, U.InGroup
 local function me() return ns.Social.MyName() or "Me" end
-local function inRaid() return U.True(U.Call(_G.IsInRaid)) end
-local function inGroup() return inRaid() or U.True(U.Call(_G.IsInGroup)) end
 local function inBattleground() return ns.Match and ns.Match.InBattleground() end
 local function driver(p) return p and (p.dr or p.by) end
 -- I drive it (and have not stepped down)
@@ -325,7 +322,7 @@ function Purge.Kind(p)
     if p.lms then return "lms" end
     return "purge"
 end
--- "Pest Control: Gnomes", "Guild War: <Gank Squad>", "Last One Standing", or "The Purge"
+-- "Pest Control: Gnomes", "Guild War: <Gank Squad>", "Turf War: Tarren Mill", "Last One Standing", or "The Purge"
 function Purge.Name(p)
     local kind = Purge.Kind(p)
     if kind == "hunt" then return "Pest Control: " .. Purge.ShortName(p) end
@@ -390,7 +387,7 @@ function Purge.KindInfo(p)
     if type(p) == "string" then return KINDS[p] or KINDS.purge end
     return KINDS[Purge.Kind(p)]
 end
--- "No Purge is on.", "No race hunt is on."
+-- "No Purge is on.", "No Pest Control is on."
 local function none(kind) return ("No %s is on."):format(Purge.KindInfo(kind or "purge").one) end
 
 -- "first to 10", or nil (most in the time)
@@ -453,7 +450,7 @@ function Purge.Places(all)
     local max = all and math.huge or MAX_PICKS
     local out, have = {}, {}
     local here = ns.Track and ns.Track.Zone and ns.Track.Zone()
-    here = type(here) == "string" and U.Key(here:match("^([^,]+),") or here) or nil
+    here = U.Key(U.SubZone(here))
     local function add(name)
         name = type(name) == "string" and U.Trim(name) or nil
         local key = U.Key(name)
@@ -462,7 +459,7 @@ function Purge.Places(all)
             out[#out + 1] = { name, key == here and (name .. " (here)") or name }
         end
     end
-    local function place(z) return type(z) == "string" and (z:match("^([^,]+),") or z) or nil end
+    local place = U.SubZone
     local function zoneOf(z) return type(z) == "string" and U.Trim(z:match(",%s*(.+)$") or "") or nil end
     if picks.turf then add(picks.turf) end
     if ns.Track and ns.Track.Zone then add(place(ns.Track.Zone())) end
@@ -1524,7 +1521,11 @@ local function help(kind)
         print(("  %s propose [party | raid | guild] [minutes] - propose one for your group or, if solo, your guild"):format(c))
     end
     print(("  %s signup | decline - answer the sign-up check (withdraw: take back a sign-up)"):format(c))
-    print(("  %s join | leave - join or leave once it has started"):format(c))
+    if k.closed then
+        print(("  %s leave - leave it (nobody can join once it has started)"):format(c))
+    else
+        print(("  %s join | leave - join or leave once it has started"):format(c))
+    end
     print(("  %s start | cancel | end - start it, cancel it, or end it early (leader only)"):format(c))
     print(("  %s takeover - take over if the leader leaves or goes AFK"):format(c))
     print(("  %s status - where they stand"):format(c))
@@ -1634,7 +1635,7 @@ function Purge:Command(arg, kind)
             hunt = hunt or {}
             if name:lower() == "here" then
                 local z = ns.Track.Zone()
-                hunt.zone = type(z) == "string" and (z:match("^([^,]+),") or z) or nil
+                hunt.zone = U.SubZone(z)
             elseif name == "" then
                 local t = Purge.PickedTarget("turf")
                 hunt.zone = t and t[1]
@@ -1769,7 +1770,7 @@ function Purge:Test(arg)
     elseif verb == "hunt" or verb == "pest" or verb == "war" or verb == "last" or verb == "turf" then
         local here = ns.Track.Zone()
         local spec = verb == "war" and { guild = "Gank Squad", goal = 5 } or (verb == "last" and { lms = true })
-            or (verb == "turf" and { zone = type(here) == "string" and (here:match("^([^,]+),") or here) or "Tarren Mill", goal = 5 })
+            or (verb == "turf" and { zone = U.SubZone(here) or "Tarren Mill", goal = 5 })
             or { race = "Gnome", rf = "Gnome", goal = 5 }
         local p, why = simulate(false, 15, spec)
         if p then ns.Print(("Test: %s proposed %s%s (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by, Purge.Name(p), p.goal and ", first to 5" or "")) end

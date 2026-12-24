@@ -13,9 +13,8 @@ A World of Warcraft addon for the WoW: Forever client. The addon is the `MarkedF
   "Windows" and "Control-flow charts" are the same as plain pictures. Each push saves a new version. For GitHub's
   own image diff (2-up, swipe, onion skin, difference), the run also commits the pictures before and after to the
   branch `pictures/pr-<number>` (deleted when the pull request closes); the comment and every artifact link to
-  that commit's page, and each picture to its own place on it. A comment says
-  what changed and links the tab; the run's `pr-pictures` download holds everything as a zip. Point the user at
-  the Artifacts tab.
+  that commit's page, and each picture to its own place on it. A comment says what changed and links the tab;
+  the run's `pr-pictures` download holds everything as a zip. Point the user at the Artifacts tab.
 - Merge with a merge commit or by rebasing, not by squashing: each commit's prefix sets the version and
   its changelog line (below), and a squash would leave one.
 
@@ -32,6 +31,7 @@ comment and pictures show only that layer's changes, and each layer can be revie
 - Merge from the bottom up, and only as far up as the user says: `gh stack merge <pr> --merge` merges every
   layer up to that pull request in one go (never `--squash`). Layers left open are moved onto `main` by GitHub,
   and their pictures are drawn again against `main`.
+
 ## Control-flow charts
 
 `docs/flows.md` charts how the parts of the addon work together (Mermaid; the names, timings and message codes
@@ -62,7 +62,8 @@ from the commit messages, so write every commit as a [Conventional Commit](https
 - A commit with no prefix counts as a patch, which under-reports a feature. Do not leave it off.
 - Do not edit `## Version:` in the `.toc` or create `v*` tags; the pipeline does both. The one exception is a
   version the user asks for by name (such as 1.0.0), which is set in the `.toc`.
-- Put `[skip ci]` in the message to push an addon change without releasing it.
+- Put `[skip ci]` in the merge commit's message (the last commit pushed to `main`) to merge an addon change
+  without releasing it; GitHub reads it only there, and it skips the tests too.
 
 The rules live in `tools/next_version.sh` and `tools/changelog.sh`.
 

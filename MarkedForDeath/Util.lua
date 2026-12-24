@@ -49,6 +49,16 @@ end
 -------------------------------------------------------------------------------
 -- Names
 -------------------------------------------------------------------------------
+-- "Sub zone, Zone" -> "Sub zone" / "Zone" (a zone alone is both); nil for no zone
+function U.SubZone(z) return type(z) == "string" and (z:match("^([^,]+),") or z) or nil end
+function U.MainZone(z) return type(z) == "string" and (z:match(", ([^,]+)$") or z) or nil end
+
+-- Where my messages can go. Just after login IsInGuild can still say no while
+-- the guild's name is known, so either counts.
+function U.InGuild() return U.True(U.Call(_G.IsInGuild)) or U.Str(U.Call(_G.GetGuildInfo, "player")) ~= nil end
+function U.InRaid() return U.True(U.Call(_G.IsInRaid)) end
+function U.InGroup() return U.InRaid() or U.True(U.Call(_G.IsInGroup)) end
+
 function U.Trim(s)
     return (s:gsub("^%s+", ""):gsub("%s+$", ""))
 end

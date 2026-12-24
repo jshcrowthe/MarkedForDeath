@@ -3,14 +3,16 @@
 -- the addon, and theirs are kept in db.board.
 --
 -- Over the wire (addon messages, prefix "MFD", one message per player):
---   S1;n=Name;c=ROGUE;l=60;w=k,d,kb,bs,o,u,rk,dk;b=k,d,kb,bs,o,u,rk,dk[;q=1]
+--   S1;n=Name;c=ROGUE;l=60;w=k,d,kb,bs,o,u,rk,dk;b=k,d,kb,bs,o,u,rk,dk[;i=mark][;q=1]
 --     w = world PvP, b = battlegrounds, each:
 --       k kills, d deaths, kb killing blows, bs best streak (kills in a row
 --       without a death), o fights won outnumbered, u different players killed,
 --       rk the kills to set against d for kills per death (see Data:Score),
 --       dk dishonorable kills (of players too low to give honor)
 --     q=1 asks for the receiver's numbers in return (sent at login)
---   R1;n=Name;c=..;l=..;w=..;b=..;t=1797438939
+--     i= the sender's mark for this session (MARK, below): my own messages,
+--       coming back on the guild channel, are known by it
+--   R1;n=Name;c=..;l=..;w=..;b=..;t=1797438939;i=mark
 --     a relay, guild channel only: the numbers I hold for another guild
 --     member, and when they were theirs (t). So the guild's board fills in for
 --     someone who was never on at the same time as that member: when a guild
@@ -284,7 +286,7 @@ end
 function Social:Broadcast(ask)
     local text = Social.Encode(self:Mine(), ask)
     lastSent = Social.Encode(self:Mine())
-    if U.True(U.Call(_G.IsInGuild)) then queue("GUILD", nil, text) end
+    if U.InGuild() then queue("GUILD", nil, text) end
     local online = friends()
     for i, f in ipairs(online) do
         if i > MAX_FRIENDS then break end
@@ -297,7 +299,7 @@ end
 -- of the guild for those who are on (they may never have met those members).
 function Social:Hello()
     self:Broadcast(true)
-    if U.True(U.Call(_G.IsInGuild)) then owed = true end
+    if U.InGuild() then owed = true end
 end
 
 -- every half minute: tell the others when my numbers have changed

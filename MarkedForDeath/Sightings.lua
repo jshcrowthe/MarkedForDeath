@@ -22,10 +22,7 @@ local KEEP = 7 * 86400  -- sightings older than this are forgotten
 
 local sentAt, saidAt = {}, {} -- key -> GetTime()
 
-local function inGuild() return U.True(U.Call(_G.IsInGuild)) or U.Str(U.Call(_G.GetGuildInfo, "player")) ~= nil end
-local function inRaid() return U.True(U.Call(_G.IsInRaid)) end
-local function inGroup() return inRaid() or U.True(U.Call(_G.IsInGroup)) end
-local function sub(z) return type(z) == "string" and (z:match("^([^,]+),") or z) or nil end
+local inGuild, inRaid, inGroup, sub = U.InGuild, U.InRaid, U.InGroup, U.SubZone
 
 local function all()
     local db = Data.db
