@@ -13,7 +13,7 @@ charts. Keep them up to date when a flow changes: the names, numbers and message
 - [8. The driver, and taking over](#8-the-driver-and-taking-over)
 - [9. The event ticker](#9-the-event-ticker)
 
- All addon messages share the prefix `MFD`. Every module tells its own messages apart by the code at the start (`S1`, `R1`, `G1`, `H1`, `V1`, `W1`, `P1`).
+ All addon messages share the prefix `MFD`. Every module tells its own messages apart by the code at the start (`S1`, `R1`, `G1`, `H1`, `V1`, `W1`, `P1`/`P2`).
 
 ## 1. Startup and the timers
 

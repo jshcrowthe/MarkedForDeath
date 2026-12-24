@@ -100,7 +100,7 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Last One Standing in progress](docs/images/last-running.svg)
 
-**Call for help**: after an enemy player kills you, or with `/mfd sos` or its key at any time. A guild or group member in your zone gets the popup; one further away, a line in chat.
+**Call for help**: after an enemy player kills you, or with `/mfd sos` or its key at any time. Guild and group members get a line in chat, and those in your zone the popup too.
 
 ![Call for help?](docs/images/help-prompt.svg) ![A guild member needs help](docs/images/help-call.svg)
 
@@ -115,6 +115,10 @@ Drawn from demo data (the players and numbers are made up).
 **Watching**: players you want to be alerted about, just for you.
 
 ![Watching](docs/images/watching.svg)
+
+**Guilds**: the enemy guilds you have fought, with Kill on sight and Guild War on each row.
+
+![Guilds](docs/images/guilds.svg)
 
 **Kill list**: who killed you, alone or as a group, and who gets an alert.
 
@@ -150,7 +154,7 @@ Drawn from demo data (the players and numbers are made up).
   Death. Shift-drag to move it. It is only visible while a marked player is in sight (during combat it sits there transparent, because it cannot be shown mid-fight). With several marked players nearby, each press targets the next one. Addon code
   cannot change the button in combat, so its macros are built beforehand and stepped
   through by a secure handler; they cover the players in sight plus as many others as fit.
-- **List** (`/mfd`): Killed me / My kills / Stats. Click a column to sort (click again to reverse, again to clear); shift-click adds further columns as tie breakers. The Alert checkbox decides per player
+- **Enemies** (`/mfd`): Killed me / My kills / Watching / Guilds. Click a column to sort (click again to reverse, again to clear); shift-click adds further columns as tie breakers. The Alert checkbox decides per player
   whether they set off the alert; `x` removes a player.
 - **Kill announcements**: a world PvP kill gets a banner and a chat line with a headline
   (First Blood, Revenge, Score Settled, Hat Trick, Rampage ...), a line about the victim
@@ -281,12 +285,12 @@ Drawn from demo data (the players and numbers are made up).
     ("Killed by Grim Halloway (60 Warrior) + 2"). When the same player has killed you 3 times in 5 minutes, it
     says you're being camped. Call for help, or Not now (it goes by itself after a minute). **Don't show again**
     on it (or Settings > Call for help prompt) stops the prompt; `/mfd sos` still calls, and being camped is
-    still said in chat.
+    still said in chat. It also comes up after a death nobody can be blamed for, when enemy players were near.
   - **At any time.** `/mfd sos` calls on whoever has had you targeted in the last 30 seconds, or your enemy
     target, or with nobody on you, just says where you are. Not in battlegrounds or instances, and not twice in
     20 seconds.
   - **Getting a call.** In the same zone, a popup with where (and the map coordinates, when the game gives
-    them) and who: **On my way** or **Can't**. Further away, a line in chat. `/mfd sos answer` is On my way to
+    them) and who: **On my way** or **Can't**. Everyone gets a line in chat. `/mfd sos answer` is On my way to
     the last call, `/mfd sos show` brings it back. Settings > Calls for help, or **Don't show again** on the popup,
     turns the popups off (the line in chat stays).
   - **On my way** tells the caller ("Wren is on the way (2 coming)"), puts a waypoint on the map (with TomTom,
@@ -407,8 +411,8 @@ Drawn from demo data (the players and numbers are made up).
   - Chat commands: `/mfd war propose [<guild> | target] [first <n>] [party | raid | guild] [minutes]`, for
     example `/mfd war propose bloodfang first 10` (part of a guild's name finds one you have fought), and the
     same `signup`, `leave` and so on as the Purge. `/mfd test war` tries one alone.
-- **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
-  Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
+- **Stats** tab (`/mfd stats [world | bg]` prints the same numbers in chat): buttons switch between World PvP,
+  Battlegrounds and Total, as on Matchups (World / BGs / Total on the Leaderboard). The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up over the account, so what happened
   before the addon counts: honorable kills (world, battleground or total), killing blows, deaths to players and kills per
   death. Best streak, fights won outnumbered, players killed, killed by, revenge kills and the names
@@ -426,7 +430,7 @@ Drawn from demo data (the players and numbers are made up).
   kills and deaths over time (7 days to all time), with type and search filters; click
   a chart column to list just that span, click a player anywhere to see only them.
   Point at a column for its day's (or week's) kills, deaths and kills per death. Above the chart are
-  the totals for what it shows ("Past 30 days: 117 kills, 53 deaths, 2.21 per death"; the column's own
+  the totals for what it shows ("Past 30 days: 117 kills  53 deaths  2.21 per death"; the column's own
   once one is clicked) and the most kills and deaths in one of its days, weeks or months.
   12 weeks has one column per calendar week (Monday to Sunday). **< Earlier** and **Later >** under the chart
   page back and forth one range at a time (the 12 weeks before, the 30 days before, and so
@@ -439,7 +443,7 @@ Drawn from demo data (the players and numbers are made up).
   faction can't be watched, as they can't be given a bounty or kill on sight. Watched players are alerted on like a
   player who killed you, for you alone: a watch is never sent to friends or guild and does not
   run out. The view lists each one with what the game last showed of them (level, race and
-  class, when and where last seen); the x stops watching, as does `/mfd remove <name>`. A player can be
+  class, when and where last seen); the x stops watching; `/mfd remove <name>` also takes them off Killed me and My kills. A player can be
   watched and on Killed me or My kills at the same time. Players added by hand to the list in
   older versions move to the watch list. Clicking the box lists the enemy players seen in the
   last half hour, newest first, and typing narrows it: click one to fill in their name, spelt
