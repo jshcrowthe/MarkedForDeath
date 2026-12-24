@@ -569,8 +569,7 @@ on, side by side, as a swipe, as an onion skin and in redline (`tools/compare_ht
 "Control-flow charts" have the same as plain pictures. The run also commits the pictures before and after to
 the branch `pictures/pr-<number>`, so that commit's page shows each one in GitHub's own image diff (2-up,
 swipe, onion skin, difference); the comment and the artifacts link there, and the branch is deleted when the
-pull request is closed. A comment says
-which windows and charts changed, with each changed chart's source diff, and the run's `pr-pictures` download
+pull request is closed. A comment says which windows and charts changed, with each changed chart's source diff, and the run's `pr-pictures` download
 holds them all, before, after and the difference.
 
 The pictures are close, not exact: the game's own art (class icons, the skull, fonts) is not available
@@ -600,8 +599,9 @@ released by GitHub Actions: it runs the tests, picks the version, zips the addon
   commits that changed a file under `MarkedForDeath/`; the GitHub release lists everything. The version
   bump also goes by the addon's commits alone.
 - **Game version:** from `## Interface:` in the `.toc`.
-- **No release:** pushes that only touch the README, tests or tools release nothing. Put `[skip ci]` in a
-  commit message to push an addon change without releasing it.
+- **No release:** pushes that only touch the README, tests or tools release nothing. Put `[skip ci]` in the
+  merge commit's message (the last commit pushed to `main`) to merge an addon change without releasing it;
+  GitHub reads it only there, and it skips the tests too.
 
 It needs one repository secret, `CF_API_TOKEN` (a CurseForge API token). `tools/package.sh` builds the same
 zip locally into `dist/`.
