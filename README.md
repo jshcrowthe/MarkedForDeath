@@ -240,7 +240,11 @@ Drawn from demo data (the players and numbers are made up).
   world kills from "World Honorable Kills"; battleground kills are killing blows only
   ("Battleground Killing Blows": honorable kills there are mostly somebody else's); battleground deaths
   are the "Deaths in ..." count of each battleground added up; world deaths are "Total deaths from other
-  players" less those. `/mfd gamestats` shows what was found. Players stay on the board while
+  players" less those. `/mfd gamestats` shows what was found. Your row is the character you are
+  logged in on: each character sends its own numbers, even where several share a name. The kills and
+  deaths the addon recorded before it told characters apart go to the first character to log in at
+  least as high a level as they were made at; `/mfd claim` gives them to the one you are on instead.
+  Players stay on the board while
   offline, with their last numbers. Guild numbers are also passed along: when a guild member logs in, the
   members who are on send what they hold of the rest of the guild, so the guild's board fills in even
   for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
@@ -405,8 +409,8 @@ Drawn from demo data (the players and numbers are made up).
     same `signup`, `leave` and so on as the Purge. `/mfd test war` tries one alone.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
-  (Achievements, Statistics tab), read per character and added up, so what happened before the addon
-  counts: honorable kills (world, battleground or total), killing blows, deaths to players and kills per
+  (Achievements, Statistics tab), read per character and added up over the account, so what happened
+  before the addon counts: honorable kills (world, battleground or total), killing blows, deaths to players and kills per
   death. Best streak, fights won outnumbered, players killed, killed by, revenge kills and the names
   under them (nemesis, favorite prey, zones, battle buddies) come from the addon's own records.
 - **Crimes** (dishonorable kills): kills of players so far below your level that they gave no honor (gray to

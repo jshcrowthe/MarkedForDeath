@@ -22,7 +22,7 @@ flowchart TD
     A["ADDON_LOADED (MarkedForDeath)"] --> B["Data:Init<br/>saved vars, defaults, session start"]
     B --> C[PLAYER_LOGIN]
     C --> D["Alert:Init<br/>banner, target button, badge"]
-    C --> E["HuntTarget:Init / Compact:Init<br/>Data:Backfill"]
+    C --> E["HuntTarget:Init / Compact:Init<br/>Data:Backfill, Data:Claim (my UnitGUID;<br/>old history to the first high enough)"]
     C --> F["register(ev) for the game events<br/>(pcall: unknown events skipped)"]
     C --> G["Social:Init<br/>RegisterAddonMessagePrefix MFD"]
     G --> H["Bounty:Init<br/>hand-added players become watches"]
@@ -64,7 +64,7 @@ flowchart TD
     D5 -->|world| HD["Help:Died (prompt)"]
     D5 --> UI
     RK -.->|"polled every 0.5s"| PC["Purge.Count reads history<br/>(k, v=blow, w=world)"]
-    RK -.->|"30s Social:Tick"| SC["Data:Score to S1 broadcast"]
+    RK -.->|"30s Social:Tick"| SC["Data:Score(scope, mine) to S1 broadcast<br/>(this character's entries only)"]
 ```
 
 `CHAT_MSG_SYSTEM` (`Track:OnSystemMessage`) stores the `|Hdeath:<id>` recap id that `RecapSources` uses later. A death recap that names players replaces the guess (enemies that targeted me in the last 8s, or else my enemy target at the moment of death). In a battleground, unless exactly one killer is known, the death is recorded as `(unknown)`. Nothing pushes data to Purge or Social: Purge re-reads history on every `Purge:Pump` and only counts `v="blow"`, and Social rebroadcasts on its 30s tick. Kills seen via `"group"` don't send `G1` or a party line, but they still add to the streak and multi-kill count and to the guild "PENTA KILL" burst.
@@ -131,7 +131,7 @@ flowchart TD
     TK["Social:Tick (30s, not in combat)"] -->|"Encode(Mine) ≠ lastSent"| BC
     BC --> Q["queue(how, to, text, prio)<br/>GUILD, WHISPER x50 friends, BN"]
     IN["CHAT_MSG_ADDON / BN_CHAT_MSG_ADDON<br/>Social:OnMessage, Social.Decode"] --> MINE{"i = my MARK?"}
-    MINE -->|yes| MN["db.myNames[UnitName] = sender<br/>(how others see my name)"]
+    MINE -->|yes| MN["db.myNames[UnitGUID] = sender<br/>(how others see my name)"]
     MINE -->|"R1 on GUILD"| OR["Social:OnRelay<br/>newer than held, not older than RELAY_AGE 30d"]
     MINE -->|"S1 GUILD, friend WHISPER or BN"| KP["keep → db.board[key]<br/>Board:Refresh, Compact:Refresh"]
     KP -->|"q=1"| ANS{"answered there in the last<br/>30s (GUILD) / 10s (one)?"}
