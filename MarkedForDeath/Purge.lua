@@ -1522,7 +1522,11 @@ local function help(kind)
         print(("  %s propose [party | raid | guild] [minutes] - propose one for your group or, if solo, your guild"):format(c))
     end
     print(("  %s signup | decline - answer the sign-up check (withdraw: take back a sign-up)"):format(c))
-    print(("  %s join | leave - join or leave once it has started"):format(c))
+    if k.closed then
+        print(("  %s leave - leave it (nobody can join once it has started)"):format(c))
+    else
+        print(("  %s join | leave - join or leave once it has started"):format(c))
+    end
     print(("  %s start | cancel | end - start it, cancel it, or end it early (leader only)"):format(c))
     print(("  %s takeover - take over if the leader leaves or goes AFK"):format(c))
     print(("  %s status - where they stand"):format(c))
