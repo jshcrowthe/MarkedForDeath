@@ -126,13 +126,16 @@ end
 -- PLAYER_LOGOUT (also fired by a /reload)
 function Data:Logout() self.db.lastLogout = time() end
 
--- kills and deaths since a time(); a death shared by several players counts once
-function Data:Since(from)
+-- kills and deaths since a time(); a death shared by several players counts once.
+-- mine: only the character logged in's (Data:IsMine).
+function Data:Since(from, mine)
     local h, kills, deaths, died = self.db.history, 0, 0, {}
     for i = #h, 1, -1 do
         local ev = h[i]
         if ev.t < from then break end
-        if ev.k == "k" then
+        if mine and not self:IsMine(ev) then
+            -- another character's
+        elseif ev.k == "k" then
             kills = kills + 1
         elseif not died[ev.t] then
             died[ev.t] = true

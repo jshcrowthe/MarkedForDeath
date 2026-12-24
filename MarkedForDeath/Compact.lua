@@ -31,10 +31,14 @@ end
 
 -- The lines shown: session, today, and the latest kill or death
 function Compact.Lines(now)
-    local sk, sd = Data:Since(Data.db.sessionStart or now)
-    local tk, td = Data:Since(midnight(now))
+    -- (this character's, as the leaderboard line under them)
+    local sk, sd = Data:Since(Data.db.sessionStart or now, true)
+    local tk, td = Data:Since(midnight(now), true)
     local streak = ns.Track.streak or 0
-    local last = Data.db.history[#Data.db.history]
+    local h, last = Data.db.history, nil
+    for i = #h, math.max(1, #h - 200), -1 do
+        if Data:IsMine(h[i]) then last = h[i] break end
+    end
     local third = "|cff8c8c94No kills or deaths yet|r"
     if last then
         local ago = U.Ago(last.t, now)
