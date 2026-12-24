@@ -11,8 +11,9 @@
 -- addon too; "on": always; "off": never. Only for my own
 -- killing blow, so two of us in the same fight do not both post it: whoever
 -- lands the blow says it. Each line waits PARTY_HOLD seconds (the "you have
--- slain" message can come after the honor one), then they go out in order,
--- PARTY_GAP apart.
+-- slain" message can come after the honor one) and goes out once the blow is
+-- known to be mine, PARTY_GAP apart; a line still unconfirmed when the kill's
+-- messages stop (Track.KILL_DEDUPE) was somebody else's blow and is dropped.
 -- Never more than one guild line per POST_GAP seconds.
 --
 -- Group talk: addon messages on the party / raid channel, prefix "MFD" (the
@@ -164,12 +165,22 @@ function Announce:Pump()
         U.Call(_G.SendChatMessage, table.remove(guildQueue, 1), "GUILD")
     end
     -- the party lines in order; mine to say only when the blow was mine
-    while partyQueue[1] and now >= partyQueue[1].at and now - (lastPost.PARTY or -math.huge) >= PARTY_GAP do
-        local p = table.remove(partyQueue, 1)
-        local how = Announce.PartyOn()
-        if how and ns.Track.LastVia(p.key) == "blow" then
-            lastPost.PARTY = now
-            U.Call(_G.SendChatMessage, p.text, how)
+    -- the lines whose blow is known: the first goes out; the ones never confirmed go
+    local i = 1
+    while partyQueue[i] and now >= partyQueue[i].at do
+        local p = partyQueue[i]
+        if ns.Track.LastVia(p.key) == "blow" then
+            if now - (lastPost.PARTY or -math.huge) < PARTY_GAP then break end
+            table.remove(partyQueue, i)
+            local how = Announce.PartyOn()
+            if how then
+                lastPost.PARTY = now
+                U.Call(_G.SendChatMessage, p.text, how)
+            end
+        elseif now >= p.at + ns.Track.KILL_DEDUPE then
+            table.remove(partyQueue, i)
+        else
+            i = i + 1
         end
     end
 end

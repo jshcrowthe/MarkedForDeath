@@ -44,6 +44,8 @@ local RELAY_MAX = 60         -- members per pass, the most recently heard from f
 local RELAY_AGE = 30 * 86400 -- numbers older than this are not passed along any more
 
 local outbox, lastSent, answered = {}, nil, {}
+local due = {}      -- key -> { how =, to =, at = }: an ask that came too soon after my last answer, answered at
+local answer
 local relayAt, relayed, pending = nil, nil, nil -- when to pass along, when I last did, key -> true still to send
 local heard = {}    -- key -> { t = how new the numbers somebody just passed along were, at = when }
 local owed = false  -- my own pass after login, still to be planned (the guild has no name yet)
@@ -250,6 +252,9 @@ function Social:Pump()
     end
     if relayAt and GetTime() >= relayAt then self:Relay() end
     local now = GetTime()
+    for key, d in pairs(due) do
+        if now >= d.at then due[key] = nil; answer(d.how, d.to, key) end
+    end
     budget = math.min(BURST, budget + (budgetAt and math.max(0, now - budgetAt) * PER_SECOND or 0))
     budgetAt = now
     if budget < 1 or now < waitUntil then return end
@@ -298,9 +303,14 @@ function Social:Tick()
     if Social.Encode(self:Mine()) ~= lastSent then self:Broadcast() end
 end
 
-local function answer(how, to, key)
+-- too soon after my last answer there: answered once the wait is over (one
+-- answer then covers every ask in between)
+answer = function(how, to, key)
     local now, wait = GetTime(), how == "GUILD" and REPLY_GUILD or REPLY_ONE
-    if answered[key] and now - answered[key] < wait then return end
+    if answered[key] and now - answered[key] < wait then
+        due[key] = { how = how, to = to, at = answered[key] + wait }
+        return
+    end
     answered[key] = now
     lastSent = Social.Encode(Social:Mine())
     queue(how, to, lastSent)

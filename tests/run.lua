@@ -276,6 +276,43 @@ Data:Remove("Gank Er")
 local _, deaths, kills = Data:Totals()
 check("totals survive removal", deaths + kills, 4)
 
+-- no recap and nobody targeting me: my target as I died is blamed, even if it changes before the timer runs
+do
+    local keepDied, prompted = ns.Help.Died, 0
+    ns.Help.Died = function() prompted = prompted + 1 end
+    now = now + 30
+    units.nameplate1target, units.nameplate2 = nil, nil
+    units.nameplate4 = { name = "Tar Getted", enemy = true }
+    Track:Tick()
+    Track:CombatStart()
+    units.target = units.nameplate4
+    Track:OnPlayerDead()
+    units.target = nil -- (released, or tabbed to someone else)
+    runTimers()
+    check("my target at the death is blamed", Data:Get("Tar Getted") and Data:Get("Tar Getted").deaths, 1)
+    check("and asked to call for help", prompted, 1)
+    -- nobody to blame, but enemies about: not counted, still asked to call for help
+    now = now + 30
+    Track:Tick()
+    printed = {}
+    Track:OnPlayerDead()
+    runTimers()
+    check("unblamed: nobody counted", Data:Get("Tar Getted").deaths, 1)
+    check("unblamed: told so", said("could not tell who did it"), true)
+    check("unblamed: still asked to call for help", prompted, 2)
+    -- and no enemies about at all: not asked
+    local keep1, keep3 = units.nameplate1, units.nameplate3
+    units.nameplate1, units.nameplate3, units.nameplate4 = nil, nil, nil
+    now = now + 60
+    Track:OnPlayerDead()
+    runTimers()
+    check("alone: not asked", prompted, 2)
+    units.nameplate1, units.nameplate3 = keep1, keep3
+    Track.inCombat = false
+    Data:Remove("Tar Getted")
+    ns.Help.Died = keepDied
+end
+
 -- adding by name: my own watch list, not a kill or a death (enemies have no /who)
 printed = {}
 ns.Verify:Add("jane doe")
@@ -1432,6 +1469,12 @@ Social:OnMessage("MFD", stat("New Comer", 1, 1, true), "GUILD", "New Comer-TestR
 now = now + 11
 pump()
 check("not again within a minute", #sent, 0)
+now = now + 20
+pump()
+check("a hello within the half minute is answered once it is over", #sent == 1 and sent[1].how .. " " .. sent[1].text:sub(1, 3), "GUILD S1;")
+now = now + 60
+pump()
+check("and only once", #sent, 1)
 Data.db.board["off line"], Data.db.board["new comer"] = nil, nil
 
 -- the board
@@ -1793,7 +1836,9 @@ do
     for k = #sent, 1, -1 do sent[k] = nil end
     An:RosterChanged()
     pumpFor(1)
-    check("a hello to the party", sent[#sent] and (sent[#sent].how .. " " .. sent[#sent].text), "PARTY G1;q=1;i=" .. An.MARK)
+    local hello
+    for _, m in ipairs(sent) do if m.how == "PARTY" then hello = m end end
+    check("a hello to the party", hello and (hello.how .. " " .. hello.text), "PARTY G1;q=1;i=" .. An.MARK)
     -- the game sends my own messages back, under my "First Last" name
     Data.db.myNames["Me Myself"] = "Me Myself Junior"
     An:OnMessage("MFD", "G1;q=1;i=" .. An.MARK, "PARTY", "Me Myself Junior-Test Realm")
@@ -1843,6 +1888,20 @@ do
     slay({ "Foe Six", "Foe Seven" }, true)
     pumpFor(5)
     check("honor kills (not my blows) are not posted", #partyLines(), 0)
+    -- the "you have slain" comes late: the line waits for it, and the one after
+    -- (a groupmate's blow) does not hold it up
+    lines = {}
+    now = now + 60
+    enemy(1, "Late Blow"); enemy(2, "Not Mine")
+    Track:OnHonor("Late Blow dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    Track:OnHonor("Not Mine dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    pumpFor(3)
+    check("a late blow: not posted before it is known", #partyLines(), 0)
+    Track:OnHostileDeath("You have slain Late Blow!")
+    pumpFor(1)
+    check("then posted", #partyLines(), 1)
+    pumpFor(10)
+    check("the other one never was", #partyLines(), 1)
     -- Never
     set.partyPosts = "off"
     lines = {}
@@ -2096,6 +2155,28 @@ end
     now = now + 3
     Bo:Pump()
     check("kill on sight stays up after a kill", #Bo:On("twin fang"), 1)
+    -- in a group the claim waits for the "you have slain", even when it comes late
+    Bo:OnMessage("MFD", wantedFrom("Dara Quill", "Slow Blow", "b"), "GUILD", "Dara Quill")
+    Bo:OnMessage("MFD", wantedFrom("Dara Quill", "Their Blow", "b"), "GUILD", "Dara Quill")
+    units.nameplate11 = { name = "Slow Blow", class = "MAGE", level = 60, enemy = true, guid = "Player-1-SLOW" }
+    units.nameplate12 = { name = "Their Blow", class = "MAGE", level = 60, enemy = true, guid = "Player-1-THEIR" }
+    Track:OnPlateAdded("nameplate11"); Track:OnPlateAdded("nameplate12")
+    function IsInGroup() return true end
+    Track:OnHonor("Their Blow dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    Track:OnHonor("Slow Blow dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    now = now + 3
+    Bo:Pump()
+    check("group: not claimed before the blow is known", #Bo:On("slow blow"), 1)
+    Track:OnHostileDeath("You have slain Slow Blow!")
+    now = now + 0.5
+    Bo:Pump()
+    check("group: claimed once it is mine", #Bo:On("slow blow"), 0)
+    now = now + 10
+    Bo:Pump()
+    check("group: a groupmate's blow is not claimed", #Bo:On("their blow"), 1)
+    IsInGroup = nil
+    units.nameplate11, units.nameplate12 = nil, nil
+    for id, x in pairs(Data.db.wanted) do if x.n == "Slow Blow" or x.n == "Their Blow" then Data.db.wanted[id] = nil end end
 
     -- my bounty, claimed by a guild member
     pump(); pump()

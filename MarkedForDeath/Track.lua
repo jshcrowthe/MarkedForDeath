@@ -409,6 +409,10 @@ function Track:Kill(name, via)
     ns.UI:Refresh()
 end
 
+-- how long a kill's messages keep arriving: a "you have slain" this late still
+-- makes it my blow (Announce and Bounty wait this long to know)
+Track.KILL_DEDUPE = KILL_DEDUPE
+
 -- how the latest kill of this player (key) was seen, while it is fresh
 function Track.LastVia(key)
     local last = key and lastKill[key]
@@ -540,6 +544,9 @@ function Track:OnPlayerDead()
         if rec.targetedMe and now - rec.targetedMe <= TARGET_WINDOW then add(key, "target") end
     end
 
+    -- my target as I died (by the time the recap is in, it may have changed)
+    local targetKey = self:IsEnemyPlayer("target") and U.Key(unitName("target"))
+
     -- the recap can arrive a moment after the death
     C_Timer.After(0.5, function()
         local recap = {}
@@ -551,9 +558,8 @@ function Track:OnPlayerDead()
             -- the recap knows who actually hit me: it replaces the guess
             via, order = {}, {}
             for _, key in ipairs(recap) do add(key, "recap") end
-        elseif #order == 0 and self.combatAt and now - self.combatAt <= 10 and self:IsEnemyPlayer("target") then
-            local key = U.Key(unitName("target"))
-            if key and seen[key] then add(key, "mytarget") end
+        elseif #order == 0 and self.combatAt and now - self.combatAt <= 10 and targetKey and seen[targetKey] then
+            add(targetKey, "mytarget")
         end
 
         Data.allies, Data.foes = allies, math.max(fought, #order)
@@ -566,9 +572,12 @@ function Track:OnPlayerDead()
             return
         end
         if #order == 0 then
+            -- not counted (it may have been a mob), but enemies were about: still a
+            -- reason to call for help
             for _, rec in pairs(seen) do
                 if now - rec.t <= 15 then
                     ns.Print("You died near enemy players, but I could not tell who did it. /mfd add <name> marks one by hand.")
+                    if ns.Help then ns.Help:Died() end
                     break
                 end
             end
