@@ -37,12 +37,9 @@ local heardFrom = {} -- sender key -> time() of their last call heard
 local prompt, popup
 
 local function me() return ns.Social.MyName() or "Me" end
-local function inGuild() return U.True(U.Call(_G.IsInGuild)) or U.Str(U.Call(_G.GetGuildInfo, "player")) ~= nil end
-local function inRaid() return U.True(U.Call(_G.IsInRaid)) end
-local function inGroup() return inRaid() or U.True(U.Call(_G.IsInGroup)) end
+local inGuild, inRaid, inGroup = U.InGuild, U.InRaid, U.InGroup
 local function inBattleground() return ns.Match and ns.Match.InBattleground() end
-local function mainZone(z) return type(z) == "string" and (z:match(", ([^,]+)$") or z) or nil end
-local function sub(z) return type(z) == "string" and (z:match("^([^,]+),") or z) or nil end
+local mainZone, sub = U.MainZone, U.SubZone
 
 -------------------------------------------------------------------------------
 -- Where I am, and who is on me

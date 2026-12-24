@@ -4,10 +4,11 @@
 -- Click opens the full window, drag moves it, right-click hides it. A switch
 -- at the bottom turns Kill on Sight on and off.
 -- Under it, one line says where I stand on the leaderboard: me against my
--- friends and guild by kills, or, during The Purge and for an hour after, the
--- Purge's killing blows. A click on it opens bars as in a damage meter (the
--- setting, or /mfd meter); a right-click switches world PvP, battlegrounds,
--- both (or, for The Purge, opens its tab).
+-- friends and guild by kills, or, during an event (The Purge, Pest Control,
+-- Guild War, Turf War, Last One Standing) and for an hour after, its
+-- standings. A click on it opens bars as in a damage meter (the setting, or
+-- /mfd meter); a right-click switches world PvP, battlegrounds, both (or, for
+-- an event, opens its tab).
 local _, ns = ...
 local U, Data, W = ns.U, ns.Data, ns.W
 

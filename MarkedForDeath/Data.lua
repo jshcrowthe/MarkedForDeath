@@ -8,6 +8,7 @@
 -- db.history is every kill and death, oldest first, never trimmed:
 --   { t = time(), k = "k" kill | "d" death, n = name, c = class, l = level,
 --     rc = race, rf = its token ("NightElf", the same in every language),
+--     g = their guild then (as far as the game showed it),
 --     z = zone, v = how it was detected, r = true for a revenge kill,
 --     ml = my own level then, w = "w" world | "b" battleground | "i" other instance,
 --     a = players on my side in the fight (me included), f = enemy players in it,
@@ -34,7 +35,7 @@ local DEFAULTS = {
     kos = false,    -- Kill on Sight: in world PvP every enemy player I can attack counts as marked
     wanted = true,  -- alerts for the bounties and kill on sight that friends and guild members put up (Bounty)
     wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
-    purgeInvites = "on", -- invitations to The Purge: "on" always, "world" not inside instances, "off" never (Purge)
+    purgeInvites = "on", -- invitations to events (The Purge and the rest): "on" always, "world" not inside instances, "off" never (Purge)
     helpPrompt = true, -- after a world PvP death, the prompt to call for help (Help)
     helpCalls = true, -- a popup when a guild or group member in my zone calls for help (Help)
     sightings = true, -- a chat line when a guild or group member sees a player I'm after (Sightings)
@@ -200,10 +201,7 @@ local function log(e, kind, zone, via, when, revenge)
 end
 
 -- "Sub zone, Zone" -> "Zone"
-local function mainZone(zone)
-    if type(zone) ~= "string" then return "Unknown" end
-    return zone:match(", ([^,]+)$") or zone
-end
+local function mainZone(zone) return U.MainZone(zone) or "Unknown" end
 
 -- I died in PvP. Once per death, however many players it is pinned on.
 function Data:CountDeath(zone)
