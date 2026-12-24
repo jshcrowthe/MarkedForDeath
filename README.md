@@ -425,8 +425,10 @@ Drawn from demo data (the players and numbers are made up).
 - **History** tab (`/mfd history [name]`): every kill and death is kept. A chart shows
   kills and deaths over time (7 days to all time), with type and search filters; click
   a chart column to list just that span, click a player anywhere to see only them.
-  12 weeks has one column per calendar week (Monday to Sunday), and its tooltip gives the
-  week's kills, deaths and kills per death. **< Earlier** and **Later >** under the chart
+  Point at a column for its day's (or week's) kills, deaths and kills per death. Above the chart are
+  the totals for what it shows ("Past 30 days: 117 kills, 53 deaths, 2.21 per death"; the column's own
+  once one is clicked) and the most kills and deaths in one of its days, weeks or months.
+  12 weeks has one column per calendar week (Monday to Sunday). **< Earlier** and **Later >** under the chart
   page back and forth one range at a time (the 12 weeks before, the 30 days before, and so
   on), the list with it, so you can see how any week went. All time, once it covers more
   than two months, is drawn in whole weeks too. Crimes (dishonorable kills) count in it like any other kill.
