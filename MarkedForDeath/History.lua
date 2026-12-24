@@ -5,6 +5,8 @@
 --   type     kills, deaths or both (the list only: the chart always shows both)
 --   search   part of a player's name or of a zone; narrows chart and list
 --   a click on a chart column narrows the list to that span of time
+--   Earlier / Later page the chart (and the list with it) back through time, one
+--   range at a time: 12 weeks of weekly columns, week by week, back to the first kill
 local _, ns = ...
 local U, Data, W = ns.U, ns.Data, ns.W
 
@@ -15,8 +17,9 @@ local DAY = 86400
 local HROWS, ROW_H = 8, 22
 local CHART_H, MAX_BARS = 84, 30
 -- key, button text, number of columns, days per column (nil: fitted to the data)
+-- (12 weeks: calendar weeks, Monday to Sunday)
 local RANGES = {
-    { "7d", "7 days", 7, 1 }, { "30d", "30 days", 30, 1 }, { "12w", "12 weeks", 12, 7 },
+    { "7d", "7 days", 7, 1 }, { "30d", "30 days", 30, 1 }, { "12w", "12 weeks", 12, 7, weeks = true },
     { "1y", "1 year", 12, 30 }, { "all", "All time" },
 }
 local KINDS = { { "all", "All" }, { "k", "Kills" }, { "d", "Deaths" } }
@@ -36,6 +39,7 @@ local COLS = {
 
 local pane, rows, bars = nil, {}, {}
 local range, kindFilter, search, drill, offset = "30d", "all", "", nil, 0
+local page = 0 -- how many ranges back the chart shows (0: up to today)
 local group      -- a Data:Groups() group: only its deaths / kills are shown
 local rangeBefore -- the range in use before a single player was focused: restored on the way back
 local shown = {} -- the rows as filtered now
@@ -76,30 +80,58 @@ function History.Rows(list)
 end
 function History.Open(inst, on) opened[inst.id] = on or nil end
 
--- the start of the day after `now`: where the chart ends
-local function tomorrow(now)
+-- midnight, `days` days after the day `now` is in (by the calendar: a day
+-- with a clock change is 23 or 25 hours, and the edges stay on midnight)
+local function midnight(now, days)
     local d = date("*t", now)
-    d.hour, d.min, d.sec = 0, 0, 0
-    return time(d) + DAY
+    return time({ year = d.year, month = d.month, day = d.day + days, hour = 0, min = 0, sec = 0 })
 end
+-- how many days after `now`'s day the week after it starts (Monday)
+local function toNextWeek(now)
+    local back = (date("*t", now).wday + 5) % 7 -- days since Monday (wday: 1 is Sunday)
+    return 7 - back
+end
+-- the start of the day after `now`: where the chart ends
+local function tomorrow(now) return midnight(now, 1) end
+-- the start of the week after the one `now` is in (Monday, midnight)
+local function nextWeek(now) return midnight(now, toNextWeek(now)) end
+History.NextWeek = nextWeek
 
--- Where the chosen range starts and how it is cut into columns:
--- from, column width in seconds, number of columns.
-function History.Span(key, now, first)
-    local stop = tomorrow(now)
+-- Where the chosen range starts and how it is cut into columns: from, column
+-- width in days (as seconds), number of columns, and the columns' edges (n + 1
+-- times, each a midnight). back: how many ranges back (Earlier), 0 for the one
+-- up to today.
+local function edges(now, stopDay, per, n)
+    local out = {}
+    for i = 0, n do out[i + 1] = midnight(now, stopDay - (n - i) * per) end
+    return out[1], per * DAY, n, out
+end
+function History.Span(key, now, first, back)
+    back = back or 0
     for _, r in ipairs(RANGES) do
-        if r[1] == key and r[3] then return stop - r[3] * r[4] * DAY, r[4] * DAY, r[3] end
+        if r[1] == key and r[3] then
+            local stopDay = (r.weeks and toNextWeek(now) or 1) - back * r[3] * r[4]
+            return edges(now, stopDay, r[4], r[3])
+        end
     end
-    -- all time: whole days per column, as few columns as cover it, at most MAX_BARS
-    local days = math.max(1, math.ceil((stop - (first or now)) / DAY))
+    -- all time: whole days per column, as few columns as cover it, at most MAX_BARS;
+    -- over two months, whole weeks (Monday to Sunday). (+1: a clock change in
+    -- between makes the count an hour short of whole days)
+    local days = math.max(1, math.ceil((tomorrow(now) - (first or now) + 3600) / DAY))
+    if days > 60 then
+        local stopDay = toNextWeek(now)
+        days = math.ceil((nextWeek(now) - (first or now) + 3600) / DAY)
+        local per = 7 * math.ceil(days / (7 * MAX_BARS))
+        return edges(now, stopDay, per, math.ceil(days / per))
+    end
     local per = math.ceil(days / MAX_BARS)
-    local n = math.max(7, math.ceil(days / per))
-    return stop - n * per * DAY, per * DAY, n
+    return edges(now, 1, per, math.max(7, math.ceil(days / per)))
 end
 
 local function span(b)
-    if b.to - b.from <= DAY then return date("%a %b %d", b.from) end
-    return date("%b %d", b.from) .. " - " .. date("%b %d", b.to - 1)
+    if b.to - b.from <= DAY + 3600 then return date("%a %b %d", b.from) end
+    local weekly = b.to - b.from <= 7 * DAY + 3600 and b.to - b.from >= 7 * DAY - 3600
+    return (weekly and "Week of " or "") .. date("%b %d", b.from) .. " - " .. date("%b %d", b.to - 1)
 end
 
 local function count(n, one, many) return n .. " " .. (n == 1 and one or many) end
@@ -225,7 +257,7 @@ function History:Build(frame)
 
     -- controls
     pane.ranges = choice(pane, RANGES, W.SUB, 74, function(key)
-        range, drill, offset = key, nil, 0
+        range, drill, offset, page = key, nil, 0, 0
         History:Refresh()
     end)
     pane.kinds = choice(pane, KINDS, W.SUB + 402, 62, function(key)
@@ -272,6 +304,7 @@ function History:Build(frame)
             GameTooltip:AddLine(span(d))
             GameTooltip:AddLine(count(d.kills, "kill", "kills"), W.GREEN[1], W.GREEN[2], W.GREEN[3])
             GameTooltip:AddLine(count(d.deaths, "death", "deaths"), W.RED[1], W.RED[2], W.RED[3])
+            if d.deaths > 0 then GameTooltip:AddLine(("%.2f kills per death"):format(d.kills / d.deaths), 0.8, 0.8, 0.8) end
             GameTooltip:AddLine("Click to list just this", 0.6, 0.6, 0.6)
             GameTooltip:Show()
         end)
@@ -285,10 +318,24 @@ function History:Build(frame)
         end)
         bars[i] = b
     end
+    -- back and forth through time, a range at a time
+    local function pager(text, tipTitle, tipText, step)
+        local b = W.button(pane, text, 74, 18)
+        b:SetScript("OnClick", function()
+            page, drill, offset = math.max(0, page + step), nil, 0
+            History:Refresh()
+        end)
+        W.tip(b, tipTitle, tipText)
+        return b
+    end
+    pane.earlier = pager("< Earlier", "Earlier", "The range before this one: the 12 weeks before, the 30 days before, and so on.", 1)
+    pane.earlier:SetPoint("TOPLEFT", chart, "BOTTOMLEFT", 0, -3)
+    pane.later = pager("Later >", "Later", "The range after this one, back towards today.", -1)
+    pane.later:SetPoint("TOPRIGHT", chart, "BOTTOMRIGHT", 0, -3)
     pane.axisFrom = W.label(pane, "GameFontDisableSmall")
-    pane.axisFrom:SetPoint("TOPLEFT", chart, "BOTTOMLEFT", 0, -3)
+    pane.axisFrom:SetPoint("LEFT", pane.earlier, "RIGHT", 8, 0)
     pane.axisTo = W.label(pane, "GameFontDisableSmall")
-    pane.axisTo:SetPoint("TOPRIGHT", chart, "BOTTOMRIGHT", 0, -3)
+    pane.axisTo:SetPoint("RIGHT", pane.later, "LEFT", -8, 0)
 
     -- list
     local head = CreateFrame("Frame", nil, pane)
@@ -319,8 +366,8 @@ end
 -- columns; also used by the tests.
 function History.Compute(now)
     local h = Data.db.history
-    local from, width, n = History.Span(range, now, h[1] and h[1].t)
-    local base = Data:History({ text = search, from = from })
+    local from, width, n, cuts = History.Span(range, now, h[1] and h[1].t, page)
+    local base = Data:History({ text = search, from = from, to = page > 0 and cuts[n + 1] or nil })
     if group then
         local only = {}
         for _, ev in ipairs(base) do
@@ -328,7 +375,7 @@ function History.Compute(now)
         end
         base = only
     end
-    local cols = Data.Buckets(base, from, width, n)
+    local cols = Data.Buckets(base, from, width, n, cuts)
     local list = {}
     for _, ev in ipairs(base) do
         if (kindFilter == "all" or ev.k == kindFilter)
@@ -375,7 +422,18 @@ function History:Refresh()
         count(kills, "kill", "kills"), count(deaths, "death", "deaths"), ratio))
     pane.scale:SetText("tallest column: " .. top)
     pane.axisFrom:SetText(cols[1] and date("%b %d, %Y", cols[1].from) or "")
-    pane.axisTo:SetText("today")
+    pane.axisTo:SetText(page == 0 and "today" or (cols[#cols] and date("%b %d, %Y", cols[#cols].to - 1) or ""))
+    -- Earlier while there is history before the chart (not for all time); Later once gone back
+    local first = Data.db.history[1]
+    if range ~= "all" and first and cols[1] and first.t < cols[1].from then pane.earlier:Show() else pane.earlier:Hide() end
+    if range ~= "all" and page > 0 then pane.later:Show() else pane.later:Hide() end
+    -- the dates sit beside the buttons, or at the chart's edges without them
+    pane.axisFrom:ClearAllPoints()
+    if pane.earlier:IsShown() then pane.axisFrom:SetPoint("LEFT", pane.earlier, "RIGHT", 8, 0)
+    else pane.axisFrom:SetPoint("TOPLEFT", pane.chart, "BOTTOMLEFT", 0, -6) end
+    pane.axisTo:ClearAllPoints()
+    if pane.later:IsShown() then pane.axisTo:SetPoint("RIGHT", pane.later, "LEFT", -8, 0)
+    else pane.axisTo:SetPoint("TOPRIGHT", pane.chart, "BOTTOMRIGHT", 0, -6) end
     local slot = (W.WIDTH - 24) / #cols
     local bw = math.max(2, math.floor((slot - 6) / 2))
     for i, b in ipairs(bars) do
@@ -485,7 +543,7 @@ end
 -- in use before.
 function History:Search(text, onlyGroup)
     local was = search ~= "" or group ~= nil
-    search, drill, offset = U.Trim(text or ""), nil, 0
+    search, drill, offset, page = U.Trim(text or ""), nil, 0, 0
     group = onlyGroup
     if search ~= "" or group then
         if not was then rangeBefore = range end
@@ -498,10 +556,10 @@ end
 
 -- typed into the window's search box: narrows what is shown, the range stays
 function History:Type(text)
-    search, drill, offset = U.Trim(text or ""), nil, 0
+    search, drill, offset, page = U.Trim(text or ""), nil, 0, 0 -- (a search starts from today, as a new range does)
     self:Refresh()
 end
 
 -- tests
-function History.Set(r, k, s, d) range, kindFilter, search, drill = r, k, s or "", d end
+function History.Set(r, k, s, d, back) range, kindFilter, search, drill, page = r, k, s or "", d, back or 0 end
 function History.Get() return range, search, drill, group end

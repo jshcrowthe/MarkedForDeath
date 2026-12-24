@@ -18,7 +18,7 @@ local GROUPS = {
     { "players", "Enemies", { { "marked", "Killed me" }, { "kills", "My kills" }, { "watch", "Watching" }, { "guilds", "Guilds" } } },
     { "past", "History", { { "history", "History" }, { "matchups", "Matchups" } } },
     { "social", "Friends & Guild", { { "board", "Leaderboard" }, { "bounty", "Bounties" } } },
-    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Pest Control" } }, always = true }, -- world PvP events
+    { "events", "Events", { { "purge", "The Purge" }, { "hunt", "Pest Control" }, { "war", "Guild War" }, { "turf", "Turf War" }, { "lms", "Last Standing" } }, always = true }, -- world PvP events
     { "stats", "Stats", { { "stats", "Stats" } } },
 }
 local groupOf, lastView = {}, {}
@@ -141,19 +141,245 @@ local function button(parent, text, w, h)
     b.bg = fill(b, "BACKGROUND", PANEL)
     b.bg:SetAllPoints()
     b.edge = outline(b, LINE)
+    -- the text stays inside the button: too long, the game cuts it short ("...")
+    -- and the tooltip has it whole
     b.label = label(b, "GameFontHighlightSmall")
-    b.label:SetPoint("CENTER")
+    b.label:SetPoint("LEFT", 4, 0)
+    b.label:SetPoint("RIGHT", -4, 0)
+    b.label:SetJustifyH("CENTER")
     b.label:SetText(text)
     b.hover = function(on)
         if on then b.bg:SetColorTexture(0.20, 0.20, 0.23, 1) else b.bg:SetColorTexture(PANEL[1], PANEL[2], PANEL[3], 1) end
     end
+    b:SetScript("OnEnter", function()
+        b.hover(true)
+        if b.label.IsTruncated and b.label:IsTruncated() then
+            GameTooltip:SetOwner(b, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(b.label:GetText())
+            GameTooltip:Show()
+        end
+    end)
+    b:SetScript("OnLeave", function() b.hover(false); GameTooltip:Hide() end)
+    return b
+end
+
+-- the items of a list ({ { key, text } }) that go with what is typed: those
+-- starting with it (or a word in them starting with it) first, then any with it
+-- inside. Nothing typed: all of them, as they are.
+function UI.Filter(list, typed)
+    typed = type(typed) == "string" and typed:lower():gsub("^%s+", ""):gsub("%s+$", "") or ""
+    if typed == "" then return list end
+    local first, rest = {}, {}
+    for _, it in ipairs(list) do
+        local t = tostring(it[2] or it[1]):lower()
+        local at = t:find(typed, 1, true)
+        if at == 1 or (at and t:sub(at - 1, at - 1):match("[%s%p]")) then first[#first + 1] = it
+        elseif at then rest[#rest + 1] = it end
+    end
+    for _, it in ipairs(rest) do first[#first + 1] = it end
+    return first
+end
+
+-- A box to type in with a list under it, narrowed as you type: pick with a click,
+-- the arrow keys and Enter, or Enter on what is typed (free: anything typed may be
+-- picked, not just what is on the list). The v on the right opens the whole list.
+--   source(): { { key, text } }   pick(key, text, asTyped)   o.free, o.ghost (the grey text when empty)
+local COMBO_ROWS, COMBO_ROW_H = 8, 20
+local function combo(parent, w, source, pick, o)
+    o = o or {}
+    local box = CreateFrame("EditBox", nil, parent)
+    box:SetSize(w, 24)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(48)
+    box:SetFontObject("GameFontHighlightSmall")
+    box:SetTextInsets(8, 26, 0, 0)
+    local bg = fill(box, "BACKGROUND", PANEL)
+    bg:SetAllPoints()
+    outline(box, LINE)
+    box.under = fill(box, "ARTWORK", ACCENT)
+    box.under:SetPoint("BOTTOMLEFT")
+    box.under:SetPoint("BOTTOMRIGHT")
+    box.under:SetHeight(2)
+    box.ghost = label(box, "GameFontDisableSmall")
+    box.ghost:SetPoint("LEFT", 8, 0)
+    box.ghost:SetText(o.ghost or "Type to search")
+    box.picked = "" -- what it shows when not being typed in: the pick
+
+    local list = CreateFrame("Frame", nil, box)
+    list:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 0, -2)
+    list:SetWidth(w)
+    list:SetFrameStrata("FULLSCREEN_DIALOG") -- over the window it is in
+    list:EnableMouse(true)
+    local lbg = fill(list, "BACKGROUND", { 0.09, 0.09, 0.1 }, 1)
+    lbg:SetAllPoints()
+    outline(list, LINE)
+    list:Hide()
+    box.list = list
+    list.rows = {}
+    list.off, list.at = 0, 1
+    for i = 1, COMBO_ROWS do
+        local r = CreateFrame("Button", nil, list)
+        r:SetHeight(COMBO_ROW_H)
+        r:SetPoint("TOPLEFT", 1, -1 - (i - 1) * COMBO_ROW_H)
+        r:SetPoint("RIGHT", -1, 0)
+        r.glow = fill(r, "BACKGROUND", { 1, 1, 1 }, 0.10)
+        r.glow:SetAllPoints()
+        r.glow:Hide()
+        r.label = label(r, "GameFontHighlightSmall")
+        r.label:SetPoint("LEFT", 8, 0)
+        r.label:SetPoint("RIGHT", -8, 0)
+        r:SetScript("OnEnter", function() list.at = list.off + i; box.Draw() end)
+        r:SetScript("OnClick", function() box.Choose(list.off + i) end)
+        list.rows[i] = r
+    end
+    list.more = label(list, "GameFontDisableSmall")
+    list.more:SetPoint("BOTTOMLEFT", 8, 4)
+    list.none = label(list, "GameFontDisableSmall")
+    list.none:SetPoint("TOPLEFT", 8, -5)
+    list.none:SetPoint("RIGHT", -8, 0)
+    list:EnableMouseWheel(true)
+    list:SetScript("OnMouseWheel", function(_, delta)
+        local most = math.max(0, #(list.items or {}) - COMBO_ROWS)
+        list.off = math.max(0, math.min(most, list.off - delta))
+        box.Draw()
+    end)
+
+    function box.Draw()
+        local items = list.items or {}
+        for i, r in ipairs(list.rows) do
+            local it = items[list.off + i]
+            if it then
+                r.label:SetText(it[2])
+                if list.off + i == list.at then r.glow:Show() else r.glow:Hide() end
+                r:Show()
+            else
+                r:Hide()
+            end
+        end
+        local typed = U.Trim(box:GetText() or "") or ""
+        if #items == 0 then
+            list.none:SetText(o.free and typed ~= "" and ('Enter: "' .. typed .. '"') or (o.none or "Nothing to pick yet."))
+            list.none:Show()
+        else
+            list.none:Hide()
+        end
+        local more = #items - list.off - COMBO_ROWS
+        if more > 0 then list.more:SetText(("%d more: keep typing, or scroll"):format(more)); list.more:Show() else list.more:Hide() end
+        list:SetHeight(math.max(1, math.min(#items, COMBO_ROWS)) * COMBO_ROW_H + 2 + (#items == 0 and 6 or 0) + (more > 0 and 16 or 0))
+    end
+    -- the list, for what is typed (all of it: nothing typed, or the v)
+    function box.Open(all)
+        local typed = not all and U.Trim(box:GetText() or "") or ""
+        list.items = UI.Filter(source() or {}, typed)
+        -- (free: what is typed may be taken as it is even when some on the list go with it)
+        if o.free and typed ~= "" and #list.items > 0 then
+            local same = false
+            for _, it in ipairs(list.items) do
+                if tostring(it[2] or it[1]):lower() == typed:lower() then same = true break end
+            end
+            -- (UI.Filter made a new list for what is typed: adding to it is safe)
+            if not same then list.items[#list.items + 1] = { typed, ('Use "%s"'):format(typed), typed } end
+        end
+        list.off, list.at = 0, 1
+        box.Draw()
+        list:Show()
+    end
+    function box.Close() list:Hide() end
+    -- pick the i-th on the list, or what is typed when nothing is (free)
+    function box.Choose(i)
+        local it = list.items and list.items[i or list.at]
+        local typed = U.Trim(box:GetText() or "")
+        list:Hide()
+        box:ClearFocus()
+        if it then
+            pick(it[1], it[3] or it[2], it[3] ~= nil)
+        elseif o.free and typed and typed ~= "" and typed ~= box.picked then
+            pick(typed, typed)
+        end
+        box.ShowPick()
+    end
+    -- what it shows when not typed in
+    function box.Set(text)
+        box.picked = text or ""
+        if not (box.HasFocus and box:HasFocus()) then box.ShowPick() end
+    end
+    function box.ShowPick()
+        box:SetText(box.picked)
+        if box.picked == "" then box.ghost:Show() else box.ghost:Hide() end
+    end
+
+    box:SetScript("OnEditFocusGained", function(self)
+        self:SetText("") -- (type over it; Escape or clicking away puts it back)
+        self.ghost:Show()
+        self.Open(true)
+    end)
+    box:SetScript("OnEditFocusLost", function(self)
+        -- (a click on the list takes the focus first: let its click land)
+        local function later()
+            C_Timer.After(0.2, function()
+                if self.HasFocus and self:HasFocus() then return end
+                if list:IsShown() and list.IsMouseOver and list:IsMouseOver() then return later() end
+                list:Hide(); self.ShowPick()
+            end)
+        end
+        later()
+    end)
+    box:SetScript("OnTextChanged", function(self, user)
+        local t = self:GetText() or ""
+        if t == "" then self.ghost:Show() else self.ghost:Hide() end
+        if user then self.Open(false) end
+    end)
+    box:SetScript("OnEnterPressed", function(self) self.Choose() end)
+    box:SetScript("OnTabPressed", function(self) self.Choose() end)
+    box:SetScript("OnEscapePressed", function(self) list:Hide(); self:ClearFocus(); self.ShowPick() end)
+    -- the window closed (or another tab) while typing: let go of the keyboard
+    box:SetScript("OnHide", function(self) list:Hide(); self:ClearFocus() end)
+    if box.SetAltArrowKeyMode then box:SetAltArrowKeyMode(false) end
+    box:SetScript("OnArrowPressed", function(_, key)
+        local n = #(list.items or {})
+        if n == 0 then return end
+        if key == "DOWN" then list.at = math.min(n, list.at + 1) elseif key == "UP" then list.at = math.max(1, list.at - 1) else return end
+        if list.at > list.off + COMBO_ROWS then list.off = list.at - COMBO_ROWS end
+        if list.at <= list.off then list.off = list.at - 1 end
+        box.Draw()
+    end)
+
+    -- the v: the whole list
+    local v = CreateFrame("Button", nil, box)
+    v:SetSize(22, 22)
+    v:SetPoint("RIGHT", -1, 0)
+    v.label = label(v, "GameFontHighlightSmall", DIM)
+    v.label:SetPoint("CENTER", 0, 0)
+    v.label:SetText("v")
+    v:SetScript("OnClick", function()
+        if list:IsShown() then list:Hide(); box:ClearFocus(); box.ShowPick() return end
+        box:SetFocus() -- (which opens it)
+        if not list:IsShown() then box.Open(true) end
+    end)
+    box.toggle = v
+    return box
+end
+
+-- "Don't show again": a small grey link at the foot of a popup
+local function dontShow(parent, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(120, 14)
+    b.label = label(b, "GameFontDisableSmall")
+    b.label:SetPoint("CENTER", 0, 0)
+    b.label:SetJustifyH("CENTER")
+    b.label:SetText("Don't show again")
+    b.hover = function(on)
+        if on then b.label:SetTextColor(1, 1, 1) else b.label:SetTextColor(DIM[1], DIM[2], DIM[3]) end
+    end
     b:SetScript("OnEnter", function() b.hover(true) end)
     b:SetScript("OnLeave", function() b.hover(false) end)
+    b:SetScript("OnClick", onClick)
     return b
 end
 
 -- shared with History.lua
 ns.W = {
+    combo = combo, dontShow = dontShow,
     fill = fill, outline = outline, label = label, button = button, tip = tip, WIDTH = WIDTH, SUB = SUB,
     BG = BG, PANEL = PANEL, LINE = LINE, ACCENT = ACCENT, DIM = DIM, RED = RED, GREEN = GREEN,
     SKULL = SKULL, CLASS_ICONS = CLASS_ICONS,
@@ -199,6 +425,10 @@ local function rowTooltip(self)
     end
     if e.lastSeen then
         GameTooltip:AddLine("Last seen " .. U.Ago(e.lastSeen) .. (e.seenZone and (" in " .. e.seenZone) or ""), 0.8, 0.8, 0.8)
+    end
+    local s = ns.Sightings.Last(e.name)
+    if s and (not e.lastSeen or s.t > e.lastSeen) then
+        GameTooltip:AddLine(("Seen by %s %s ago in %s"):format(s.by, U.Ago(s.t), s.z or "?"), 0.8, 0.8, 0.8)
     end
     -- the groups they were part of
     for _, kind in ipairs({ "d", "k" }) do
@@ -422,26 +652,13 @@ end
 -------------------------------------------------------------------------------
 -- Window
 -------------------------------------------------------------------------------
+ns.Move.Spot("windowPos", { "CENTER", "CENTER", 0, 0 })
 local function build()
     frame = CreateFrame("Frame", "MarkedForDeathFrame", UIParent)
     frame:SetSize(WIDTH, TOP + ROWS * ROW_H + 50)
-    local pos = Data:Settings().windowPos
-    if type(pos) == "table" and pos[1] then
-        frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
-    else
-        frame:SetPoint("CENTER")
-    end
+    ns.Move.Place(frame, "windowPos")
     frame:SetFrameStrata("DIALOG")
-    frame:EnableMouse(true)
-    frame:SetMovable(true)
-    frame:SetClampedToScreen(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, rel, x, y = self:GetPoint(1)
-        if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings().windowPos = { point, rel, x, y } end
-    end)
+    ns.Move.Drag(frame, "windowPos")
     frame:Hide()
     table.insert(UISpecialFrames, "MarkedForDeathFrame") -- Escape closes it
 
@@ -516,7 +733,7 @@ local function build()
     frame.divider = fill(frame, "BORDER", LINE)
     frame.divider:SetPoint("TOPLEFT", 12 + SUB - 10, -72)
     frame.divider:SetSize(1, 22)
-    frame.nodivider = { players = true }
+    frame.nodivider = { players = true, events = true } -- (the events have their buttons lower down)
 
     -- One search box for every tab with a list, always in the same place: at
     -- the right of the tab row. What it searches depends on the tab.
@@ -778,7 +995,7 @@ local function build()
         if user then suggest() end
     end)
     add:SetScript("OnClick", submit)
-    frame:SetScript("OnHide", function() pop:Hide() end)
+    frame:HookScript("OnHide", function() pop:Hide() end) -- (after Move.Drag's: both run)
 
     local hint = label(frame, "GameFontDisableSmall")
     hint:SetPoint("LEFT", add, "RIGHT", 12, 0)
@@ -977,7 +1194,7 @@ function UI:ShowPurge(id, which)
     if not frame then build() end
     frame:Show()
     if id then ns.Purge.Select(id) end
-    kind = which == "hunt" and "hunt" or ns.Purge.Kind(id and ns.Purge.Get(id)) -- a race hunt is on its own tab
+    kind = ns.Purge.KINDS[which or ""] and which or ns.Purge.Kind(id and ns.Purge.Get(id)) -- each kind is on its own tab
     self:Refresh()
 end
 
@@ -1008,8 +1225,11 @@ function UI:Refresh()
         deaths, deaths == 1 and "death" or "deaths", kills, kills == 1 and "kill" or "kills"))
 
     local counts = { marked = #Data:List("marked"), kills = #Data:List("kills"), history = #Data.db.history, bounty = ns.Bounty:Count(), watch = ns.Bounty:Count("w"), guilds = #Data:Guilds(),
-        purge = ns.Purge.OnCount(nil, "purge") > 0 and ns.Purge.OnCount(nil, "purge") or nil,
-        hunt = ns.Purge.OnCount(nil, "hunt") > 0 and ns.Purge.OnCount(nil, "hunt") or nil }
+    }
+    for k in pairs(ns.Purge.KINDS) do
+        local n = ns.Purge.OnCount(nil, k)
+        counts[k] = n > 0 and n or nil
+    end
     local group = groupOf[kind]
     if group then lastView[group] = kind end
     for k, b in pairs(tabs) do
@@ -1096,7 +1316,7 @@ function UI:Refresh()
     elseif kind == "guilds" then
         frame.guilds:Show()
         ns.Guilds:Refresh()
-    elseif kind == "purge" or kind == "hunt" then -- (one view for both: it shows the one picked)
+    elseif ns.Purge.KINDS[kind] then -- (one view for every kind of event: it shows the one picked)
         ns.Purge.SetKind(kind)
         frame.purge:Show()
         ns.Purge:Refresh()

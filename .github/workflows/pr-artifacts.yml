@@ -1,0 +1,229 @@
+name: Pull request pictures
+
+# On every pull request: what it changes, to look at (tools/pr_artifacts.sh).
+# Every window of the addon, drawn with demo data, and every control-flow chart
+# in docs/flows.md, as they are on the base branch and in the pull request,
+# with a picture of the difference for each one that changed. All of it is
+# attached to the run as the artifact "pr-pictures":
+#   renders/after/   every window as it is in the pull request (PNG and SVG)
+#   renders/before/  the windows that changed, as they are on the base branch
+#   renders/diff/    Before | After | Changes (the pixels that differ, in red)
+#   flows/after/     every chart (Mermaid source and PNG)
+#   flows/before/    the charts that changed, as they are on the base branch
+#   flows/diff/      Before | After with what changed in red, and the source's diff
+# The same pictures go to the pull request's Artifacts tab (GitHub's pull
+# request artifacts, gh pr-artifact), written to report/ by tools/pr_artifacts.sh:
+#   "Windows compared", "Control-flow charts compared"  pages to compare each
+#       picture on: side by side, swipe, onion skin and redline (embedded HTML)
+#   "Windows", "Control-flow charts"  the difference pictures in plain Markdown Each push saves a new version of each, tied to its
+# commit, so the tab shows the pictures for the commit being looked at.
+# The pictures also go on the branch pictures/pr-<number> as a before commit
+# and an after commit, whose page is GitHub's own image diff (2-up, swipe,
+# onion skin); it is deleted when the pull request is closed.
+# A comment on the pull request says what changed and links all of it.
+# A stacked pull request (gh stack) is compared with the one below it; when
+# that one merges and GitHub moves this one onto main, it is drawn again
+# ("edited" with a new base), so the comment always matches the base shown.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, closed]
+
+permissions:
+  contents: write # (gh pr-artifact needs it to upload the pictures it attaches)
+  pull-requests: write
+
+jobs:
+  pictures:
+    if: github.event.action != 'closed' && (github.event.action != 'edited' || github.event.changes.base != null)
+    # (on the job, so a title edit, which skips it, cancels nothing)
+    concurrency:
+      group: pr-pictures-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq luajit librsvg2-bin fonts-liberation fonts-dejavu-core python3-pil
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # In a stack GitHub runs this against the stack's trunk (github.base_ref is main
+      # for every layer); the pull request's own base is the layer below it, and
+      # comparing with that shows only this layer's changes.
+      - name: Base
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          base="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq .base.ref 2>/dev/null || true)"
+          base="${base:-$GITHUB_BASE_REF}"
+          git fetch -q origin "+refs/heads/$base:refs/remotes/origin/$base" || base="$GITHUB_BASE_REF"
+          below="$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$base" --state open --json number --jq '.[0].number' 2>/dev/null || true)"
+          echo "ref=$base" >> "$GITHUB_OUTPUT"
+          echo "below=$below" >> "$GITHUB_OUTPUT"
+
+      - name: Draw and compare
+        run: tools/pr_artifacts.sh "origin/${{ steps.base.outputs.ref }}" pr
+
+      - name: README pictures up to date?
+        id: readme
+        run: |
+          tools/render.sh "$RUNNER_TEMP/readme" >/dev/null
+          stale=""
+          for f in "$RUNNER_TEMP"/readme/*.svg; do
+            cmp -s "$f" "docs/images/$(basename "$f")" || stale="$stale $(basename "$f" .svg)"
+          done
+          echo "stale=$stale" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: pr-pictures
+          path: pr
+          if-no-files-found: error
+
+      # GitHub's own image diff (2-up, swipe, onion skin, difference) is shown for
+      # pictures changed by a commit: two commits on the branch pictures/pr-<number>,
+      # the pictures before and then after (windows/<name>.png, charts/<name>.png),
+      # make the second one's page that view. The reports link to it.
+      - name: GitHub image diff
+        id: imgdiff
+        continue-on-error: true # a pull request from a fork may not push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE: ${{ steps.base.outputs.ref }}
+        run: |
+          ws="$PWD"
+          [ -s pr/report/windows.tsv ] || [ -s pr/report/charts.tsv ] || exit 0
+          work="$RUNNER_TEMP/imgdiff"
+          mkdir -p "$work" && cd "$work"
+          git init -q
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          put() { # column (2 before, 3 after)
+            rm -rf windows charts
+            mkdir -p windows charts
+            for kind in windows charts; do
+              [ -f "$ws/pr/report/$kind.tsv" ] || continue
+              while IFS=$'\t' read -r name before after _; do
+                pic="$([ "$1" = 2 ] && echo "$before" || echo "$after")"
+                if [ "$pic" != "-" ] && [ -f "$ws/$pic" ]; then cp "$ws/$pic" "$kind/$name.png"; fi
+              done < "$ws/pr/report/$kind.tsv"
+            done
+            git add -A
+          }
+          put 2
+          git commit -q --allow-empty -m "Before: $BASE (pictures for #$PR)"
+          put 3
+          git commit -q --allow-empty -m "After: ${HEAD_SHA::7} (pictures for #$PR)"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" HEAD:refs/heads/pictures/pr-$PR
+          echo "url=https://github.com/$GITHUB_REPOSITORY/commit/$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Links to the image diff
+        env:
+          URL: ${{ steps.imgdiff.outputs.url }}
+        run: |
+          cd pr/report
+          shopt -s nullglob
+          if [ -n "$URL" ]; then
+            sed -i "s|@@IMAGE_DIFF@@|$URL|g" *.md *.html
+          else # (no image diff: no links to it)
+            sed -i '/@@IMAGE_DIFF@@/d' *.md
+            perl -pi -e 's|<a class="?gh"?[^>]*\@\@IMAGE_DIFF\@\@[^>]*>.*?</a>||g' *.html
+          fi
+
+      - name: Publish to the Artifacts tab
+        id: tab
+        continue-on-error: true # a pull request from a fork may not publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh extension install github/gh-pr-artifact --pin v0.5.1
+          cd pr/report
+          shopt -s nullglob
+          # the pages to compare on (embedded HTML, every picture inside)
+          for page in *-compared-*.html; do
+            name="$(sed -n '1s/^<!-- name: \(.*\) -->$/\1/p' "$page")"
+            [ -n "$name" ] || continue
+            gh pr-artifact publish "$PR" --repo "$GITHUB_REPOSITORY" --commit "$HEAD_SHA" "$page#$name"
+          done
+          # and the plain ones (Markdown, the pictures attached)
+          for doc in *.md; do
+            name="$(sed -n '1s/^<!-- name: \(.*\) -->$/\1/p' "$doc")"
+            [ -n "$name" ] || continue
+            args=()
+            while read -r pic; do args+=(--attach "$pic"); done \
+              < <(grep -o '](\.\./[^)]*\.png)' "$doc" | sed 's/^](//; s/)$//' | sort -u)
+            gh pr-artifact publish "$PR" --repo "$GITHUB_REPOSITORY" --commit "$HEAD_SHA" \
+              --name "$name" --body-file "$doc" "${args[@]}"
+          done
+          echo "url=https://github.com/$GITHUB_REPOSITORY/pull/$PR/artifacts" >> "$GITHUB_OUTPUT"
+
+      - name: Comment
+        continue-on-error: true # a pull request from a fork may not comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          URL: ${{ steps.upload.outputs.artifact-url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TAB: ${{ steps.tab.outputs.url }}
+          IMGDIFF: ${{ steps.imgdiff.outputs.url }}
+          STALE: ${{ steps.readme.outputs.stale }}
+          BASE: ${{ steps.base.outputs.ref }}
+          below: ${{ steps.base.outputs.below }}
+        run: |
+          {
+            echo "<!-- pr-pictures -->"
+            echo "### What this changes, to look at"
+            echo
+            if [ -n "$below" ]; then
+              echo "Compared with #$below (\`$BASE\`), the pull request below this one in its stack: only this layer's changes are shown."
+            else
+              echo "Compared with \`$BASE\`."
+            fi
+            echo
+            if [ -n "$TAB" ]; then
+              [ -z "$IMGDIFF" ] || echo "**[Compare them in GitHub's image diff]($IMGDIFF)**: every changed window and chart in 2-up, swipe, onion skin and difference."
+              [ -z "$IMGDIFF" ] || echo
+              echo "**The pictures are on the [Artifacts tab]($TAB)** for ${HEAD_SHA::7}: \"Windows compared\" and \"Control-flow charts compared\" show each one side by side, as a swipe, as an onion skin and in redline; \"Windows\" and \"Control-flow charts\" are the same as plain pictures."
+              echo
+            fi
+            # (a comment holds 65536 characters: a long chart diff is cut, the artifact has it all)
+            head -c 60000 pr/summary.md
+            echo
+            echo "[Download everything]($URL) as a zip: every window and chart, before, after and the differences."
+            if [ -n "$STALE" ]; then
+              echo
+              echo "The README pictures are out of date for:$STALE. Run \`tools/render.sh docs/images\` and commit the result."
+            fi
+          } > comment.md
+          cat comment.md >> "$GITHUB_STEP_SUMMARY"
+          id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- pr-pictures -->") or startswith("<!-- ui-renders -->")) | .id' | head -1)"
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md >/dev/null
+          else
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md
+          fi
+
+  # a closed pull request's pictures for GitHub's image diff go with it
+  cleanup:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete the pictures branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/pictures/pr-$PR" || true

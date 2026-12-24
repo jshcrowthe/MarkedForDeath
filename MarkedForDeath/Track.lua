@@ -134,10 +134,14 @@ function Track:Scan(unit, now)
         Data:Seen(key, rec, Track.Zone())
         if unverified and e.verified then ns.Verify:OnFirstSight(e) end
     end
-    local want = alive and ns.Bounty:Wanted(key, rec.guild, rec.faction)
+    -- (or on someone who called for help, whom I'm on my way to)
+    local want = alive and (ns.Bounty:Wanted(key, rec.guild, rec.faction) or (ns.Help and ns.Help.Wanted(key)))
     local bg = ns.Match.InBattleground()
     if want and bg and want.k ~= "w" then want = nil end -- friends' and guild's: world PvP only
     if want and want.k == "w" then ns.Bounty.Seen(want, rec, Track.Zone()) end
+    -- a marked player, or one with a bounty or kill on sight by name, in world PvP: the guild and group
+    -- hear where. (Not a whole guild's members: too many. Not my own watch list: that one is mine alone.)
+    if alive and not bg and ns.Sightings and ((e and Data:IsMarked(key)) or ns.Sightings.Told(want)) then ns.Sightings:Saw(key, rec, now) end
     if alive and e and Data:IsMarked(key) then
         ns.Alert:Sighted(key, rec, now)
     elseif want and bg then
@@ -170,7 +174,8 @@ local PLATES, OTHERS, GROUP = {}, {
     "target", "focus", "mouseover", "softenemy", "softinteract", "targettarget", "focustarget", "mouseovertarget", "pettarget",
     "arena1", "arena2", "arena3", "arena4", "arena5",
 }, {}
-for i = 1, 40 do PLATES[i] = "nameplate" .. i end
+local POLLED = {} -- (the plates polled by number: one followed by event among them is not looked at twice)
+for i = 1, 40 do PLATES[i] = "nameplate" .. i; POLLED[PLATES[i]] = true end
 for i = 1, 4 do GROUP[#GROUP + 1] = "party" .. i .. "target" end
 for i = 1, 40 do GROUP[#GROUP + 1] = "raid" .. i .. "target" end
 
@@ -182,8 +187,10 @@ function Track:Tick()
         if key then inSight[key] = true else self:Helper(unit, now) end
     end
     for unit in pairs(plates) do
-        local key = self:Scan(unit, now)
-        if key then inSight[key] = true else self:Helper(unit, now) end
+        if not POLLED[unit] then
+            local key = self:Scan(unit, now)
+            if key then inSight[key] = true else self:Helper(unit, now) end
+        end
     end
     for _, unit in ipairs(OTHERS) do
         if not self:Scan(unit, now) then self:Helper(unit, now) end
@@ -580,7 +587,7 @@ function Track:OnPlayerDead()
                 Data:IsMarked(key) and " Marked for death." or "")) end
             ns.Debug("attributed by", via[key])
         end
-        if bg then ns.Match:Death(names) end
+        if bg then ns.Match:Death(names) elseif ns.Help then ns.Help:Died() end -- (world PvP: call for help?)
         ns.UI:Refresh()
     end)
 end

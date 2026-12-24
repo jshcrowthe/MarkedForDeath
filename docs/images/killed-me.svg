@@ -10,81 +10,81 @@
 <g opacity="1.00"><circle cx="22.0" cy="16.5" r="8.2" fill="#f2f2f2"/><rect x="17.5" y="21.0" width="9.0" height="6.2" rx="1.5" fill="#f2f2f2"/>
 <circle cx="18.7" cy="16.5" r="2.2" fill="#16161a"/><circle cx="25.3" cy="16.5" r="2.2" fill="#16161a"/></g>
 <text x="40.0" y="23.7" font-size="16" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Marked for Death</text>
-<text x="178.6" y="22.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16 alerting   <tspan fill="#ff5c5c">59 deaths</tspan>   <tspan fill="#6be67a">107 kills</tspan></text>
+<text x="178.6" y="22.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16 alerting   <tspan fill="#ff5c5c">109 deaths</tspan>   <tspan fill="#6be67a">223 kills</tspan></text>
 <rect x="831.0" y="7.0" width="22.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="831.0" y="7.0" width="22.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="831.0" y="28.0" width="22.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="831.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="852.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="839.3" y="21.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">x</text>
+<text x="842.0" y="21.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="755.0" y="7.0" width="70.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="755.0" y="7.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="755.0" y="28.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="755.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="824.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="770.0" y="21.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Compact</text>
+<text x="790.0" y="21.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Compact</text>
 <rect x="679.0" y="7.0" width="70.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="679.0" y="7.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="679.0" y="28.0" width="70.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="679.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="748.0" y="7.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="695.3" y="21.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Settings</text>
+<text x="714.0" y="21.6" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Settings</text>
 <rect x="12.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="12.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="135.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="66.0" width="124.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="54.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Enemies</text>
+<text x="74.0" y="59.5" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Enemies</text>
 <rect x="12.0" y="72.0" width="100.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="12.0" y="72.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="93.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="111.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="12.0" y="92.0" width="100.0" height="2.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="31.4" y="86.5" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Killed me  16</text>
+<text x="62.0" y="86.5" font-size="10" text-anchor="middle" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Killed me  16</text>
 <rect x="116.0" y="72.0" width="100.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="116.0" y="72.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="116.0" y="93.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="116.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="215.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="138.8" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">My kills  16</text>
+<text x="166.0" y="86.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">My kills  16</text>
 <rect x="220.0" y="72.0" width="100.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="220.0" y="72.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="220.0" y="93.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="220.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="319.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="243.3" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Watching  4</text>
+<text x="270.0" y="86.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Watching  4</text>
 <rect x="324.0" y="72.0" width="100.0" height="22.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="324.0" y="72.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="324.0" y="93.0" width="100.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="324.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="423.0" y="72.0" width="1.0" height="22.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="353.6" y="86.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Guilds  4</text>
+<text x="374.0" y="86.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Guilds  4</text>
 <rect x="140.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="140.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="140.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="140.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="263.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="186.0" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">History</text>
+<text x="202.0" y="59.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">History</text>
 <rect x="268.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="268.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="268.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="268.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="391.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="295.3" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Friends &amp; Guild</text>
+<text x="330.0" y="59.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Friends &amp; Guild</text>
 <rect x="396.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="396.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="396.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="396.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="519.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="442.3" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Events</text>
+<text x="458.0" y="59.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Events</text>
 <rect x="524.0" y="44.0" width="124.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="524.0" y="44.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="524.0" y="67.0" width="124.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="524.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="647.0" y="44.0" width="1.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
-<text x="574.2" y="59.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
+<text x="586.0" y="59.5" font-size="10" text-anchor="middle" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Stats</text>
 <rect x="668.0" y="44.0" width="180.0" height="24.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="668.0" y="44.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
 <rect x="668.0" y="67.0" width="180.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.080"/>
@@ -100,38 +100,38 @@
 <text x="484.0" y="121.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">I killed</text>
 <text x="544.0" y="121.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Last death</text>
 <text x="620.0" y="121.5" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Died at</text>
-<rect x="18.0" y="134.0" width="16.0" height="16.0" rx="3" fill="rgb(198,155,109)" fill-opacity="1.00"/>
-<text x="26.0" y="146.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">W</text>
-<text x="44.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(199,156,110)" fill-opacity="1.00" xml:space="preserve">Nok Varr  <tspan fill="#8c8c94">+3 groups</tspan></text>
-<text x="240.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">57</text>
-<text x="272.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
-<text x="414.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">5</text>
-<text x="484.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">7</text>
-<text x="544.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">4h ago</text>
-<text x="620.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Light's Hope, Eastern Plaguelands</text>
-<rect x="802.0" y="134.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="802.0" y="134.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="149.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="134.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="817.0" y="134.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="805.0" y="137.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="825.8" y="145.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
+<g opacity="1.00"><circle cx="26.0" cy="140.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="144.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
+<circle cx="23.4" cy="140.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="140.8" r="1.8" fill="#16161a"/></g>
+<text x="44.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">-  Group of 2</tspan>   <tspan fill="#0070dd">Cass Wren</tspan>, <tspan fill="#ff7c0a">Rusk Tallow</tspan></text>
+<text x="414.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">1</text>
+<text x="544.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2h ago</text>
+<text x="620.0" y="145.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warsong Gulch</text>
 <rect x="8.0" y="154.0" width="836.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<g opacity="1.00"><circle cx="26.0" cy="164.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="168.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
-<circle cx="23.4" cy="164.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="164.8" r="1.8" fill="#16161a"/></g>
-<text x="44.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">-  Group of 2</tspan>   <tspan fill="#c69b6d">Nok Varr</tspan>, <tspan fill="#aad372">Otho Brack</tspan></text>
-<text x="414.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">2</text>
-<text x="544.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">6h ago</text>
-<text x="620.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Alterac Valley</text>
-<rect x="18.0" y="182.0" width="16.0" height="16.0" rx="3" fill="rgb(198,155,109)" fill-opacity="1.00"/>
-<text x="26.0" y="194.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">W</text>
-<text x="44.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(199,156,110)" fill-opacity="1.00" xml:space="preserve">        Nok Varr  <tspan fill="#8c8c94">+3 groups</tspan></text>
-<text x="240.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">57</text>
+<rect x="18.0" y="158.0" width="16.0" height="16.0" rx="3" fill="rgb(0,112,221)" fill-opacity="1.00"/>
+<text x="26.0" y="170.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">S</text>
+<text x="44.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(0,112,222)" fill-opacity="1.00" xml:space="preserve">        Cass Wren  <tspan fill="#8c8c94">+3 groups</tspan></text>
+<text x="240.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
+<text x="272.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Troll</text>
+<text x="414.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">10</text>
+<text x="484.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">16</text>
+<text x="544.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2h ago</text>
+<text x="620.0" y="169.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warsong Gulch</text>
+<rect x="802.0" y="158.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="802.0" y="158.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="173.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="158.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="817.0" y="158.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="805.0" y="161.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="825.8" y="169.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
+<rect x="18.0" y="182.0" width="16.0" height="16.0" rx="3" fill="rgb(255,124,10)" fill-opacity="1.00"/>
+<text x="26.0" y="194.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">D</text>
+<text x="44.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(255,125,10)" fill-opacity="1.00" xml:space="preserve">        Rusk Tallow  <tspan fill="#8c8c94">+4 groups</tspan></text>
+<text x="240.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">56</text>
 <text x="272.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
-<text x="414.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">5</text>
-<text x="484.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">7</text>
-<text x="544.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">4h ago</text>
-<text x="620.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Light's Hope, Eastern Plaguelands</text>
+<text x="414.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">11</text>
+<text x="484.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">12</text>
+<text x="544.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2h ago</text>
+<text x="620.0" y="193.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warsong Gulch</text>
 <rect x="802.0" y="182.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="802.0" y="182.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="802.0" y="197.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
@@ -140,15 +140,15 @@
 <rect x="805.0" y="185.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="825.8" y="193.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="8.0" y="202.0" width="836.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<rect x="18.0" y="206.0" width="16.0" height="16.0" rx="3" fill="rgb(170,211,114)" fill-opacity="1.00"/>
-<text x="26.0" y="218.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">H</text>
-<text x="44.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(171,212,115)" fill-opacity="1.00" xml:space="preserve">        Otho Brack  <tspan fill="#8c8c94">+3 groups</tspan></text>
+<rect x="18.0" y="206.0" width="16.0" height="16.0" rx="3" fill="rgb(0,112,221)" fill-opacity="1.00"/>
+<text x="26.0" y="218.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">S</text>
+<text x="44.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(0,112,222)" fill-opacity="1.00" xml:space="preserve">Cass Wren  <tspan fill="#8c8c94">+3 groups</tspan></text>
 <text x="240.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
-<text x="272.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Orc</text>
-<text x="414.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">4</text>
-<text x="484.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">7</text>
-<text x="544.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">6h ago</text>
-<text x="620.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Alterac Valley</text>
+<text x="272.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Troll</text>
+<text x="414.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">10</text>
+<text x="484.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">16</text>
+<text x="544.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2h ago</text>
+<text x="620.0" y="217.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warsong Gulch</text>
 <rect x="802.0" y="206.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="802.0" y="206.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="802.0" y="221.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
@@ -156,15 +156,15 @@
 <rect x="817.0" y="206.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="805.0" y="209.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="825.8" y="217.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
-<rect x="18.0" y="230.0" width="16.0" height="16.0" rx="3" fill="rgb(255,244,104)" fill-opacity="1.00"/>
-<text x="26.0" y="242.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">R</text>
-<text x="44.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(255,245,105)" fill-opacity="1.00" xml:space="preserve">Dred Colm  <tspan fill="#8c8c94">+1 group</tspan></text>
-<text x="240.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">54</text>
-<text x="272.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Orc</text>
-<text x="414.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">4</text>
-<text x="484.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">7</text>
-<text x="544.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">19h ago</text>
-<text x="620.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Blackrock Mountain, Burning Steppes</text>
+<rect x="18.0" y="230.0" width="16.0" height="16.0" rx="3" fill="rgb(255,124,10)" fill-opacity="1.00"/>
+<text x="26.0" y="242.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">D</text>
+<text x="44.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(255,125,10)" fill-opacity="1.00" xml:space="preserve">Rusk Tallow  <tspan fill="#8c8c94">+4 groups</tspan></text>
+<text x="240.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">56</text>
+<text x="272.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
+<text x="414.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">11</text>
+<text x="484.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">12</text>
+<text x="544.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2h ago</text>
+<text x="620.0" y="241.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warsong Gulch</text>
 <rect x="802.0" y="230.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="802.0" y="230.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="802.0" y="245.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
@@ -173,61 +173,61 @@
 <rect x="805.0" y="233.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="825.8" y="241.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="8.0" y="250.0" width="836.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<g opacity="1.00"><circle cx="26.0" cy="260.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="264.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
-<circle cx="23.4" cy="260.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="260.8" r="1.8" fill="#16161a"/></g>
-<text x="44.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">+  Group of 2</tspan>   <tspan fill="#0070dd">Bram Stonejaw</tspan>, <tspan fill="#3fc6ea">Yara Venn</tspan></text>
-<text x="414.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">2</text>
-<text x="544.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">1d ago</text>
-<text x="620.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tarren Mill, Hillsbrad Foothills</text>
-<rect x="18.0" y="278.0" width="16.0" height="16.0" rx="3" fill="rgb(63,198,234)" fill-opacity="1.00"/>
-<text x="26.0" y="290.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">M</text>
-<text x="44.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(64,199,235)" fill-opacity="1.00" xml:space="preserve">Yara Venn  <tspan fill="#8c8c94">+3 groups</tspan></text>
-<text x="240.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
-<text x="272.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
-<text x="414.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">7</text>
-<text x="484.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">10</text>
-<text x="544.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">1d ago</text>
+<rect x="18.0" y="254.0" width="16.0" height="16.0" rx="3" fill="rgb(135,135,237)" fill-opacity="1.00"/>
+<text x="26.0" y="266.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">W</text>
+<text x="44.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(135,135,237)" fill-opacity="1.00" xml:space="preserve">Hexa Morrow  <tspan fill="#8c8c94">+4 groups</tspan></text>
+<text x="240.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
+<text x="272.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
+<text x="414.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">10</text>
+<text x="484.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">10</text>
+<text x="544.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">14h ago</text>
+<text x="620.0" y="265.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Warsong Gulch</text>
+<rect x="802.0" y="254.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="802.0" y="254.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="269.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="254.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="817.0" y="254.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="805.0" y="257.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="825.8" y="265.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
+<g opacity="1.00"><circle cx="26.0" cy="284.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="288.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
+<circle cx="23.4" cy="284.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="284.8" r="1.8" fill="#16161a"/></g>
+<text x="44.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">+  Group of 3</tspan>   <tspan fill="#8787ed">Hexa Morrow</tspan>, <tspan fill="#ffffff">Lune Harrow</tspan>, <tspan fill="#ff7c0a">Rusk Tallow</tspan></text>
+<text x="414.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">1</text>
+<text x="544.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16h ago</text>
 <text x="620.0" y="289.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tarren Mill, Hillsbrad Foothills</text>
-<rect x="802.0" y="278.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="802.0" y="278.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="293.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="278.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="817.0" y="278.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="805.0" y="281.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="825.8" y="289.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="8.0" y="298.0" width="836.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<g opacity="1.00"><circle cx="26.0" cy="308.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="312.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
-<circle cx="23.4" cy="308.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="308.8" r="1.8" fill="#16161a"/></g>
-<text x="44.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">+  Group of 2</tspan>   <tspan fill="#fff468">Sable Finch</tspan>, <tspan fill="#8787ed">Sim Hollis</tspan></text>
-<text x="414.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">2</text>
-<text x="544.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2d ago</text>
-<text x="620.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Blackrock Mountain, Burning Steppes</text>
-<rect x="18.0" y="326.0" width="16.0" height="16.0" rx="3" fill="rgb(255,244,104)" fill-opacity="1.00"/>
-<text x="26.0" y="338.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">R</text>
-<text x="44.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(255,245,105)" fill-opacity="1.00" xml:space="preserve">Sable Finch  <tspan fill="#8c8c94">+3 groups</tspan></text>
-<text x="240.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
-<text x="272.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
-<text x="414.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">8</text>
-<text x="484.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">4</text>
-<text x="544.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2d ago</text>
-<text x="620.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Blackrock Mountain, Burning Steppes</text>
-<rect x="802.0" y="326.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="802.0" y="326.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="341.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="326.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="817.0" y="326.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="805.0" y="329.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="825.8" y="337.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
+<rect x="18.0" y="302.0" width="16.0" height="16.0" rx="3" fill="rgb(255,255,255)" fill-opacity="1.00"/>
+<text x="26.0" y="314.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">P</text>
+<text x="44.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve">Lune Harrow  <tspan fill="#8c8c94">+5 groups</tspan></text>
+<text x="240.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">44</text>
+<text x="272.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Troll</text>
+<text x="414.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">11</text>
+<text x="484.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">11</text>
+<text x="544.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">16h ago</text>
+<text x="620.0" y="313.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tarren Mill, Hillsbrad Foothills</text>
+<rect x="802.0" y="302.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="802.0" y="302.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="317.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="302.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="817.0" y="302.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="805.0" y="305.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="825.8" y="313.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
+<g opacity="1.00"><circle cx="26.0" cy="332.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="336.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
+<circle cx="23.4" cy="332.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="332.8" r="1.8" fill="#16161a"/></g>
+<text x="44.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">+  Group of 2</tspan>   <tspan fill="#0070dd">Bram Stonejaw</tspan>, <tspan fill="#ff7c0a">Fenn Oake</tspan></text>
+<text x="414.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">3</text>
+<text x="544.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">1d ago</text>
+<text x="620.0" y="337.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Light's Hope, Eastern Plaguelands</text>
 <rect x="8.0" y="346.0" width="836.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<rect x="18.0" y="350.0" width="16.0" height="16.0" rx="3" fill="rgb(135,135,237)" fill-opacity="1.00"/>
-<text x="26.0" y="362.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">W</text>
-<text x="44.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(135,135,237)" fill-opacity="1.00" xml:space="preserve">Sim Hollis  <tspan fill="#8c8c94">+3 groups</tspan></text>
-<text x="240.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">48</text>
-<text x="272.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Orc</text>
-<text x="414.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">6</text>
-<text x="484.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">10</text>
-<text x="544.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2d ago</text>
-<text x="620.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Blackrock Mountain, Burning Steppes</text>
+<rect x="18.0" y="350.0" width="16.0" height="16.0" rx="3" fill="rgb(0,112,221)" fill-opacity="1.00"/>
+<text x="26.0" y="362.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">S</text>
+<text x="44.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(0,112,222)" fill-opacity="1.00" xml:space="preserve">Bram Stonejaw  <tspan fill="#8c8c94">+5 groups</tspan></text>
+<text x="240.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">58</text>
+<text x="272.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
+<text x="414.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">14</text>
+<text x="484.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">9</text>
+<text x="544.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">1d ago</text>
+<text x="620.0" y="361.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Light's Hope, Eastern Plaguelands</text>
 <rect x="802.0" y="350.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="802.0" y="350.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="802.0" y="365.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
@@ -235,15 +235,15 @@
 <rect x="817.0" y="350.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="805.0" y="353.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="825.8" y="361.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
-<rect x="18.0" y="374.0" width="16.0" height="16.0" rx="3" fill="rgb(170,211,114)" fill-opacity="1.00"/>
-<text x="26.0" y="386.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">H</text>
-<text x="44.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(171,212,115)" fill-opacity="1.00" xml:space="preserve">Ilsa Kray  <tspan fill="#8c8c94">+2 groups</tspan></text>
+<rect x="18.0" y="374.0" width="16.0" height="16.0" rx="3" fill="rgb(255,124,10)" fill-opacity="1.00"/>
+<text x="26.0" y="386.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">D</text>
+<text x="44.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(255,125,10)" fill-opacity="1.00" xml:space="preserve">Fenn Oake  <tspan fill="#8c8c94">+4 groups</tspan></text>
 <text x="240.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
-<text x="272.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Troll</text>
-<text x="414.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">6</text>
-<text x="484.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">6</text>
-<text x="544.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2d ago</text>
-<text x="620.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Arathi Basin</text>
+<text x="272.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Tauren</text>
+<text x="414.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">10</text>
+<text x="484.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">14</text>
+<text x="544.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">1d ago</text>
+<text x="620.0" y="385.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Light's Hope, Eastern Plaguelands</text>
 <rect x="802.0" y="374.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
 <rect x="802.0" y="374.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
 <rect x="802.0" y="389.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
@@ -252,28 +252,28 @@
 <rect x="805.0" y="377.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
 <text x="825.8" y="385.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="8.0" y="394.0" width="836.0" height="24.0" fill="rgb(255,255,255)" fill-opacity="0.030"/>
-<rect x="18.0" y="398.0" width="16.0" height="16.0" rx="3" fill="rgb(135,135,237)" fill-opacity="1.00"/>
-<text x="26.0" y="410.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">W</text>
-<text x="44.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(135,135,237)" fill-opacity="1.00" xml:space="preserve">Hexa Morrow  <tspan fill="#8c8c94">+2 groups</tspan></text>
-<text x="240.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
-<text x="272.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
-<text x="414.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">5</text>
-<text x="484.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">3</text>
-<text x="544.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">3d ago</text>
-<text x="620.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Gadgetzan, Tanaris</text>
-<rect x="802.0" y="398.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
-<rect x="802.0" y="398.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="413.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="802.0" y="398.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="817.0" y="398.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
-<rect x="805.0" y="401.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
-<text x="825.8" y="409.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
-<g opacity="1.00"><circle cx="26.0" cy="428.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="432.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
-<circle cx="23.4" cy="428.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="428.8" r="1.8" fill="#16161a"/></g>
-<text x="44.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">+  Group of 3</tspan>   <tspan fill="#fff468">Dred Colm</tspan>, <tspan fill="#ff7c0a">Fenn Oake</tspan>, <tspan fill="#aad372">Ilsa Kray</tspan></text>
-<text x="414.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">1</text>
-<text x="544.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">4d ago</text>
+<g opacity="1.00"><circle cx="26.0" cy="404.8" r="6.6" fill="#f2f2f2"/><rect x="22.4" y="408.4" width="7.2" height="5.0" rx="1.5" fill="#f2f2f2"/>
+<circle cx="23.4" cy="404.8" r="1.8" fill="#16161a"/><circle cx="28.6" cy="404.8" r="1.8" fill="#16161a"/></g>
+<text x="44.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(255,255,255)" fill-opacity="1.00" xml:space="preserve"><tspan fill="#ffd11a">+  Group of 2</tspan>   <tspan fill="#ffffff">Lune Harrow</tspan>, <tspan fill="#3fc6ea">Yara Venn</tspan></text>
+<text x="414.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">1</text>
+<text x="544.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2d ago</text>
+<text x="620.0" y="409.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Blackrock Mountain, Burning Steppes</text>
+<rect x="18.0" y="422.0" width="16.0" height="16.0" rx="3" fill="rgb(63,198,234)" fill-opacity="1.00"/>
+<text x="26.0" y="434.2" font-size="11.5" font-weight="700" text-anchor="middle" fill="#111">M</text>
+<text x="44.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(64,199,235)" fill-opacity="1.00" xml:space="preserve">Yara Venn  <tspan fill="#8c8c94">+5 groups</tspan></text>
+<text x="240.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">60</text>
+<text x="272.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Undead</text>
+<text x="414.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(255,92,92)" fill-opacity="1.00" xml:space="preserve">12</text>
+<text x="484.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(107,230,122)" fill-opacity="1.00" xml:space="preserve">18</text>
+<text x="544.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">2d ago</text>
 <text x="620.0" y="433.6" font-size="10" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">Blackrock Mountain, Burning Steppes</text>
+<rect x="802.0" y="422.0" width="16.0" height="16.0" fill="rgb(28,28,33)" fill-opacity="1.000"/>
+<rect x="802.0" y="422.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="437.0" width="16.0" height="1.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="802.0" y="422.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="817.0" y="422.0" width="1.0" height="16.0" fill="rgb(255,255,255)" fill-opacity="0.250"/>
+<rect x="805.0" y="425.0" width="10.0" height="10.0" fill="rgb(204,31,31)" fill-opacity="1.000"/>
+<text x="825.8" y="433.3" font-size="12" text-anchor="start" fill="rgb(140,140,148)" fill-opacity="1.00" xml:space="preserve">x</text>
 <rect x="850.0" y="130.0" width="4.0" height="312.0" fill="rgb(255,255,255)" fill-opacity="0.050"/>
-<rect x="850.0" y="130.0" width="4.0" height="135.2" fill="rgb(255,255,255)" fill-opacity="0.300"/>
+<rect x="850.0" y="130.0" width="4.0" height="94.3" fill="rgb(255,255,255)" fill-opacity="0.300"/>
 </svg>

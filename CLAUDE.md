@@ -3,6 +3,41 @@
 A World of Warcraft addon for the WoW: Forever client. The addon is the `MarkedForDeath/` folder; see
 `README.md` for how it works and how it is developed.
 
+## Every change goes through a pull request
+
+- Work on a branch, never on `main`. Push the branch and open a pull request into `main`; nothing is pushed
+  or merged to `main` directly, and a pull request is merged only when the user says so.
+- Each pull request gets its pictures on its **Artifacts tab** (GitHub pull request artifacts, published by
+  `.github/workflows/pr-artifacts.yml` with `gh pr-artifact`): "Windows compared" and "Control-flow charts
+  compared" show every window and chart that changed side by side, as a swipe, as an onion skin and in redline;
+  "Windows" and "Control-flow charts" are the same as plain pictures. Each push saves a new version. For GitHub's
+  own image diff (2-up, swipe, onion skin, difference), the run also commits the pictures before and after to the
+  branch `pictures/pr-<number>` (deleted when the pull request closes); the comment and every artifact link to
+  that commit's page, and each picture to its own place on it. A comment says
+  what changed and links the tab; the run's `pr-pictures` download holds everything as a zip. Point the user at
+  the Artifacts tab.
+- Merge with a merge commit or by rebasing, not by squashing: each commit's prefix sets the version and
+  its changelog line (below), and a squash would leave one.
+
+### Stacks
+
+A change that builds on one still open goes on top of it as a GitHub stack (`gh stack`, the `github/gh-stack`
+extension), not into the same pull request. Each layer is its own pull request against the one below, so its
+comment and pictures show only that layer's changes, and each layer can be reviewed and merged on its own.
+
+- `gh stack init <bottom> <next> ...` adopts existing branches (bottom first); `gh stack add <branch>` starts a
+  new layer on top of the current one. `gh stack submit --auto --open` pushes and opens or links the pull
+  requests; `gh stack link <pr> <pr> ...` stacks pull requests that already exist.
+- After changing a lower layer, `gh stack rebase` then `gh stack push` carries it up through the layers above.
+- Merge from the bottom up, and only as far up as the user says: `gh stack merge <pr> --merge` merges every
+  layer up to that pull request in one go (never `--squash`). Layers left open are moved onto `main` by GitHub,
+  and their pictures are drawn again against `main`.
+## Control-flow charts
+
+`docs/flows.md` charts how the parts of the addon work together (Mermaid; the names, timings and message codes
+in it are the code's). When a change alters one of those flows, update its chart in the same pull request, so
+the pull request's pictures show the change. `tools/flows.sh` draws them to `dist/flows` to check.
+
 ## Commit messages decide the release version
 
 Every push to `main` that changes a file under `MarkedForDeath/` is released automatically to CurseForge

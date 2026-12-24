@@ -1,7 +1,8 @@
 -- Marked for Death - HuntTarget.lua
--- Pest Control's target button: while I'm in one (a race hunt), a button (and a
--- key: Key Bindings > AddOns, or /mfd pest macro) that targets players of
--- that race only, and never anyone else.
+-- The target button of Pest Control and Guild War: while I'm in one (a race
+-- hunt, or a war on a guild), a button (and a key: Key Bindings > AddOns, or
+-- /mfd pest macro) that targets players of that race, or members of that
+-- guild, only, and never anyone else.
 --
 -- It is the alert's target button (Alert.TargetButton) with other names in
 -- it. Addons cannot target for you, and a macro cannot ask a player's race, so
@@ -24,15 +25,37 @@ local btn
 
 local function inCombat() return U.True(U.Call(_G.InCombatLockdown)) end
 
--- the race hunt I'm in, while it counts down or runs (the button is up);
--- also, with signedUp, one I'm signed up for that has not started yet
+-- the race hunt or guild war I'm in, while it counts down or runs (the button
+-- is up); also, with signedUp, one I'm signed up for that has not started yet
 function HuntTarget.Hunt(now, signedUp)
     local P = ns.Purge
     local p = P and P.Mine(now)
-    if not (p and p.race) then return nil end
+    if not (p and P.KindInfo(p).button) then return nil end
     local ph = P.Phase(p, now)
     if ph == "countdown" or ph == "running" or (signedUp and ph == "proposed") then return p end
     return nil
+end
+
+-- every player on record this hunt is after, the latest met first: a walk of the
+-- whole record, so kept until the record changes, the hunt does, or a few seconds pass
+local KEEP = 5
+local known, knownFor, knownRev, knownAt, knownN
+local function onRecord(p)
+    local now, players, n = GetTime(), Data.db and Data.db.players or {}, 0
+    for _ in pairs(players) do n = n + 1 end -- (one added any way at all: looked at again)
+    if known and knownFor == p and knownRev == Data.rev and knownN == n and now - knownAt < KEEP then return known end
+    local P = ns.Purge
+    known, knownFor, knownRev, knownAt, knownN = {}, p, Data.rev, now, n
+    for _, e in pairs(players) do
+        if e.name and P.IsPreyPlayer(p, e.race, e.raceFile, e.guild) then known[#known + 1] = e end
+    end
+    local function last(e) return math.max(e.lastSeen or 0, e.lastKill or 0, e.lastDeath or 0) end
+    table.sort(known, function(a, b)
+        local la, lb = last(a), last(b)
+        if la ~= lb then return la > lb end
+        return a.name < b.name
+    end)
+    return known
 end
 
 -- the names to target, for this hunt: { in sight, latest first }, { the rest:
@@ -44,7 +67,7 @@ function HuntTarget.Names(p, now)
     local near, rest, have = {}, {}, {}
     local seen = {}
     for key, rec in pairs(Track.recent) do
-        if rec.name and rec.t and P.IsPreyRace(p, rec.race, rec.raceFile) then seen[#seen + 1] = rec end
+        if rec.name and rec.t and P.IsPreyPlayer(p, rec.race, rec.raceFile, rec.guild) then seen[#seen + 1] = rec end
     end
     table.sort(seen, function(a, b)
         if a.t ~= b.t then return a.t > b.t end
@@ -57,16 +80,9 @@ function HuntTarget.Names(p, now)
         elseif rec.dead and now - rec.t <= NEAR then dead[#dead + 1] = rec.name -- (last: they may be up again by then)
         else rest[#rest + 1] = rec.name end
     end
-    local known = {}
-    for key, e in pairs(Data.db and Data.db.players or {}) do
-        if not have[key] and e.name and P.IsPreyRace(p, e.race, e.raceFile) then known[#known + 1] = e end
+    for _, e in ipairs(onRecord(p)) do
+        if not have[U.Key(e.name)] then rest[#rest + 1] = e.name end
     end
-    local function last(e) return math.max(e.lastSeen or 0, e.lastKill or 0, e.lastDeath or 0) end
-    table.sort(known, function(a, b)
-        if last(a) ~= last(b) then return last(a) > last(b) end
-        return a.name < b.name
-    end)
-    for _, e in ipairs(known) do rest[#rest + 1] = e.name end
     for _, n in ipairs(dead) do rest[#rest + 1] = n end
     while #rest > MAX_REST do table.remove(rest) end
     local names = {}
@@ -75,7 +91,7 @@ function HuntTarget.Names(p, now)
 end
 
 local function build()
-    btn = ns.Alert.TargetButton("MarkedForDeathHuntButton", "huntButtonPos", -292, "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7")
+    btn = ns.Alert.TargetButton("MarkedForDeathHuntButton", "huntButtonPos", "Interface\\TargetingFrame\\UI-RaidTargetingIcon_7")
     btn:SetScript("OnEnter", function(self)
         local p = HuntTarget.Hunt()
         if not p or self:GetAlpha() == 0 then return end
@@ -83,7 +99,7 @@ local function build()
         GameTooltip:AddLine(ns.Purge.Name(p))
         GameTooltip:AddLine(("Click to target %s only. Click again for the next one."):format(ns.Purge.Prey(p)), 1, 1, 1, true)
         GameTooltip:AddLine(("With none in sight it scans further out for the %s you have met."):format(ns.Purge.Prey(p)), 0.7, 0.7, 0.7, true)
-        GameTooltip:AddLine("Shift-drag to move. A key can be bound in Key Bindings, or /mfd pest macro.", 0.7, 0.7, 0.7, true)
+        GameTooltip:AddLine(("Shift-drag to move. A key can be bound in Key Bindings, or %s macro."):format(ns.Purge.KindInfo(p).cmd), 0.7, 0.7, 0.7, true)
         GameTooltip:Show()
     end)
 end
@@ -131,10 +147,10 @@ function HuntTarget:OnCombatStart()
     self:Refresh(true)
 end
 
--- /mfd hunt macro
+-- /mfd pest macro, /mfd war macro
 function HuntTarget:MakeMacro()
     ns.Alert.ButtonMacro(MACRO, "MarkedForDeathHuntButton", "Ability_Hunter_SniperShot",
-        "During Pest Control, each press targets the next player of that race nearby, or with none in sight scans further out.")
+        "During Pest Control or a Guild War, each press targets the next one of them nearby, or with none in sight scans further out.")
 end
 
 function HuntTarget.Button() return btn end -- (for the tests)

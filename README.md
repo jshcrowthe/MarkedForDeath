@@ -9,6 +9,8 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **PvP Tracking:** Track kills, deaths, K/D, kill streaks, revenge kills, and more across world PvP and battlegrounds.
 - **Kill Lists:** Keep a record of your enemies and get visual and audio alerts when marked players are nearby.
 - **Leaderboards:** Compete with friends and guildies who use the addon. World PvP and battlegrounds have separate leaderboards.
+- **Guild Sightings:** When a guildie spots a player you're after, you hear where: "Grim Halloway seen by Xeph at Tarren Mill".
+- **Call for Help:** Ganked? One click tells your guild and group where you are and who is on you. Those who answer get a waypoint, and your attackers count as marked for them.
 - **Bounties and Kill on Sight:** Put a bounty (with a reward if you like) or a kill-on-sight order on a player. Friends and guildies who use the addon get an alert when that player is near. Whoever kills them first claims the bounty, and your guild hears about it.
 - **Matchups:** See how you fare against different classes, races, levels, and group sizes.
 - **PvP History:** Look back through your fights, see who you've fought alongside, and keep track of your rivalries.
@@ -17,6 +19,10 @@ Got ganked while leveling? The addon remembers who killed you and lets you know 
 - **Compact Tracker:** Your session and daily PvP stats on screen. Add a leaderboard meter to compare kills with friends and guildies.
 - **The Purge:** Challenge your party, raid or guild to a timed world PvP event. Whoever gets the most killing blows wins.
 - **Pest Control:** The same, against one race: Pest Control: Gnomes, Pest Control: Orcs and so on. Most killing blows in the time, or first to N.
+- **Guild War:** The same, against one enemy guild: only killing blows on its members count.
+- **Turf War:** The same, in one place: only killing blows in Tarren Mill (say) count.
+- **Last One Standing:** Die to an enemy player and you're out. The last one standing wins.
+- **Put it anywhere:** Every part of the addon on screen can be dragged where you want it, even the alert banner and the countdown, and every popup can be told "Don't show again".
 
 Some of your lifetime PvP stats are pulled directly from the game, so you're not necessarily starting from zero when you install the addon.
 
@@ -72,6 +78,32 @@ Drawn from demo data (the players and numbers are made up).
 
 ![Pest Control target button](docs/images/hunt-target.svg)
 
+**Guild War**: a Purge against one enemy guild. Type its name (the list of guilds you have fought narrows as you type), or start one from Enemies > Guilds.
+
+![Call a Guild War](docs/images/war.svg)
+
+![Picking the guild](docs/images/war-pick.svg)
+
+![Guild War in progress](docs/images/war-running.svg)
+
+**Turf War**: a Purge over one place. Only killing blows there count.
+
+![Call a Turf War](docs/images/turf.svg)
+
+![Picking the place](docs/images/turf-pick.svg)
+
+![Turf War in progress](docs/images/turf-running.svg)
+
+**Last One Standing**: die to an enemy player and you're out. The last one standing wins.
+
+![Call a Last One Standing](docs/images/last.svg)
+
+![Last One Standing in progress](docs/images/last-running.svg)
+
+**Call for help**: after an enemy player kills you, or with `/mfd sos` or its key at any time. A guild or group member in your zone gets the popup; one further away, a line in chat.
+
+![Call for help?](docs/images/help-prompt.svg) ![A guild member needs help](docs/images/help-call.svg)
+
 **Bounties**: the bounties and kill-on-sight orders you, your guild and your friends have put up.
 
 ![Bounties](docs/images/bounties.svg)
@@ -91,6 +123,12 @@ Drawn from demo data (the players and numbers are made up).
 **History**
 
 ![History](docs/images/history.svg)
+
+**History, 12 weeks** (one column per calendar week, Monday to Sunday; **< Earlier** pages back)
+
+![History, 12 weeks](docs/images/history-weeks.svg)
+
+![History, the 12 weeks before](docs/images/history-earlier.svg)
 
 **Matchups**
 
@@ -160,7 +198,7 @@ Drawn from demo data (the players and numbers are made up).
   (or "On your list") with the score. Click it for your history with them; shift-drag
   to move it (`/mfd test` shows it for a few seconds so it can be placed).
 - **The window** (`/mfd`) has five tabs: **Enemies** (Killed me, My kills, Watching, Guilds), **History** (History,
-  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control) and **Stats**. The buttons under a tab
+  Matchups), **Friends & Guild** (Leaderboard, Bounties), **Events** (world PvP events: The Purge, Pest Control, Guild War, Turf War, Last One Standing) and **Stats**. The buttons under a tab
   switch between its views, and each tab comes back to the view you last had open. Settings and
   the compact tracker are the buttons in the title bar.
 - **Groups**: the Killed me and My kills tabs are one flat list of who did it: a
@@ -207,6 +245,49 @@ Drawn from demo data (the players and numbers are made up).
   members who are on send what they hold of the rest of the guild, so the guild's board fills in even
   for members who are never on at the same time. Your own numbers are sent to those players only: on the guild's
   addon channel, and as addon whispers to friends and Battle.net friends who are on.
+- **Turf War** (Events > Turf War, or `/mfd turf`): a Purge where only killing blows in one place count, named for
+  it: "Turf War: Tarren Mill". **Most in the time** or **First to** a number, as for Pest Control.
+  - **Place.** Typed in a box: the list under it starts with where you are now (marked "here") and its zone, then
+    the places where you have fought most in world PvP, then their zones, and narrows as you type. Click one, or
+    use the arrow keys and Enter; Enter on a place not on the list takes it as typed. A place is a sub zone
+    (Tarren Mill) or a whole zone (Hillsbrad Foothills: anywhere in it counts).
+  - A kill counts by where you were when you made it.
+  - Chat commands: `/mfd turf propose [here | <place>] [first <n>] [party | raid | guild] [minutes]`, for example
+    `/mfd turf propose tarren first 10` (part of a name finds a place you have fought in), and the same `signup`,
+    `leave` and so on as the Purge. `/mfd test turf` tries one where you are.
+- **Last One Standing** (Events > Last Standing, or `/mfd last`): an elimination. It is proposed, signed up for and
+  started like the Purge, but once an enemy player kills you in world PvP you're out: your killing blows stop
+  counting, everyone in it is told ("Wren is out. 2 players standing"), and you drop below those still
+  standing. It ends as soon as one is left, who wins. If the time runs out first, the most killing blows of
+  those still standing wins.
+  - Nobody can join once it has started (the countdown included), and leaving counts as going out.
+  - Only deaths to enemy players count, not to guards or monsters, nor in battlegrounds and instances.
+  - Chat commands: `/mfd last propose [party | raid | guild] [minutes]`, and the same `signup`, `leave` and so
+    on as the Purge. `/mfd test last` tries one alone.
+- **Guild sightings**: when you see a player you have marked, or one with a bounty or kill on sight on them,
+  in world PvP, the addon tells your guild and group where (at most once a minute per player). Whoever there is
+  after that player too gets a line in chat: "Grim Halloway (bounty) seen by Xeph at Tarren Mill, Hillsbrad
+  Foothills" (at most once in 5 minutes per player, and not while you can see them yourself). The Bounties view
+  says where an open one was last seen ("Seen 5m ago, Tarren Mill"), Watching shows the guild's sighting when it
+  is newer than yours ("Tarren Mill (Xeph)"), and a player's tooltip on the list says who saw them. Settings >
+  Guild sightings turns the chat line off; your own sightings are still shared.
+- **Call for help** (`/mfd sos`, or a key under Key Bindings > AddOns > Marked for Death): tells your guild,
+  and your party or raid, where you are and who is on you, to everyone there who runs the addon.
+  - **After a death.** When enemy players kill you in world PvP, a prompt offers to call for help on them
+    ("Killed by Grim Halloway (60 Warrior) + 2"). When the same player has killed you 3 times in 5 minutes, it
+    says you're being camped. Call for help, or Not now (it goes by itself after a minute). **Don't show again**
+    on it (or Settings > Call for help prompt) stops the prompt; `/mfd sos` still calls, and being camped is
+    still said in chat.
+  - **At any time.** `/mfd sos` calls on whoever has had you targeted in the last 30 seconds, or your enemy
+    target, or with nobody on you, just says where you are. Not in battlegrounds or instances, and not twice in
+    20 seconds.
+  - **Getting a call.** In the same zone, a popup with where (and the map coordinates, when the game gives
+    them) and who: **On my way** or **Can't**. Further away, a line in chat. `/mfd sos answer` is On my way to
+    the last call, `/mfd sos show` brings it back. Settings > Calls for help, or **Don't show again** on the popup,
+    turns the popups off (the line in chat stays).
+  - **On my way** tells the caller ("Wren is on the way (2 coming)"), puts a waypoint on the map (with TomTom,
+    or the game's own map pin where it has one), and for 10 minutes their attackers count as marked for you:
+    the alert, under HELP, and the target button find them.
 - **Bounties** tab (`/mfd bounties`): bounties and kill on sight, shared with the friends and guild
   members who also run the addon. Type a player's name (or target them) at the bottom and choose
   **Put up a bounty**, with an optional reward, or **Kill on sight**. `/mfd bounty <name> [reward]` and
@@ -224,6 +305,15 @@ Drawn from demo data (the players and numbers are made up).
   - Who sees what: what you put up goes to your guild and to friends and Battle.net friends who are on.
     A guild member's goes to the guild, and guild members who are on pass the guild's list to anyone
     who logs in. A friend's is shown to you only, never passed on to your guild.
+- **Guilds** (Enemies > Guilds, or `/mfd guilds`): the enemy guilds of the players who killed you or
+  whom you killed, from the guild each player was in at the time, with how many of their members you
+  have met, how often they killed you and you them, and when you last fought. A row's tooltip names
+  the members. **Kill on sight** on a row, or a guild's name typed at the bottom (nothing typed takes
+  your target's guild), puts the whole guild on kill on sight; `/mfd kosguild <guild>` does the same
+  from chat. It is shared like kill on sight on a player and lasts as long, and you, and friends and
+  guild members who run the addon, are alerted when any member of that guild is in sight in world
+  PvP. It is listed on the Bounties tab too. The one who put it up takes it down with **Take down** on
+  its row, or the x on the Bounties tab. Your own guild can't be put on kill on sight.
 - **Matchups** tab: kills and deaths against each class (best first), each race, and
   players above, at or below your level, with your best and worst class called out.
   World PvP by default; buttons switch to battlegrounds or the total.
@@ -266,9 +356,10 @@ Drawn from demo data (the players and numbers are made up).
   - **Taking over.** If the leader leaves, goes AFK or disconnects, any participant can take over. If
     two players take over at the same time, the first name alphabetically wins.
   - Only world PvP killing blows count. Assists and BGs don't.
-  - **Event invites** (Settings > Alert, for The Purge and Pest Control alike): **Always**, **World only**
+  - **Event invites** (Settings > Alert, for every event): **Always**, **World only**
     (no popups in dungeons, raids, BGs or arenas; it shows after you leave) or **Never** (join from
-    the Events tab). Without a popup you get one line in chat instead.
+    the Events tab). Without a popup you get one line in chat instead. **Don't show again** on an invite or
+    someone else's sign-up check sets it to Never.
   - The Purge tab and the leaderboard meter show the standings while it runs and for an hour after
     (the meter shows the one you're in). Players who log in or join the group during a Purge are
     told about it.
@@ -299,6 +390,19 @@ Drawn from demo data (the players and numbers are made up).
     example `/mfd pest propose gnome first 10 guild 60`, and the same `signup`, `leave` and so on as
     the Purge (each acts on Pest Control only, as `/mfd purge` acts on Purges only; `/mfd hunt`, its first
     name, still works). `/mfd pest macro` makes the target macro. `/mfd test pest` tries one alone.
+- **Guild War** (Events > Guild War, `/mfd war`, or the Guild War button on a row of Enemies > Guilds): a Purge
+  where only killing blows on the members of one enemy guild count, named for it: "Guild War: <Bloodfang
+  Raiders>". It works like Pest Control: the same sign-up check, countdown and results, **Most in the time** or
+  **First to** a number, and the same target button, which then targets that guild's members only (the
+  key is "Pest Control / Guild War: target them"; `/mfd war macro` makes the action bar macro).
+  - **Guild.** Typed in a box: the list under it starts with your target's guild (when it is an enemy player in
+    one), then the enemy guilds of the players you have fought, most fights first, and narrows as you type
+    (Raid finds Bloodfang Raiders). Enter on a guild not on the list takes it as typed.
+  - A kill counts when the game showed the player in that guild when you killed them, so players you
+    have only seen out of their guild, or never seen at all, do not count.
+  - Chat commands: `/mfd war propose [<guild> | target] [first <n>] [party | raid | guild] [minutes]`, for
+    example `/mfd war propose bloodfang first 10` (part of a guild's name finds one you have fought), and the
+    same `signup`, `leave` and so on as the Purge. `/mfd test war` tries one alone.
 - **Stats** tab (`/mfd stats [world | bg]`): buttons switch between World PvP, Battlegrounds and
   Total, as on Matchups and the Leaderboard. The tiles lead with the game's own all-time counts
   (Achievements, Statistics tab), read per character and added up, so what happened before the addon
@@ -317,6 +421,11 @@ Drawn from demo data (the players and numbers are made up).
 - **History** tab (`/mfd history [name]`): every kill and death is kept. A chart shows
   kills and deaths over time (7 days to all time), with type and search filters; click
   a chart column to list just that span, click a player anywhere to see only them.
+  12 weeks has one column per calendar week (Monday to Sunday), and its tooltip gives the
+  week's kills, deaths and kills per death. **< Earlier** and **Later >** under the chart
+  page back and forth one range at a time (the 12 weeks before, the 30 days before, and so
+  on), the list with it, so you can see how any week went. All time, once it covers more
+  than two months, is drawn in whole weeks too. Crimes (dishonorable kills) count in it like any other kill.
   The `x` on an entry deletes it and takes it out of the counts and lifetime stats.
 - **Watching** (Enemies > Watching): Killed me and My kills only hold real kills and deaths. To be
   alerted about any other enemy, type their name in the box at the bottom and press **Watch** or
@@ -337,8 +446,15 @@ Drawn from demo data (the players and numbers are made up).
   line, the kill announcements, the guild and party chat posts or the compact tracker, each on its own, and choose the
   announcer voice (clicking one plays a line of it). Two buttons there
   preview the alert and a kill. `/mfd sound` turns every sound on or off at once.
-- `/mfd add <name>` (watch for them), `/mfd remove <name>`, `/mfd stats`, `/mfd test`,
-  `/mfd sound|flash|chat`, `/mfd debug`.
+- **Moving things.** Every part of the addon on screen stays where you leave it:
+  - The window, the tracker and the popups (call for help, calls for help, event invite, sign-up check,
+    results): drag them. The target buttons and the tag on your target: shift-drag (a plain click targets).
+  - The alert banner, the battleground streak and the event countdown let your clicks through to the game, but
+    for a shift-drag: with shift held they take the mouse, and they stay up while you drag them.
+  - The target buttons can't move in a fight (the game doesn't allow it).
+  - Settings > Reset positions, or `/mfd move reset`, puts everything back where it starts.
+- `/mfd add <name>` (watch for them), `/mfd remove <name>`, `/mfd kosguild <guild>` (a whole guild on
+  kill on sight), `/mfd guilds`, `/mfd stats`, `/mfd test`, `/mfd sound|flash|chat`, `/mfd debug`.
 
 ## Your own announcer voice
 
@@ -412,21 +528,44 @@ Forever gives addons no combat log.
 `luajit tests/run.lua` from the repo root runs the headless checks. The game folder
 `Interface/AddOns/MarkedForDeath` is a symlink to `MarkedForDeath/` here.
 
+[docs/flows.md](docs/flows.md) charts how the parts work together: startup and the timers, a kill or a death
+being recorded, the scan for enemies, calls for help, the leaderboard and the send queue, and an event's life,
+its messages and its driver.
+
 ### Pictures without the game
 
 `tools/render.sh` draws every window of the addon with demo data, without the game: `tools/render/wow.lua`
 stands in for the game's UI (frames, anchors, textures, text) and writes SVG, and `tools/render/demo.lua`
-fills the addon with a made-up month of PvP and opens each view. It needs `luajit`; PNGs also need
+fills the addon with a few made-up months of PvP and opens each view. It needs `luajit`; PNGs also need
 `rsvg-convert` (`brew install librsvg`).
 
 - `tools/render.sh` writes PNGs and SVGs to `dist/renders` (for CurseForge, or just to look).
 - `tools/render.sh docs/images` refreshes the pictures in this README. The pre-commit hook does this for
-  every commit (turn it on once per clone: `git config core.hooksPath .githooks`), so the pictures always
-  match the code; a release fails when they do not.
+  every commit (turn it on once per clone: `git config core.hooksPath .githooks`), drawing from what is
+  staged rather than the working tree, so the pictures always match the code; it also runs the tests on
+  what is staged and refuses the commit if they fail. A release fails when the pictures do not match.
 - `tools/render_compare.sh main` draws this checkout and `main` and lists the views that differ.
+- `tools/flows.sh` draws the charts in [docs/flows.md](docs/flows.md) to `dist/flows` (Mermaid source and PNG;
+  the PNGs need Node, for `npx @mermaid-js/mermaid-cli`).
+- `tools/pr_artifacts.sh main` draws the windows and the charts here and at `main` and puts each that changed
+  side by side in `dist/pr`: `renders/diff` has Before | After | Changes (the pixels that differ, in red),
+  `flows/diff` has Before | After with the changed parts of the chart in red, and the chart's source diff.
+  The difference pictures need Python with Pillow (`pip install pillow`).
+- `OVERFLOW=1 TZ=UTC luajit tools/render/demo.lua /tmp/r MarkedForDeath >/dev/null` lists the text that would
+  not fit in the game, whose font runs wider than the pictures' (by about 1.12; `OVERFLOW=1.25` to be
+  stricter): text running out of its button or frame, and text the game cuts short.
 
-Every pull request that touches the addon gets these drawn by GitHub Actions (`renders.yml`): a comment
-names the views that changed, and the run's `ui-renders` artifact holds them before and after.
+Every pull request gets these drawn by GitHub Actions (`pr-artifacts.yml`, running `tools/pr_artifacts.sh`
+against the pull request's base, which in a stack is the pull request below it). The difference pictures go
+to the pull request's Artifacts tab (written to `report/` by the script, published with `gh pr-artifact`), with a
+new version for each push: "Windows compared" and "Control-flow charts compared" are pages to compare each one
+on, side by side, as a swipe, as an onion skin and in redline (`tools/compare_html.py`), and "Windows" and
+"Control-flow charts" have the same as plain pictures. The run also commits the pictures before and after to
+the branch `pictures/pr-<number>`, so that commit's page shows each one in GitHub's own image diff (2-up,
+swipe, onion skin, difference); the comment and the artifacts link there, and the branch is deleted when the
+pull request is closed. A comment says
+which windows and charts changed, with each changed chart's source diff, and the run's `pr-pictures` download
+holds them all, before, after and the difference.
 
 The pictures are close, not exact: the game's own art (class icons, the skull, fonts) is not available
 outside the game, so simple stand-ins are drawn in its place.
@@ -434,9 +573,9 @@ outside the game, so simple stand-ins are drawn in its place.
 ## Releasing
 
 There is nothing to do but push. Every push to `main` that changes a file under `MarkedForDeath/` is
-released by GitHub Actions: it runs the tests, picks the version, zips the addon, uploads it to
-[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531), then tags the commit `v<version>`
-and publishes a GitHub release with the same zip attached.
+released by GitHub Actions: it runs the tests, picks the version, zips the addon, tags the commit
+`v<version>` with a draft GitHub release holding the zip, uploads the same zip to
+[CurseForge](https://www.curseforge.com/wow/addons) (project 1878531), then publishes the GitHub release.
 
 - **Version:** [Semantic Versioning](https://semver.org), worked out from the commit messages since the
   last tag, which follow [Conventional Commits](https://www.conventionalcommits.org):

@@ -5,8 +5,9 @@ local U, Data, Track, Alert, UI, Verify = ns.U, ns.Data, ns.Track, ns.Alert, ns.
 
 _G.BINDING_HEADER_MARKEDFORDEATH = "Marked for Death"
 _G["BINDING_NAME_CLICK MarkedForDeathTargetButton:LeftButton"] = "Target marked player / scan for one"
-_G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"] = "Pest Control: target that race"
+_G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"] = "Pest Control / Guild War: target them"
 _G.BINDING_NAME_MARKEDFORDEATH_KOS = "Kill on Sight on / off"
+_G.BINDING_NAME_MARKEDFORDEATH_SOS = "Call for help"
 
 local frame = CreateFrame("Frame")
 local handlers = {}
@@ -54,6 +55,7 @@ function handlers.PLAYER_LOGIN()
         ns.Announce:Pump()
         ns.Bounty:Pump()
         ns.Purge:Pump()
+        ns.Help:Pump()
     end)
     ns.Announce:RosterChanged() -- after a /reload in a group
     -- the game's statistics are not there yet at login
@@ -89,6 +91,8 @@ function handlers.CHAT_MSG_ADDON(...)
     ns.Announce:OnMessage(...)
     ns.Bounty:OnMessage(...)
     ns.Purge:OnMessage(...)
+    ns.Help:OnMessage(...)
+    ns.Sightings:OnMessage(...)
 end
 function handlers.GROUP_ROSTER_UPDATE()
     ns.Announce:RosterChanged()
@@ -113,6 +117,11 @@ function handlers.PLAYER_REGEN_DISABLED()
     ns.HuntTarget:OnCombatStart()
 end
 function handlers.PLAYER_REGEN_ENABLED()
+    ns.Move.Flush()
+    -- a target button let go in combat: the drag ends now
+    for _, b in ipairs({ _G.MarkedForDeathTargetButton, _G.MarkedForDeathHuntButton }) do
+        if b then Alert.LetGo(b) end
+    end
     Alert:Refresh()
     ns.HuntTarget:Refresh()
 end
@@ -140,12 +149,16 @@ local function help()
     print("  /mfd kos <name> - put a player on kill on sight for your friends and guild")
     print("  /mfd bounties - the bounties and kill on sight that are up")
     print("  /mfd scan - what the addon can see around you right now")
+    print("  /mfd sos - call your guild and group for help: where you are and who is on you (sos answer: on my way)")
     print("  /mfd macro - make an action bar macro for the target / long range scan key")
     print("  /mfd compact - show or hide the small on-screen tracker")
     print("  /mfd meter - open or close the leaderboard bars under the tracker")
     print("  /mfd purge - open the Purge tab, or the sign-up check")
     print("  /mfd purge help - list the Purge commands")
     print("  /mfd pest - open the Pest Control tab: one race only (/mfd pest help: its commands)")
+    print("  /mfd war - open the Guild War tab: one enemy guild only (/mfd war help: its commands)")
+    print("  /mfd turf - open the Turf War tab: kills in one place only (/mfd turf help: its commands)")
+    print("  /mfd last - open the Last Standing tab: die and you're out (/mfd last help: its commands)")
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
     print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
@@ -156,7 +169,11 @@ local function help()
     print("  /mfd test kill [2-6] | streak [3, 5, 7, 10] | first - a kill announcement: a multi kill, a kill streak, a first kill")
     print("  /mfd test purge [two | kills | end | off] - made-up Purges from made-up players, to try The Purge alone (nothing is sent)")
     print("  /mfd test pest - the same with a made-up Pest Control (gnomes, first to 5)")
+    print("  /mfd test war - the same with a made-up Guild War")
+    print("  /mfd test last - the same with a made-up Last One Standing")
+    print("  /mfd test turf - the same with a made-up Turf War where you are")
     print("  /mfd settings - sound, screen flash, chat lines, kill announcements")
+    print("  /mfd move reset - put every part of the addon on screen back where it starts (drag or shift-drag to move one)")
     print("  /mfd sound - turn every sound the addon makes on or off")
     print("  /mfd flash | chat - turn that part of the alert on or off")
     print("  /mfd brag - turn world PvP kill announcements on or off")
@@ -234,8 +251,18 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         ns.Purge:Command(arg)
     elseif cmd == "pest" or cmd == "hunt" then -- (hunt: its first name)
         ns.Purge:Command(arg, "hunt")
+    elseif cmd == "sos" or cmd == "911" then
+        ns.Help:Command(arg)
+    elseif cmd == "war" or cmd == "guildwar" then
+        ns.Purge:Command(arg, "war")
+    elseif cmd == "turf" or cmd == "turfwar" then
+        ns.Purge:Command(arg, "turf")
+    elseif cmd == "last" or cmd == "lms" or cmd == "standing" then
+        ns.Purge:Command(arg, "lms")
     elseif cmd == "settings" or cmd == "options" or cmd == "config" then
         UI:ShowSettings()
+    elseif cmd == "move" then
+        ns.Move.Command(arg)
     elseif cmd == "board" or cmd == "leaderboard" then
         UI:ShowBoard()
     elseif cmd == "history" then
@@ -249,8 +276,14 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         local what, n = arg:lower():match("^(%a+)%s*(%d*)$")
         local purge = arg:lower():match("^purge%s*(.*)$")
         local hunt = arg:lower():match("^pest%s*(.*)$") or arg:lower():match("^hunt%s*(.*)$")
+        local war = arg:lower():match("^war%s*(.*)$")
+        local last = arg:lower():match("^last%s*(.*)$")
+        local turf = arg:lower():match("^turf%s*(.*)$")
         if purge then ns.Purge:Test(purge)
         elseif hunt then ns.Purge:Test(hunt == "" and "hunt" or hunt)
+        elseif war then ns.Purge:Test(war == "" and "war" or war)
+        elseif last then ns.Purge:Test(last == "" and "last" or last)
+        elseif turf then ns.Purge:Test(turf == "" and "turf" or turf)
         elseif what == "kill" then Alert:TestKill(tonumber(n))
         elseif what == "streak" then Alert:TestKill(1, tonumber(n) or 3)
         elseif what == "first" then Alert:TestKill(1, 1, true)
@@ -271,3 +304,4 @@ end
 
 function MarkedForDeath_OnAddonCompartmentClick() UI:Toggle() end
 function MarkedForDeath_ToggleKoS() SlashCmdList.MARKEDFORDEATH("kos") end -- the key binding
+function MarkedForDeath_CallForHelp() SlashCmdList.MARKEDFORDEATH("sos") end -- the key binding

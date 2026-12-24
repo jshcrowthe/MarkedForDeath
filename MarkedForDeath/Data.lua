@@ -33,6 +33,9 @@ local DEFAULTS = {
     wanted = true,  -- alerts for the bounties and kill on sight that friends and guild members put up (Bounty)
     wantedDays = 7, -- how long a bounty or kill on sight I put up lasts
     purgeInvites = "on", -- invitations to The Purge: "on" always, "world" not inside instances, "off" never (Purge)
+    helpPrompt = true, -- after a world PvP death, the prompt to call for help (Help)
+    helpCalls = true, -- a popup when a guild or group member in my zone calls for help (Help)
+    sightings = true, -- a chat line when a guild or group member sees a player I'm after (Sightings)
     meter = false,  -- the leaderboard meter under the compact tracker (Compact)
     meterScope = "w", -- what it ranks by: "w" world kills, "b" battleground killing blows, "all" both
     realert = 30,   -- seconds a marked player must be out of sight before alerting again
@@ -130,12 +133,6 @@ local function entry(self, name, info)
     return e
 end
 
--- what the game showed about a player goes onto their entry (creating it)
-function Data:Update(name, info)
-    self.rev = self.rev + 1
-    return entry(self, name, info)
-end
-
 -- "Level 60 Orc Rogue", from whatever is known
 function Data.Describe(e)
     local parts = {}
@@ -231,7 +228,17 @@ end
 -- (an old entry without its guild takes the player's latest). Each:
 -- { name, key, killedMe, iKilled, members = { [name] = fights }, count (members),
 --   last = time of the latest fight, faction }. Most fights first.
+-- (a walk of the whole history, asked for by the Guilds view and every event form's
+-- redraw: kept until the history changes, or a few seconds pass. Not to be changed.)
+local guildsKept, guildsFor, guildsRev, guildsN, guildsAt
 function Data:Guilds()
+    local h, now = self.db.history, GetTime()
+    if guildsKept and guildsFor == h and guildsRev == self.rev and guildsN == #h and now - guildsAt < 5 then return guildsKept end
+    local out = self:CountGuilds()
+    guildsKept, guildsFor, guildsRev, guildsN, guildsAt = out, h, self.rev, #h, now
+    return out
+end
+function Data:CountGuilds()
     local by, out = {}, {}
     for _, h in ipairs(self.db.history) do
         if (h.k == "k" or h.k == "d") and h.n and h.n ~= "(unknown)" then
@@ -428,8 +435,11 @@ function Data:SweepNames()
             have[U.Key(e.name)] = true
         end
     end
-    -- then the players friends and guild members want dead
+    -- then the players friends and guild members want dead, and those on a guild member who called for help
     for _, n in ipairs(ns.Bounty and ns.Bounty:Names() or {}) do
+        if not have[U.Key(n)] then names[#names + 1] = n; have[U.Key(n)] = true end
+    end
+    for _, n in ipairs(ns.Help and ns.Help.Names() or {}) do
         if not have[U.Key(n)] then names[#names + 1] = n end
     end
     return names
@@ -714,12 +724,20 @@ end
 
 -- Counts events into n equal spans of time starting at `from`, each `width`
 -- seconds: { { from =, to =, kills =, deaths = }, ... }. A death shared by
--- several players counts once.
-function Data.Buckets(events, from, width, n)
+-- several players counts once. edges: the n + 1 times the spans run between,
+-- when they are not all the same length (days by the calendar).
+function Data.Buckets(events, from, width, n, edges)
     local out, died = {}, {}
-    for i = 1, n do out[i] = { from = from + (i - 1) * width, to = from + i * width, kills = 0, deaths = 0 } end
+    for i = 1, n do
+        out[i] = { from = edges and edges[i] or from + (i - 1) * width, to = edges and edges[i + 1] or from + i * width, kills = 0, deaths = 0 }
+    end
     for _, ev in ipairs(events) do
-        local b = out[math.floor((ev.t - from) / width) + 1]
+        -- a first guess, then by the edges (an hour either side of a clock change
+        -- is in the column before or after the guess)
+        local i = math.max(1, math.min(n, math.floor((ev.t - from) / width) + 1))
+        while out[i] and ev.t < out[i].from do i = i - 1 end
+        while out[i] and ev.t >= out[i].to do i = i + 1 end
+        local b = out[i]
         if b then
             if ev.k == "k" then
                 b.kills = b.kills + 1

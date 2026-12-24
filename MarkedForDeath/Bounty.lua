@@ -62,6 +62,24 @@ local function list()
     return Data.db.wanted
 end
 
+-- the entries on players, by the player's name key: { [key] = { id, ... } }, for the
+-- lookup each enemy seen makes (many a second in a crowd). Built again when anything
+-- is added (or the count changes some other way); one taken out is just not found.
+local index, indexFor, indexN
+local function forget() index = nil end
+local function idsFor(key)
+    local all, n = list(), 0
+    for _ in pairs(all) do n = n + 1 end
+    if not index or indexFor ~= all or indexN ~= n then
+        index, indexFor, indexN = {}, all, n
+        for id, w in pairs(all) do
+            local k = w.k ~= "g" and U.Key(w.n)
+            if k then index[k] = index[k] or {}; table.insert(index[k], id) end
+        end
+    end
+    return index[key]
+end
+
 local function clean(text, max)
     text = U.Trim((U.Str(text) or ""):gsub("[;|\n\r]", ""))
     if text == "" then return nil end
@@ -176,7 +194,17 @@ function Bounty.Encode(w, relay)
     if w.fa then parts[#parts + 1] = "fa=" .. w.fa end
     if relay then parts[#parts + 1] = "y=1" end
     parts[#parts + 1] = "i=" .. ns.Social.MARK
-    return table.concat(parts, ";")
+    local text = table.concat(parts, ";")
+    -- (the game refuses a message over 255 bytes: the reward gives way, the rest is needed)
+    if #text > 255 and w.r then
+        local keep = math.max(0, #w.r - (#text - 255))
+        local short = U.Trim(w.r:sub(1, keep)) or ""
+        local copy = {}
+        for k, v in pairs(w) do copy[k] = v end
+        copy.r = short ~= "" and short or nil
+        return Bounty.Encode(copy, relay)
+    end
+    return text
 end
 
 local function fields(text)
@@ -193,6 +221,9 @@ function Bounty.Decode(text)
     local t, e, u = tonumber(f.t), tonumber(f.e), tonumber(f.u)
     if not n or not by or (f.k ~= "b" and f.k ~= "k" and f.k ~= "g") or not t or not e or not u then return nil end
     if e <= t or e - t > MAX_DAYS * DAY or u < t then return nil end
+    -- (from the future, past a clock set a day wrong: made up, and it would win every merge for good)
+    local soon = time() + DAY
+    if t > soon or u > soon or (tonumber(f.ct) or 0) > soon then return nil end
     local w = { n = n, k = f.k, by = by, t = t, e = e, u = u, r = clean(f.r, 40), x = f.x == "1" or nil }
     w.id = idOf(by, w.k, n)
     if w.k ~= "b" then w.r = nil end
@@ -270,6 +301,7 @@ function Bounty:Place(name, kind, reward, days)
         t = now, e = now + (kind == "w" and FOREVER or days * DAY), u = math.max(now, old and old.u + 1 or 0), via = "me",
         fa = kind == "g" and enemyFaction() or nil }
     list()[id] = w
+    forget()
     send(w)
     changed()
     return w
@@ -287,9 +319,10 @@ end
 
 -- the open entries on a player (key), bounties first, then the newest
 function Bounty:On(key)
-    local out, now = {}, time()
-    for _, w in pairs(list()) do
-        if w.k ~= "g" and U.Key(w.n) == key and Bounty.Open(w, now) then out[#out + 1] = w end
+    local out, now, all = {}, time(), list()
+    for _, id in ipairs(idsFor(key) or {}) do
+        local w = all[id]
+        if w and w.k ~= "g" and U.Key(w.n) == key and Bounty.Open(w, now) then out[#out + 1] = w end
     end
     local rank = { b = 1, k = 2, w = 3 }
     table.sort(out, function(a, b)
@@ -324,7 +357,7 @@ end
 function Bounty:Wanted(key, guild, faction)
     if not key then return nil end
     local all = Data:Settings().wanted
-    for _, w in ipairs(self:On(key)) do
+    for _, w in ipairs(idsFor(key) and self:On(key) or {}) do
         if all or w.k == "w" then return w end
     end
     return all and guild and self:OnGuild(guild, faction) or nil
@@ -390,6 +423,7 @@ end
 -- one line about an entry, for the alert and the target badge
 function Bounty.Describe(w)
     if w.k == "w" then return "On your watch list (just you)" end
+    if w.k == "h" then return ns.Help.Describe(w) end -- (a call for help I answered)
     if w.k == "g" then
         return ("Guild <%s> is kill on sight, put up by %s  -  %s left"):format(w.n, from(w), left(w))
     end
@@ -411,6 +445,7 @@ local function merge(w, via)
     if not cur then
         w.via = ns.Social.IsMe(U.Key(w.by)) and "me" or via
         all[w.id] = w
+        forget()
         return not w.x, w.cb ~= nil and not w.x, true
     end
     local same = w.t == cur.t
@@ -630,10 +665,19 @@ local COLS = {
     { key = "r", title = "Reward", x = 252, w = 150 },
     { key = "by", title = "Put up by", x = 406, w = 160 },
     { key = "left", title = "Time left", x = 570, w = 80 },
-    { key = "state", title = "", x = 654, w = 150 },
+    { key = "state", title = "", x = 654, w = 170 },
 }
 local pane
 local show, offset, rows = "all", 0, {}
+
+-- an open one: where they were last seen, by me or the guild ("Seen 5m ago, Tarren Mill")
+local function seenText(w, now)
+    if w.k == "g" then return nil end
+    local e = Data:Get(w.n)
+    local t, _, place = ns.Sightings.Newest(w.n, w.ls or (e and e.lastSeen), w.lz or (e and e.seenZone), now)
+    if not t or now - t > DAY then return nil end
+    return ("Seen %s, %s"):format(U.Ago(t, now) == "now" and "just now" or (U.Ago(t, now) .. " ago"), place or "?")
+end
 
 -- what the cells of a row say (also for the tests)
 function Bounty.Cells(w, now)
@@ -644,7 +688,7 @@ function Bounty.Cells(w, now)
         k = ({ b = "Bounty", k = "Kill on sight", w = "Watch", g = "Guild KoS" })[w.k], r = w.r or "",
         by = w.k == "w" and "You (just you)" or (mine(w) and "You" or (w.by .. (w.via == "f" and "  (friend)" or ""))),
         left = open and left(w, now) or "",
-        state = w.cb and ("Claimed by " .. (ns.Social.IsMe(U.Key(w.cb)) and "you" or w.cb)) or "Open",
+        state = w.cb and ("Claimed by " .. (ns.Social.IsMe(U.Key(w.cb)) and "you" or w.cb)) or seenText(w, now) or "Open",
     }
 end
 

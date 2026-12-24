@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prints the version the next release gets, by Semantic Versioning, from the
 # messages of the commits that changed the addon (MarkedForDeath/) since the
-# newest v* tag (Conventional Commits):
+# newest v* tag (the highest vX.Y.Z reachable from HEAD; Conventional Commits):
 #   "feat!: ..." / "fix(ui)!: ..." or a "BREAKING CHANGE:" line   major
 #   "feat: ..." / "feat(ui): ..."                                   minor
 #   anything else ("fix: ...", "perf: ...", no prefix at all)       patch
@@ -16,7 +16,7 @@ order() { sort -t. -k1,1n -k2,2n -k3,3n; }
 toc=$(sed -n 's/^## Version:[[:space:]]*//p' MarkedForDeath/MarkedForDeath.toc | tr -d '\r')
 [[ "$toc" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "'## Version: $toc' is not like 1.2.3" >&2; exit 1; }
 
-last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | order | tail -1 || true)
+last=$(git tag -l --merged HEAD 'v[0-9]*.[0-9]*.[0-9]*' | sed 's/^v//' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | order | tail -1 || true)
 if [ -z "$last" ]; then echo "$toc"; exit 0; fi
 
 subjects=$(git log --no-merges --pretty=%s "v$last..HEAD" -- MarkedForDeath)

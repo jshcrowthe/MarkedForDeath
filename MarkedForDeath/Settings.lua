@@ -20,17 +20,20 @@ local SECTIONS = {
         { "chat", "Chat line", "Says in chat who is nearby and what they did to you." },
         { "kos", "Kill on Sight", "In world PvP, every enemy player you can attack counts as marked." },
         { "wanted", "Bounties", "Alerts for the bounties and kill on sight your friends and guild put up." },
+        { "sightings", "Guild sightings", "A chat line when someone in your guild or group sees a player you're after, and where." },
+        { "helpPrompt", "Call for help prompt", "After a world PvP death, a prompt to call your guild and group for help." },
+        { "helpCalls", "Calls for help", "A popup when someone in your guild or group calls for help in your zone. Off: a line in chat." },
         { "purgeInvites", "Event invites", choices = {
-            { "on", "Always", "Show Purge and Pest Control invites from your party, raid or guild." },
+            { "on", "Always", "Event invites from your party, raid or guild, as a popup." },
             { "world", "World only", "No popups in dungeons, raids, BGs or arenas. Shows after you leave." },
             { "off", "Never", "No popups. You can still join from the Events tab." },
         } },
     } },
     { "Kills", {
         { "brag", "Kill announcements", "The banner for a world PvP kill and the small one for a battleground streak." },
-        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and guild event wrap-ups (Purge, Pest Control)." },
+        { "guildPosts", "Post to guild chat", "Penta kills or more, once the chain ends, and the wrap-ups of guild events." },
         { "partyPosts", "Post to group chat", choices = {
-            { "auto", "Auto", "Your kills, if another group member runs the addon, and event wrap-ups." },
+            { "auto", "Auto", "Kills, when another group member has the addon. Wrap-ups too." },
             { "on", "Always", "Each of your kills in any party or raid, and event wrap-ups." },
             { "off", "Never", "Nothing in party or raid chat, not even event wrap-ups." },
         } },
@@ -40,7 +43,7 @@ local SECTIONS = {
         { "meter", "Leaderboard bars", "Open the tracker's leaderboard line into bars, like a damage meter. Event standings too." },
     } },
 }
-local ROW_H = 20
+local ROW_H = 17
 local VOICES_PER_ROW = 5
 local pane
 local boxes = {}
@@ -71,8 +74,8 @@ local function checkbox(parent, item, y)
     row.glow:SetAllPoints()
     row.glow:Hide()
     local box = CreateFrame("Frame", nil, row)
-    box:SetSize(16, 16)
-    box:SetPoint("LEFT", 10, 0)
+    box:SetSize(14, 14)
+    box:SetPoint("LEFT", 11, 0)
     local bg = W.fill(box, "BACKGROUND", W.PANEL)
     bg:SetAllPoints()
     W.outline(box, { 1, 1, 1 }, 0.25)
@@ -176,10 +179,10 @@ function Settings:Build(parent)
         title:SetPoint("TOPLEFT", 0, y)
         title:SetText(s[1])
         local rule = W.fill(pane, "BORDER", W.LINE)
-        rule:SetPoint("TOPLEFT", 0, y - 15)
-        rule:SetPoint("TOPRIGHT", 0, y - 15)
+        rule:SetPoint("TOPLEFT", 0, y - 14)
+        rule:SetPoint("TOPRIGHT", 0, y - 14)
         rule:SetHeight(1)
-        y = y - 20
+        y = y - 18
         for _, item in ipairs(s[2]) do
             if item.voices then
                 y = y - voiceRow(pane, item, y) * ROW_H -- a second row when voices are installed
@@ -191,7 +194,7 @@ function Settings:Build(parent)
                 y = y - ROW_H
             end
         end
-        y = y - 7
+        y = y - 4
     end
 
     -- try it: what the alert and a kill look and sound like with these settings
@@ -205,6 +208,11 @@ function Settings:Build(parent)
     local hint = W.label(pane, "GameFontDisableSmall")
     hint:SetPoint("LEFT", kill, "RIGHT", 12, 0)
     hint:SetText("Shows each with the settings above.")
+    -- every part on screen back where it starts (the window's footer, at the right)
+    local move = W.button(pane, "Reset positions", 120, 24)
+    move:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -12, 9)
+    move:SetScript("OnClick", function() ns.Move.ResetAll() end)
+    W.tip(move, "Reset positions", "Puts every part of the addon on screen back where it starts. To move one: drag the window, the tracker or a popup; shift-drag the target buttons, the tag on your target, the alert banner, the battleground streak or the countdown. Or /mfd move reset.")
     pane:Hide()
     return pane
 end

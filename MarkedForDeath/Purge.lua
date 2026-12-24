@@ -26,6 +26,8 @@
 -- names its Purge by id:
 --   P1;a=start;id=..;by=Name;sc=party|raid|guild;len=minutes;at=proposed when[;s=start;e=end][;dr=driver;dt=since]
 --       the Purge as it stands: s and e once started; dr when someone else drives it now
+--       race=Gnome;rf=Gnome: Pest Control on that race; gw=Guild: a Guild War on that guild;
+--       goal=N: the first to N killing blows wins
 --   P1;a=in;id=..;kb=N   I am in, with my killing blows so far (and so in no other)
 --   P1;a=no;id=..        I opted out
 --   P1;a=out;id=..       I have left it (after opting in)
@@ -84,6 +86,7 @@ local focus -- the id of the one commands act on (when I am in none): the one on
 -- what each Purge needs only while the game runs: id -> { heard = { key -> GetTime() of their last
 -- word }, from = since when I have listened, resultsAt, postAt, answerAt (to an ask), ledAt (last takeover) }
 local rt = {}
+local picks = {} -- what the form has picked for each kind: the race's token, the guild's name (the view, below)
 
 local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
 local function inGuild() return U.True(U.Call(_G.IsInGuild)) or myGuild() ~= nil end
@@ -202,8 +205,6 @@ cur = function(now)
 end
 function Purge.Current() return cur() end
 function Purge.Get(id) return id and all()[id] end
--- point commands (and the view) at this one
-function Purge.Focus(p) focus = p and p.id or nil end
 
 -- who drives it now (starts it, calls it off, ends it early)
 function Purge.Driver(p) return driver(p or cur()) end
@@ -223,12 +224,6 @@ end
 function Purge.Running(now)
     local p = cur(now)
     return phase(p, now) == "running" and p or nil
-end
-
--- the one commands act on, when it is on in any way: proposed, counting down or running
-function Purge.Active(now)
-    local p = cur(now)
-    return p and active(p, now) and p or nil
 end
 
 -- how many are on (kind: only Purges, "purge", or only race hunts, "hunt")
@@ -262,7 +257,6 @@ local function span(s)
     if m % 60 == 0 then return math.floor(m / 60) .. "h" end
     return ("%dh %dm"):format(math.floor(m / 60), m % 60)
 end
-Purge.Span = span
 
 -- "42m left", "1h 5m left"
 function Purge.Left(p, now) return span((p.e or 0) - (now or time())) .. " left" end
@@ -285,7 +279,6 @@ local function length(minutes)
     if minutes % 60 == 0 then return minutes == 60 and "1 hour" or (minutes / 60 .. " hours") end
     return minutes .. " min"
 end
-Purge.Length = length
 
 -------------------------------------------------------------------------------
 -- Pest Control (race hunts): a Purge on one race only (Events > Pest Control),
@@ -312,46 +305,87 @@ end
 Purge.GOALS = { 5, 10, 15, 25 }
 
 -- the race, many of them: "Gnomes", "Night Elves", "Vulpera" (one not listed: as it is),
--- or "The Purge" (where room is short: the tracker)
+-- the guild: "<Gank Squad>", or "The Purge" (where room is short: the tracker)
 function Purge.ShortName(p)
-    if not (p and p.race) then return "The Purge" end
-    local h = huntOf(p.race, p.rf)
-    return h and (h:gsub("(%a)(%a*)", function(a, b) return a:upper() .. b end)) or p.race
+    if p and p.race then
+        local h = huntOf(p.race, p.rf)
+        return h and (h:gsub("(%a)(%a*)", function(a, b) return a:upper() .. b end)) or p.race
+    end
+    if p and p.guild then return "<" .. p.guild .. ">" end
+    if p and p.zone then return p.zone end
+    if p and p.lms then return "Last Standing" end
+    return "The Purge"
 end
--- "Pest Control: Gnomes", "Pest Control: Vulpera", or "The Purge"
+-- which list it is on: "hunt" (a race), "war" (a guild), "turf" (a place), "lms" (last one standing), or "purge"
+function Purge.Kind(p)
+    if not p then return "purge" end
+    if p.race then return "hunt" end
+    if p.guild then return "war" end
+    if p.zone then return "turf" end
+    if p.lms then return "lms" end
+    return "purge"
+end
+-- "Pest Control: Gnomes", "Guild War: <Gank Squad>", "Last One Standing", or "The Purge"
 function Purge.Name(p)
-    if not (p and p.race) then return "The Purge" end
-    return "Pest Control: " .. Purge.ShortName(p)
+    local kind = Purge.Kind(p)
+    if kind == "hunt" then return "Pest Control: " .. Purge.ShortName(p) end
+    if kind == "war" then return "Guild War: " .. Purge.ShortName(p) end
+    if kind == "turf" then return "Turf War: " .. Purge.ShortName(p) end
+    if kind == "lms" then return "Last One Standing" end
+    return "The Purge"
 end
 -- in a sentence: "the Purge", "Pest Control: Gnomes"
-local function the(p) return p and p.race and Purge.Name(p) or "the Purge" end
+local function the(p) return Purge.Kind(p) == "purge" and "the Purge" or Purge.Name(p) end
 -- "a Purge", "Pest Control: Gnomes"
-local function aName(p) return p and p.race and Purge.Name(p) or "a Purge" end
--- "gnomes", "night elves", "Vulpera players"
+local function aName(p) return Purge.Kind(p) == "purge" and "a Purge" or Purge.Name(p) end
+-- who counts: "gnomes", "night elves", "Vulpera players", "members of <Gank Squad>"
 function Purge.Prey(p)
-    if not (p and p.race) then return "enemy players" end
-    local h = huntOf(p.race, p.rf)
-    return h or (p.race .. " players")
+    local kind = Purge.Kind(p)
+    if kind == "hunt" then return huntOf(p.race, p.rf) or (p.race .. " players") end
+    if kind == "war" then return "members of <" .. p.guild .. ">" end
+    if kind == "turf" then return "enemy players in " .. p.zone end
+    return "enemy players"
 end
 -- who wins: "Whoever gets the most killing blows in world PvP wins.",
 -- "The first to 10 killing blows on gnomes wins."
 function Purge.Rules(p)
+    if p and p.lms then
+        return "Die to an enemy player and you're out. The last one standing wins (if time runs out, the most killing blows of those still standing)."
+    end
+    if p and p.zone then
+        if p.goal then return ("The first to %d killing blows in %s wins."):format(p.goal, p.zone) end
+        return ("Whoever gets the most killing blows in %s wins."):format(p.zone)
+    end
     if p and p.goal then return ("The first to %d killing blows on %s wins."):format(p.goal, Purge.Prey(p)) end
-    if p and p.race then return ("Whoever gets the most killing blows on %s wins."):format(Purge.Prey(p)) end
+    if p and (p.race or p.guild) then return ("Whoever gets the most killing blows on %s wins."):format(Purge.Prey(p)) end
     return "Whoever gets the most killing blows in world PvP wins."
 end
--- which list it is on: "hunt" or "purge"
-function Purge.Kind(p) return p and p.race and "hunt" or "purge" end
 
 -- Each kind of event: its tab, its command and what one is called. Every
 -- line that names the kind (rather than the event itself) goes through here,
--- so a Purge and a race hunt read the same way everywhere.
+-- so a Purge and a race hunt read the same way everywhere. pick: the form's
+-- row for who counts (none: anyone), only: what the form says about it, goal:
+-- it can be won by getting to a number first.
 local KINDS = {
     purge = { tab = "The Purge", cmd = "/mfd purge", one = "Purge", many = "Purges", new = "New Purge" },
     -- (one on a race: Pest Control. "hunt" inside the code, /mfd hunt still works)
-    hunt = { tab = "Pest Control", cmd = "/mfd pest", one = "Pest Control", many = "Pest Controls", new = "New Pest Control" },
+    hunt = { tab = "Pest Control", cmd = "/mfd pest", one = "Pest Control", many = "Pest Controls", new = "New Pest Control",
+        pick = "Race", only = "Only killing blows on that race count.", goal = true, button = true, nothing = "No race to hunt yet.",
+        none = "No race to hunt yet: none of the other side's races are known." },
+    -- one on a guild: only its members count
+    war = { tab = "Guild War", cmd = "/mfd war", one = "Guild War", many = "Guild Wars", new = "New Guild War",
+        pick = "Guild", only = "Only killing blows on its members count.", goal = true, button = true, nothing = "No enemy guild picked yet.",
+        none = "No enemy guild picked yet: type one's name in the box, or target one of its members." },
+    -- one on a place: only killing blows there count
+    turf = { tab = "Turf War", cmd = "/mfd turf", one = "Turf War", many = "Turf Wars", new = "New Turf War",
+        pick = "Place", only = "Only killing blows there count.", goal = true, nothing = "No place picked yet.",
+        none = "No place picked yet: type a subzone's or zone's name in the box." },
+    -- an elimination: die to an enemy player and you're out
+    lms = { tab = "Last Standing", cmd = "/mfd last", one = "Last One Standing", many = "Last One Standings", new = "New Last Standing",
+        closed = true }, -- (closed: nobody can join once it has started)
 }
--- of an event, or of a kind ("purge", "hunt")
+Purge.KINDS = KINDS
+-- of an event, or of a kind ("purge", "hunt", "war")
 function Purge.KindInfo(p)
     if type(p) == "string" then return KINDS[p] or KINDS.purge end
     return KINDS[Purge.Kind(p)]
@@ -373,6 +407,107 @@ function Purge.IsPreyRace(p, race, rf)
     if p.rf and rf then return rf:lower() == p.rf:lower() end
     return race ~= nil and U.Key(race) == U.Key(p.race)
 end
+-- a kill there counts in this one: anywhere, or in its place (z: "Sub zone, Zone"; the
+-- place may be either part)
+function Purge.InPlace(p, z)
+    if not p.zone then return true end
+    if type(z) ~= "string" then return false end
+    local want = U.Key(p.zone)
+    for part in z:gmatch("[^,]+") do if U.Key(part) == want then return true end end
+    return false
+end
+
+-- a player of this race and guild counts in this one (guild: false or nil when in none)
+function Purge.IsPreyPlayer(p, race, rf, guild)
+    if p.guild and (not guild or U.Key(guild) ~= U.Key(p.guild)) then return false end
+    return Purge.IsPreyRace(p, race, rf)
+end
+
+-- the enemy guilds to war on: my target's (when it is an enemy player in one),
+-- then those of the players I have fought, most fights first. { { name, name } }
+local MAX_PICKS = 5
+-- (max: how many; the form's picker lists them all)
+function Purge.EnemyGuilds(max)
+    max = max or MAX_PICKS
+    local out, have = {}, {}
+    local function add(name)
+        local key = U.Key(name)
+        if key and not have[key] and #out < max then have[key] = true; out[#out + 1] = { name, name } end
+    end
+    if picks.war then add(picks.war) end -- (picked from Enemies > Guilds)
+    if ns.Track and ns.Track:IsEnemyPlayer("target") then
+        local info = ns.Track:Describe("target")
+        if info and info.guild then add(info.guild) end
+    end
+    local mine = U.Str(U.Call(_G.UnitFactionGroup, "player"))
+    for _, g in ipairs(Data:Guilds()) do
+        if not (mine and g.faction == mine) then add(g.name) end
+    end
+    return out
+end
+
+-- the places to fight over: the one picked (by name), where I am, then where I have
+-- fought most in world PvP. { { name, name } } With all: the zones too, after the
+-- subzones (a Turf War on a zone counts anywhere in it).
+function Purge.Places(all)
+    local max = all and math.huge or MAX_PICKS
+    local out, have = {}, {}
+    local here = ns.Track and ns.Track.Zone and ns.Track.Zone()
+    here = type(here) == "string" and U.Key(here:match("^([^,]+),") or here) or nil
+    local function add(name)
+        name = type(name) == "string" and U.Trim(name) or nil
+        local key = U.Key(name)
+        if key and key ~= "unknown" and not have[key] and #out < max then
+            have[key] = true
+            out[#out + 1] = { name, key == here and (name .. " (here)") or name }
+        end
+    end
+    local function place(z) return type(z) == "string" and (z:match("^([^,]+),") or z) or nil end
+    local function zoneOf(z) return type(z) == "string" and U.Trim(z:match(",%s*(.+)$") or "") or nil end
+    if picks.turf then add(picks.turf) end
+    if ns.Track and ns.Track.Zone then add(place(ns.Track.Zone())) end
+    if all and ns.Track and ns.Track.Zone then
+        local z = zoneOf(ns.Track.Zone())
+        if z and z ~= "" then add(z) end
+    end
+    local count, list = {}, {}
+    for _, ev in ipairs(Data.db and Data.db.history or {}) do
+        local z = (ev.w or "w") == "w" and (ev.k == "k" or ev.k == "d") and place(ev.z)
+        local key = U.Key(z)
+        if key then
+            if not count[key] then count[key] = { name = z, n = 0 }; list[#list + 1] = count[key] end
+            count[key].n = count[key].n + 1
+        end
+    end
+    table.sort(list, function(a, b) if a.n ~= b.n then return a.n > b.n end return a.name:lower() < b.name:lower() end)
+    for _, c in ipairs(list) do add(c.name) end
+    if all then
+        local zones = {}
+        for _, ev in ipairs(Data.db and Data.db.history or {}) do
+            local z = (ev.w or "w") == "w" and zoneOf(ev.z)
+            if z and z ~= "" and not zones[z] then zones[z] = true; zones[#zones + 1] = z end
+        end
+        table.sort(zones, function(a, b) return a:lower() < b:lower() end)
+        for _, z in ipairs(zones) do add(z) end
+    end
+    return out
+end
+
+-- what can be picked for this kind: { { key, text } } (races, guilds, places), and the spec each makes
+function Purge.Targets(kind, all)
+    if kind == "hunt" then return Purge.Races() end
+    if kind == "war" then return Purge.EnemyGuilds(all and math.huge or nil) end
+    if kind == "turf" then return Purge.Places(all) end
+    return {}
+end
+local function specOf(kind, t)
+    if not t then return nil end
+    if kind == "hunt" then return { rf = t[1], race = t[2] } end
+    if kind == "war" then return { guild = t[1] } end
+    if kind == "turf" then return { zone = t[1] } end
+    return nil
+end
+Purge.SpecOf = specOf
 
 -- the races to hunt: the other side's, then any other race met among enemies
 -- in world PvP. Never my own side's (not even one recorded without a faction).
@@ -386,14 +521,31 @@ function Purge.Races()
         if side ~= other then for _, r in ipairs(SIDES[side]) do skip(r) end end -- mine (or, not knowing mine, both)
     end
     if other then for _, r in ipairs(SIDES[other]) do out[#out + 1] = { r[1], r[2] }; skip(r) end end
-    local extra = {}
+    -- one per race: some records of a race carry its token and some don't
+    -- ("High Order Skyborne", "Skyborne"), and a token may come under more than one
+    -- name. First what token each name has (if any record says), then one per token
+    -- (or per name, with none), named by the first name in the alphabet.
+    local met, tokenOf = {}, {}
     for _, e in pairs(Data.db and Data.db.players or {}) do
         local name = U.Str(e.race)
         if name and mine and e.faction ~= mine and (e.kills or 0) + (e.deaths or 0) > 0 then
-            local key = (U.Str(e.raceFile) or name):lower():gsub("%s", "")
-            if not have[key] and not have[name:lower():gsub("%s", "")] then
-                have[key] = true
-                extra[#extra + 1] = { U.Str(e.raceFile) or name, name }
+            local nkey, rf = name:lower():gsub("%s", ""), U.Str(e.raceFile)
+            met[nkey] = met[nkey] or name
+            if rf then tokenOf[nkey] = rf end
+        end
+    end
+    local extra, byKey = {}, {}
+    for nkey, name in pairs(met) do
+        local rf = tokenOf[nkey]
+        local key = rf and rf:lower():gsub("%s", "") or nkey
+        if not have[nkey] and not have[key] then
+            local r = byKey[key]
+            if not r then
+                r = { rf or name, name }
+                byKey[key] = r
+                extra[#extra + 1] = r
+            elseif name < r[2] then
+                r[2] = name
             end
         end
     end
@@ -404,25 +556,38 @@ end
 
 -- "Dara Quill's Purge", "your Purge", "Dara Quill's Pest Control: Humans"
 local function whose(p)
-    local n = p.race and Purge.Name(p) or "Purge"
+    local n = Purge.Kind(p) == "purge" and "Purge" or Purge.Name(p)
     return U.Key(p.by) == U.Key(me()) and ("your " .. n) or (p.by .. "'s " .. n)
 end
 Purge.Whose = whose
 
--- a kill that counts: any enemy player, or for a hunt one of that race
-function Purge.IsPrey(p, ev) return Purge.IsPreyRace(p, ev.rc, ev.rf) end
+-- a kill that counts: any enemy player, or for a hunt one of that race, for a war one of that guild
+function Purge.IsPrey(p, ev) return Purge.IsPreyPlayer(p, ev.rc, ev.rf, ev.g) and Purge.InPlace(p, ev.z) end
 
 -- My killing blows on players in world PvP since it started, or I joined
 function Purge.Count(p)
     p = p or cur()
     if not p or not p.me or not p.s then return 0 end
     local from, to, n, h = math.max(p.s, p.jt or p.s), p.e, 0, Data.db.history
+    local out = Purge.Out(p) -- (Last One Standing: nothing counts after I'm out)
     for i = #h, 1, -1 do
         local ev = h[i]
         if ev.t < from then break end
-        if ev.t < to and ev.k == "k" and ev.v == "blow" and (ev.w or "w") == "w" and Purge.IsPrey(p, ev) then n = n + 1 end
+        if ev.t < to and (not out or ev.t <= out) and ev.k == "k" and ev.v == "blow" and (ev.w or "w") == "w" and Purge.IsPrey(p, ev) then n = n + 1 end
     end
     return math.min(n + (p.bank or 0), MAX_KB)
+end
+
+-- Last One Standing: when an enemy player killed me in world PvP since it started (I'm out), or nil
+function Purge.Out(p)
+    if not (p and p.lms and p.me and p.s) then return nil end
+    local from, to, h, out = p.s, p.e, Data.db.history, nil
+    for i = #h, 1, -1 do
+        local ev = h[i]
+        if ev.t < from then break end
+        if ev.t < to and ev.k == "d" and (ev.w or "w") == "w" then out = ev.t end
+    end
+    return out
 end
 
 -- the event I'm in, for ns.Events: at most one at a time, of any kind
@@ -436,28 +601,38 @@ end
 -------------------------------------------------------------------------------
 -- Messages
 -------------------------------------------------------------------------------
-function Purge.Encode(a, p, kb)
+function Purge.Encode(a, p, kb, x)
     if a == "ask" then return "P1;a=ask" end
-    local text = "P1;a=" .. a .. ";id=" .. p.id
+    -- the kinds older copies of the addon don't know start as P2, which they
+    -- don't read (as P1 they would take a Guild War for a Purge, every kill counting);
+    -- the rest of what is said about it they drop, not knowing its id
+    local v = (a == "start" and (p.guild or p.zone or p.lms)) and "P2;" or "P1;"
+    local text = v .. "a=" .. a .. ";id=" .. p.id
     if a == "start" then
         text = text .. (";by=%s;sc=%s;len=%d;at=%d"):format(p.by, p.sc or "guild", p.len, p.at)
         if p.s then text = text .. (";s=%d;e=%d"):format(p.s, p.s + p.len * 60) end
         if p.dr then text = text .. (";dr=%s;dt=%d"):format(p.dr, since(p)) end
-        if p.race then text = text .. ";race=" .. p.race .. (p.rf and (";rf=" .. p.rf) or "") .. (p.goal and (";goal=" .. p.goal) or "") end
+        if p.race then text = text .. ";race=" .. p.race .. (p.rf and (";rf=" .. p.rf) or "") end
+        if p.guild then text = text .. ";gw=" .. (p.guild:gsub("[;=|]", "")) end
+        if p.zone then text = text .. ";tz=" .. (p.zone:gsub("[;=|]", "")) end
+        if p.lms then text = text .. ";lms=1" end
+        if p.goal then text = text .. ";goal=" .. p.goal end
     end
     if a == "lead" then text = text .. ";dt=" .. since(p) end
-    if a == "in" then text = text .. ";kb=" .. (kb or 0) end
+    if a == "in" then text = text .. ";kb=" .. (kb or 0) .. (x and (";x=" .. x) or "") end
     if a == "stop" and kb then text = text .. ";r=" .. kb end -- why it was called off
     return text
 end
 
 local function int(v)
     v = tonumber(v)
-    return v and v == math.floor(v) and v or nil
+    return v and v == math.floor(v) and math.abs(v) < 2 ^ 31 and v or nil -- (not "inf", nor a time past 2038)
 end
 
 function Purge.Decode(text)
-    if type(text) ~= "string" or text:sub(1, 3) ~= "P1;" then return nil end
+    local v = type(text) == "string" and text:sub(1, 3)
+    if v ~= "P1;" and v ~= "P2;" then return nil end
+    if text:find("|", 1, true) then return nil end -- (no colours, links or textures in the names it brings)
     local f = {}
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
     local a = f.a
@@ -479,11 +654,16 @@ function Purge.Decode(text)
         if race and race ~= "" and #race <= 40 then
             m.race = race
             m.rf = f.rf and f.rf:match("^[%a]+$") and #f.rf <= 40 and f.rf or nil
-            local goal = int(f.goal)
-            m.goal = goal and goal >= 1 and goal <= MAX_KB and goal or nil
         end
+        local guild = f.gw and U.Trim(f.gw)
+        if guild and guild ~= "" and #guild <= 48 and not m.race then m.guild = guild end
+        local zone = f.tz and U.Trim(f.tz)
+        if zone and zone ~= "" and #zone <= 64 and not m.race and not m.guild then m.zone = zone end
+        m.lms = f.lms == "1" and not m.race and not m.guild and not m.zone or nil
+        local goal = int(f.goal)
+        m.goal = (m.race or m.guild or m.zone) and goal and goal >= 1 and goal <= MAX_KB and goal or nil
     elseif a == "stop" then
-        m.r = (f.r == "time" or f.r == "few" or f.r == "goal") and f.r or nil
+        m.r = (f.r == "time" or f.r == "few" or f.r == "goal" or f.r == "last") and f.r or nil
     elseif a == "lead" then
         m.dt = int(f.dt)
         if not m.dt then return nil end
@@ -491,6 +671,7 @@ function Purge.Decode(text)
         local kb = int(f.kb)
         if not kb or kb < 0 or kb > MAX_KB then return nil end
         m.kb = kb
+        m.x = int(f.x) -- (Last One Standing: when they were knocked out)
     end
     return m
 end
@@ -499,14 +680,14 @@ end
 local function send(text, fam)
     local channel = channelFor(fam)
     if not channel then return false end
-    ns.Social.Queue(channel, nil, text)
+    ns.Social.Queue(channel, nil, text, 1) -- (ahead of the leaderboard's and bounties': an event can't wait)
     return true
 end
 -- this message about this Purge, to everyone it is for
 -- (a made-up one, /mfd test purge, tells nobody)
-local function tell(p, a, extra)
+local function tell(p, a, extra, x)
     if p.test then return true end
-    return send(Purge.Encode(a, p, extra), family(p.sc))
+    return send(Purge.Encode(a, p, extra, x), family(p.sc))
 end
 
 local function changed()
@@ -521,10 +702,10 @@ end
 -- my count (or my opting in) in this one to the others: now, or at the next pump once SEND_EVERY has passed
 local function sendMine(p, force)
     if not p or not p.me or p.done then return end
-    local kb = Purge.Count(p)
-    local key = p.id .. ":" .. kb
+    local kb, out = Purge.Count(p), Purge.Out(p)
+    local key = p.id .. ":" .. kb .. ":" .. tostring(out)
     if not force and (key == lastSent or GetTime() - sentAt < SEND_EVERY) then return end
-    if not tell(p, "in", kb) then return end -- again once it can go
+    if not tell(p, "in", kb, out) then return end -- again once it can go
     lastSent, sentAt = key, GetTime()
     changed() -- my own bar
 end
@@ -566,10 +747,11 @@ end
 
 -- Step 1: propose one for my party, raid or guild, and opt in. Returns the
 -- Purge, or nil and why not. minutes: how long it runs (for a race to a goal:
--- the limit). hunt: { race =, rf =, goal = } for a race hunt.
+-- the limit). hunt: who counts, { race =, rf = } for a race hunt, { guild = } for a
+-- guild war, and goal = to make it the first to that many.
 function Purge:Propose(sc, minutes, hunt)
     sc = sc or Purge.DefaultScope()
-    local no = Purge.Why(sc, type(hunt) == "table" and "hunt" or "purge")
+    local no = Purge.Why(sc, type(hunt) == "table" and Purge.Kind(hunt) or "purge")
     if no then return nil, no end
     minutes = math.floor(tonumber(minutes) or DEFAULT_MIN)
     if minutes < MIN_MIN or minutes > MAX_MIN then
@@ -578,10 +760,14 @@ function Purge:Propose(sc, minutes, hunt)
     local now = time()
     local p = { id = ("%d-%s"):format(now, me()), by = me(), sc = sc, len = minutes, at = now,
         board = {}, me = true, seen = true, asked = true }
-    if type(hunt) == "table" and U.Str(hunt.race) then
-        p.race, p.rf = U.Str(hunt.race), U.Str(hunt.rf)
+    if type(hunt) == "table" then
+        if U.Str(hunt.race) then p.race, p.rf = U.Str(hunt.race), U.Str(hunt.rf)
+        -- (as it goes over the wire: no ; = | in it, so everyone has the same name)
+        elseif U.Str(hunt.guild) then p.guild = U.Trim((hunt.guild:gsub("[;=|]", "")))
+        elseif U.Str(hunt.zone) then p.zone = U.Trim((hunt.zone:gsub("[;=|]", "")))
+        elseif hunt.lms then p.lms = true end
         local goal = tonumber(hunt.goal)
-        p.goal = goal and goal >= 1 and math.floor(goal) or nil
+        p.goal = (p.race or p.guild or p.zone) and goal and goal >= 1 and math.floor(goal) or nil
     end
     all()[p.id] = p
     rt[p.id] = nil
@@ -598,6 +784,7 @@ function Purge:OptIn(p)
     p = p or cur()
     if not p or not active(p) then return nil, none(p) end
     if p.me then return nil, "You're already signed up." end
+    if p.s and KINDS[Purge.Kind(p)].closed then return nil, ("%s can't be joined once it has started."):format(Purge.Name(p)) end
     local busy = busyWhy(p)
     if busy then return nil, busy end
     p.me, p.no, p.seen = true, nil, true
@@ -706,7 +893,10 @@ local function heardStart(m, sender, fam)
     if p then
         local r = R(p)
         r.answerAt = nil -- somebody answered the ask already
-        if m.dr and m.dt and m.dt > since(p) then p.dr, p.dt, p.gone = m.dr, m.dt, nil end -- a newer driver
+        -- a newer driver: who proposed it or one signed up to it (not from the future)
+        local d = m.dr and p.board[U.Key(m.dr) or ""]
+        local may = m.dr and ((d and not d.no) or U.Key(m.dr) == U.Key(p.by))
+        if may and m.dt and m.dt > since(p) and m.dt <= now + 300 then p.dr, p.dt, p.gone = m.dr, m.dt, nil end
         if m.s and not p.s and not p.stop and U.Key(sender) == U.Key(driver(p)) then -- started: the countdown begins
             p.s, p.e = m.s, m.e
             if p.me then Purge.SayCountdown(p) end
@@ -715,10 +905,12 @@ local function heardStart(m, sender, fam)
         return
     end
     if m.e and m.e <= now then return end -- over
+    if m.s and m.s > now + 300 then return end -- (the countdown is seconds: one starting far off is made up)
+    if m.dt and m.dt > now + 300 then m.dr, m.dt = nil, nil end
     if not m.s and (now > (m.dt or m.at) + LAPSE + GRACE or m.at > now + 300) then return end -- a proposal nobody started
     if Purge.OnCount(now) >= MAX_ON then return end -- (enough to keep track of)
     p = { id = m.id, by = m.by, sc = m.sc, len = m.len, at = m.at, s = m.s, e = m.e, dr = m.dr, dt = m.dt, board = {},
-        race = m.race, rf = m.rf, goal = m.goal }
+        race = m.race, rf = m.rf, guild = m.guild, zone = m.zone, goal = m.goal, lms = m.lms }
     all()[m.id] = p
     rt[m.id] = nil
     R(p).heard[U.Key(sender)] = GetTime()
@@ -743,6 +935,27 @@ local function reached(p, name, now)
     changed()
 end
 Purge.Reached = reached
+
+-- Last One Standing: one left (or none), so it is over, the same for everyone who
+-- sees it. The driver says so too.
+local function sayLast(p)
+    if not (p.me or p.was) then return end
+    local top = Purge.Standings(p)[1]
+    if top and not top.out then
+        ns.Print(("|cffff4040%s %s the last one standing. %s is over.|r"):format(top.me and "You" or top.name, top.me and "are" or "is", Purge.Name(p)))
+    else
+        ns.Print(("|cffff4040Everyone is out. %s is over.|r"):format(Purge.Name(p)))
+    end
+end
+local function lastOne(p, now)
+    now = now or time()
+    if not p.lms or p.stop or phase(p, now) ~= "running" then return end
+    p.stop, p.endAt, p.e = true, now, now
+    if mine(p) then tell(p, "stop", "last") end
+    sayLast(p)
+    if p.me then sendMine(p, true) end
+    changed()
+end
 
 -- CHAT_MSG_ADDON
 function Purge:OnMessage(prefix, text, channel, sender)
@@ -777,9 +990,13 @@ function Purge:OnMessage(prefix, text, channel, sender)
     if m.a == "in" then
         if p.done or ph == "off" then return end -- too late: the results are out
         local had = p.board[key]
-        p.board[key] = { name = sender, kb = m.kb, t = time() }
+        local x = p.lms and p.s and (m.x or (had and had.x)) or nil -- (once out, out)
+        p.board[key] = { name = sender, kb = m.kb, t = time(), x = x }
         if (not had or had.no) and mine(p) and p.s and not over(p) then
             ns.Print(("%s joined %s."):format(sender, the(p)))
+        end
+        if x and not (had and had.x) and (p.me or p.was) and not over(p) then -- knocked out
+            ns.Print(("|cffff4040%s is out.|r %s standing."):format(sender, Purge.Players(Purge.Standing(p))))
         end
         if p.goal and m.kb >= p.goal then reached(p, sender) end
         -- in this one, so no longer in any other (in case their word that they left went missing)
@@ -802,7 +1019,7 @@ function Purge:OnMessage(prefix, text, channel, sender)
         p.gone = true
         if p.me then ns.Print(("%s is no longer leading %s. You can take over."):format(sender, the(p))) end
     elseif m.a == "lead" then
-        if over(p) then return end
+        if over(p) or m.dt > time() + 300 then return end
         local had = p.board[key]
         if not had or had.no then return end -- only those in it
         -- two at once: the one first by name drives, the same for everyone
@@ -821,6 +1038,8 @@ function Purge:OnMessage(prefix, text, channel, sender)
             p.e = time()
             if m.r == "goal" then -- someone reached the goal (the count comes, or came, from them)
                 sayReached(p, nil)
+            elseif m.r == "last" then -- one left standing
+                sayLast(p)
             elseif p.me or p.was then ns.Print(("%s ended %s early."):format(sender, the(p))) end
             sendMine(p, true)
         else
@@ -843,14 +1062,24 @@ function Purge.Standings(p)
     local rows = {}
     local my = U.Key(me())
     for key, e in pairs(p.board) do
-        if key ~= my and not e.no then rows[#rows + 1] = { name = e.name, kb = e.kb or 0 } end
+        if key ~= my and not e.no then rows[#rows + 1] = { name = e.name, kb = e.kb or 0, out = p.lms and e.x or nil } end
     end
-    if p.me then rows[#rows + 1] = { name = me(), kb = Purge.Count(p), me = true } end
+    if p.me then rows[#rows + 1] = { name = me(), kb = Purge.Count(p), me = true, out = Purge.Out(p) } end
     table.sort(rows, function(a, b)
+        -- Last One Standing: those still standing first, then the last to go out
+        if (a.out == nil) ~= (b.out == nil) then return a.out == nil end
+        if a.out and a.out ~= b.out then return a.out > b.out end
         if a.kb ~= b.kb then return a.kb > b.kb end
         return a.name:lower() < b.name:lower()
     end)
     return rows
+end
+
+-- Last One Standing: how many are still in it and not out
+function Purge.Standing(p)
+    local n = 0
+    for _, r in ipairs(Purge.Standings(p)) do if not r.out then n = n + 1 end end
+    return n
 end
 
 -- Those who opted out: { names }
@@ -890,9 +1119,11 @@ local function blows(n) return n == 1 and "killing blow" or "killing blows" end
 function Purge.Players(n) return n == 1 and "1 player" or (n .. " players") end
 
 -- a place in the standings: ties share it ("2 2 4"), as on a scoreboard
+-- two rows level with each other: the same killing blows and, in Last One Standing, out at the same time
+local function level(a, b) return a ~= nil and b ~= nil and a.kb == b.kb and a.out == b.out end
 function Purge.Place(rows, i)
     local place = i
-    while place > 1 and rows[place - 1].kb == rows[i].kb do place = place - 1 end
+    while place > 1 and level(rows[place - 1], rows[i]) do place = place - 1 end
     return place
 end
 
@@ -906,6 +1137,20 @@ function Purge.Winner(p)
     p = p or cur()
     if not p then return "Nobody got a killing blow." end
     local rows = Purge.Standings(p)
+    if p.lms then -- the last one standing; with several when time ran out, the most killing blows of those
+        local top = rows[1]
+        if not top then return "Nobody took part." end
+        local standing = {}
+        for _, r in ipairs(rows) do if not r.out then standing[#standing + 1] = r end end
+        if #standing == 0 then return ("Everyone went down. %s lasted longest."):format(top.name) end
+        if #standing == 1 then return ("%s is the last one standing, with %d %s."):format(top.name, top.kb, blows(top.kb)) end
+        local tied = {}
+        for _, r in ipairs(standing) do if r.kb == top.kb then tied[#tied + 1] = r.name end end
+        local head = ("Time's up with %d standing. "):format(#standing)
+        if #tied > 4 then tied = { tied[1], tied[2], tied[3], (#tied - 3) .. " more" } end
+        if #tied > 1 then return head .. ("%s tied for first with %d %s each."):format(table.concat(tied, ", "), top.kb, blows(top.kb)) end
+        return head .. ("%s wins with %d %s."):format(top.name, top.kb, blows(top.kb))
+    end
     if p.goal and p.won then -- a race to a goal: who got there first
         for _, r in ipairs(rows) do
             if U.Key(r.name) == U.Key(p.won) then
@@ -940,7 +1185,10 @@ function Purge.WrapUp(p)
     if not top then return lines end
     local runners = {}
     for _, r in ipairs(rows) do
-        if r.kb < top.kb and r.kb > 0 and #runners < 2 then runners[#runners + 1] = ("%s (%d)"):format(r.name, r.kb) end
+        -- (Last One Standing goes by the standings' order: the last ones out, not the most blows)
+        local next
+        if p.lms then next = not level(r, top) else next = r.kb < top.kb and r.kb > 0 end
+        if next and #runners < 2 then runners[#runners + 1] = ("%s (%d)"):format(r.name, r.kb) end
     end
     local total = 0
     for _, r in ipairs(rows) do total = total + r.kb end
@@ -1080,7 +1328,7 @@ local function tick(p, now)
         end
     end
     -- told in chat instead of a popup: popups off, inside an instance, or I'm in another event
-    local live = ph == "proposed" or ph == "countdown" or ph == "running"
+    local live = ph == "proposed" or ((ph == "countdown" or ph == "running") and not KINDS[Purge.Kind(p)].closed)
     if live and not p.told and not p.me and not p.no and not mine(p)
         and not (ph == "proposed" and p.asked) and not (ph ~= "proposed" and p.seen) then
         local busy = busyWhy(p)
@@ -1100,6 +1348,16 @@ local function tick(p, now)
             reached(p, me(), now)
             ph = phase(p, now)
         end
+        if p.lms and not p.outSaid and Purge.Out(p) then -- knocked out
+            p.outSaid = true
+            sendMine(p, true)
+            ns.Print(("|cffff4040You're out of %s.|r %s standing."):format(Purge.Name(p), Purge.Players(Purge.Standing(p))))
+        end
+    end
+    -- Last One Standing: one left, or none
+    if ph == "running" and p.lms and #Purge.Standings(p) >= MIN_PLAYERS and Purge.Standing(p) <= 1 then
+        lastOne(p, now)
+        ph = phase(p, now)
     end
     if ph ~= "over" then return end
     if p.done then
@@ -1151,7 +1409,7 @@ function Purge:Pump()
     if not (ns.Events and ns.Events.Busy()) and Purge.InviteAllowed() then
         for _, p in ipairs(Purge.List()) do
             local ph = phase(p, now)
-            if (ph == "countdown" or ph == "running") and not p.seen and not p.me and not p.no then
+            if (ph == "countdown" or ph == "running") and not p.seen and not p.me and not p.no and not KINDS[Purge.Kind(p)].closed then
                 p.seen = true
                 Purge.Invite(p)
                 break
@@ -1223,6 +1481,19 @@ function Purge.RaceNamed(word)
     return nil
 end
 
+-- a guild named in a command: as the addon has met it ("gank" -> "Gank Squad"), else as typed
+function Purge.GuildNamed(text)
+    text = U.Trim(text or "")
+    if text == "" then return nil end
+    local key = U.Key(text)
+    local starts
+    for _, g in ipairs(Data:Guilds()) do
+        if g.key == key then return g.name end
+        if not starts and #key >= 3 and g.key:sub(1, #key) == key then starts = g.name end
+    end
+    return starts or (#text <= 48 and text or nil)
+end
+
 -- the one a command for this kind acts on: as cur(), but only of that kind
 local function curOf(kind, now)
     local c = cur(now)
@@ -1242,6 +1513,13 @@ local function help(kind)
         print(("  %s propose <race> [first <kills>] [party | raid | guild] [minutes] - hunt one race: the most"):format(c))
         print(("      killing blows on it in the time, or the first to that many (e.g. %s propose orc first 10)"):format(c))
         print(("  %s macro - an action bar macro for the key that targets that race"):format(c))
+    elseif kind == "turf" then
+        print(("  %s propose [here | <place>] [first <kills>] [party | raid | guild] [minutes] - fight over one place: the"):format(c))
+        print(("      most killing blows there in the time, or the first to that many (e.g. %s propose tarren mill first 10)"):format(c))
+    elseif kind == "war" then
+        print(("  %s propose [<guild> | target] [first <kills>] [party | raid | guild] [minutes] - war on one enemy"):format(c))
+        print(("      guild: the most killing blows on its members, or the first to that many (e.g. %s propose target first 5)"):format(c))
+        print(("  %s macro - an action bar macro for the key that targets its members"):format(c))
     else
         print(("  %s propose [party | raid | guild] [minutes] - propose one for your group or, if solo, your guild"):format(c))
     end
@@ -1252,10 +1530,28 @@ local function help(kind)
     print(("  %s status - where they stand"):format(c))
 end
 
--- /mfd purge ... and /mfd hunt ... (kind "hunt": a race hunt)
+-- /mfd purge ..., /mfd pest ... (kind "hunt": a race hunt), /mfd war ... (kind "war")
+-- a guild's or place's name typed with who it is for, before or after it ("raid Gank
+-- Squad", "Tarren Mill guild"): the scope and the name (known(name): a guild met or a
+-- place fought in, kept whole even if a word of it is a scope)
+local function scoped(named, sc, known)
+    local name = table.concat(named, " ")
+    if #named == 1 and SCOPES[name:lower()] then return name:lower(), "" end
+    if #named > 1 and not known(name) then
+        if SCOPES[named[#named]:lower()] then
+            sc = table.remove(named):lower()
+        elseif SCOPES[named[1]:lower()] then
+            sc = table.remove(named, 1):lower()
+        end
+        name = table.concat(named, " ")
+    end
+    return sc, name
+end
+
 function Purge:Command(arg, kind)
-    kind = kind == "hunt" and "hunt" or "purge"
+    kind = KINDS[kind or ""] and kind or "purge"
     local hunting = kind == "hunt"
+    local warring = kind == "war"
     local verb, rest = U.Trim(arg or ""):lower():match("^(%S*)%s*(.-)$")
     local p, why
     local c = curOf(kind)
@@ -1269,18 +1565,24 @@ function Purge:Command(arg, kind)
     end
     if verb == "propose" or (verb == "start" and not (ph == "proposed" and mine(c))) then
         -- "propose", "propose raid", "propose 30", "propose guild 90";
-        -- a hunt: "propose gnome", "propose night elf first 10 raid 60"
+        -- a hunt: "propose gnome", "propose night elf first 10 raid 60";
+        -- a war: "propose Gank Squad first 5", "propose target guild 60"
         local sc, minutes, hunt, firstTo
-        local words = {}
+        local words, orig, named = {}, {}, {} -- (orig: as typed, for a guild's name; named: its words)
         for word in rest:gmatch("%S+") do words[#words + 1] = word end
+        for word in U.Trim(arg or ""):match("^%S*%s*(.-)$"):gmatch("%S+") do orig[#orig + 1] = word end
+        local takesName = warring or kind == "turf"
         local i = 1
         while i <= #words do
             local word = words[i]
-            if word == "first" or word == "firstto" then
+            local goalNext = tonumber(words[i + 1]) or (words[i + 1] == "to" and tonumber(words[i + 2]))
+            -- (a guild's or place's name may have "first" in it: there, only "first 5" is a goal)
+            if (word == "first" or word == "firstto") and (goalNext or not takesName) then
                 firstTo = true
                 if tonumber(words[i + 1]) then hunt = hunt or {}; hunt.goal = tonumber(words[i + 1]); i = i + 1 end
                 if words[i + 1] == "to" and tonumber(words[i + 2]) then hunt = hunt or {}; hunt.goal = tonumber(words[i + 2]); i = i + 2 end
             elseif tonumber(word) then minutes = word
+            elseif takesName then named[#named + 1] = orig[i] or word
             elseif SCOPES[word] then sc = word
             elseif hunting then
                 local two = words[i + 1] and Purge.RaceNamed(word .. words[i + 1]) -- (two words: "night elf")
@@ -1298,9 +1600,57 @@ function Purge:Command(arg, kind)
             end
             if firstTo and not hunt.goal then hunt.goal = 10 end
             if not hunt.race then why = "Name a race: " .. KINDS.hunt.cmd .. " propose gnome." end
+        elseif warring then
+            -- the guild's name, then (if that is no guild met) the last word may say who it is for
+            local function met(n) for _, g in ipairs(Data:Guilds()) do if g.key == U.Key(n) then return true end end end
+            sc, name = scoped(named, sc, met)
+            hunt = hunt or {}
+            if name:lower() == "target" then -- my target's guild
+                local info = ns.Track and ns.Track:IsEnemyPlayer("target") and ns.Track:Describe("target")
+                hunt.guild = info and info.guild or nil
+                if not hunt.guild then why = "Target a member of an enemy guild first." end
+            elseif name == "" then -- the one the tab has picked (else my target's, or the one fought most)
+                local t = Purge.PickedTarget("war")
+                hunt.guild = t and t[1]
+                if not hunt.guild then why = "Name a guild: " .. KINDS.war.cmd .. " propose <guild name>, or target one of its members." end
+            else
+                hunt.guild = Purge.GuildNamed(name)
+                if not hunt.guild then why = "That name is too long for a guild." end
+            end
+            if firstTo and not hunt.goal then hunt.goal = 10 end
+        elseif kind == "turf" then
+            -- the place's name ("here": where I am), then the last word may say who it is for
+            local places = Purge.Places(true) -- (every place fought in, and the zones)
+            local function find(n)
+                local key, starts = U.Key(n), nil
+                if not key then return nil end
+                for _, pl in ipairs(places) do
+                    if U.Key(pl[1]) == key then return pl[1] end
+                    if not starts and #key >= 3 and U.Key(pl[1]):sub(1, #key) == key then starts = pl[1] end
+                end
+                return starts
+            end
+            sc, name = scoped(named, sc, find)
+            hunt = hunt or {}
+            if name:lower() == "here" then
+                local z = ns.Track.Zone()
+                hunt.zone = type(z) == "string" and (z:match("^([^,]+),") or z) or nil
+            elseif name == "" then
+                local t = Purge.PickedTarget("turf")
+                hunt.zone = t and t[1]
+            else
+                hunt.zone = find(name) or (#name <= 64 and name or nil)
+                -- (a name not fought in counts as typed: it must be the place's whole name)
+                if not find(name) and hunt.zone then
+                    ns.Print(("No place you've fought in is called \"%s\": only kills in a place of exactly that name will count."):format(name))
+                end
+            end
+            if not hunt.zone or U.Key(hunt.zone) == "unknown" then hunt.zone, why = nil, "Name a place: " .. KINDS.turf.cmd .. " propose Tarren Mill, or here." end
+            if firstTo and not hunt.goal then hunt.goal = 10 end
         end
         if not why then
-            p, why = self:Propose(sc, minutes, hunting and hunt or nil)
+            if kind == "lms" then hunt = { lms = true } end
+            p, why = self:Propose(sc, minutes, (hunting or warring or kind == "lms" or kind == "turf") and hunt or nil)
             if p then Purge.SayProposed(p) end
         end
     elseif verb == "start" or verb == "go" or verb == "now" then
@@ -1323,7 +1673,7 @@ function Purge:Command(arg, kind)
         local how
         p, why, how = self:Stop(c)
         if p then ns.Print((how == "ended" and "You ended %s early." or "You cancelled %s."):format(the(p))) end
-    elseif verb == "macro" and hunting then
+    elseif verb == "macro" and KINDS[kind].button then
         if ns.HuntTarget then ns.HuntTarget:MakeMacro() end
     elseif verb == "" then
         if c and ph == "proposed" and Purge.CheckDue(c, nil, true) then Purge.PullCheck(c)
@@ -1361,7 +1711,7 @@ local function simulate(running, minutes, hunt)
     local names = {}
     for i = 1, 3 do names[i] = FAKES[((simN - 1) * 3 + i - 1) % #FAKES + 1] end
     local m = { id = ("test-%d-%d"):format(now, simN), by = names[1], sc = "guild", len = minutes, at = now }
-    if hunt then m.race, m.rf, m.goal = hunt.race, hunt.rf, hunt.goal end
+    if hunt then m.race, m.rf, m.guild, m.zone, m.goal, m.lms = hunt.race, hunt.rf, hunt.guild, hunt.zone, hunt.goal, hunt.lms end
     if running then m.at, m.s = now - 90, now - 60 end
     sims[m.id] = { names = names, made = GetTime(), nextKill = GetTime() + 8 }
     inject("start", m, names[1])
@@ -1416,9 +1766,13 @@ function Purge:Test(arg)
         local p, why = simulate(false, 15)
         if p then ns.Print(("Test: %s proposed a Purge (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by)) end
         if why then ns.Print(why) end
-    elseif verb == "hunt" or verb == "pest" then
-        local p, why = simulate(false, 15, { race = "Gnome", rf = "Gnome", goal = 5 })
-        if p then ns.Print(("Test: %s proposed %s, first to 5 (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by, Purge.Name(p))) end
+    elseif verb == "hunt" or verb == "pest" or verb == "war" or verb == "last" or verb == "turf" then
+        local here = ns.Track.Zone()
+        local spec = verb == "war" and { guild = "Gank Squad", goal = 5 } or (verb == "last" and { lms = true })
+            or (verb == "turf" and { zone = type(here) == "string" and (here:match("^([^,]+),") or here) or "Tarren Mill", goal = 5 })
+            or { race = "Gnome", rf = "Gnome", goal = 5 }
+        local p, why = simulate(false, 15, spec)
+        if p then ns.Print(("Test: %s proposed %s%s (made up, nothing is sent). Sign up, or wait and it starts."):format(p.by, Purge.Name(p), p.goal and ", first to 5" or "")) end
         if why then ns.Print(why) end
     elseif verb == "two" then
         local a, why = simulate(false, 15)
@@ -1456,6 +1810,9 @@ function Purge:Test(arg)
         print("  /mfd test purge - a made-up player proposes a Purge (nothing is sent)")
         print("  /mfd test purge two - one in sign-up and another running alongside")
         print("  /mfd test pest - a made-up Pest Control: Gnomes, first to 5")
+        print("  /mfd test war - a made-up Guild War on <Gank Squad>, first to 5")
+        print("  /mfd test last - a made-up Last One Standing")
+        print("  /mfd test turf - a made-up Turf War where you are, first to 5")
         print("  /mfd test purge kills - killing blows for the made-up players")
         print("  /mfd test purge end - the made-up leaders end theirs: the results")
         print("  /mfd test purge off - clear the made-up Purges")
@@ -1468,20 +1825,26 @@ end
 local W
 local LENGTHS = { { 15, "15 min" }, { 30, "30 min" }, { 60, "1 hour" }, { 120, "2 hours" }, { 180, "3 hours" } }
 local SIZES = { { "party", "Party" }, { "raid", "Raid" }, { "guild", "Guild" } }
-local ROWS, ROW_H, LIST_TOP = 10, 22, 112
+local ROWS, ROW_H, LIST_TOP = 10, 22, 128
+local DOWN = 16 -- (room at the top for the row of buttons, one per event on)
 local pane
 local pickSize, pickLength, form, lastWhy = nil, 60, false, nil
+-- the player has picked or typed something on the form: it stays up, even when
+-- somebody else's proposal comes in, until they propose, go back or look elsewhere
+local touched = false
+local function touch() form, touched = true, true end
 local sel -- the id of the one the view shows (else the one I'm in, or the newest)
--- the view shows Purges ("purge") or race hunts ("hunt"), and for a hunt the
--- form also picks the race and how it is won: the most in the time ("most"), or
--- the first to pickGoal killing blows ("goal")
-local viewKind, pickRace, pickWin, pickGoal = "purge", nil, "most", 10
+-- the view shows one kind (Purges "purge", race hunts "hunt", guild wars "war"),
+-- and for a kind with a pick the form also picks who counts (picks[kind]: the
+-- race's token, the guild's name) and how it is won: the most in the time
+-- ("most"), or the first to pickGoal killing blows ("goal")
+local viewKind, pickWin, pickGoal = "purge", "most", 10
 local WINS = { { "most", "Most in the time" }, { "goal", "First to" } }
 local GOAL_LIMIT = 180 -- minutes: a race to a goal from the tab ends after this if nobody gets there
 
 -- the tab shows this kind: "purge" or "hunt" (UI.lua)
 function Purge.SetKind(kind)
-    kind = kind == "hunt" and "hunt" or "purge"
+    kind = KINDS[kind or ""] and kind or "purge"
     if kind ~= viewKind then
         viewKind, form, lastWhy = kind, false, nil
         local p = sel and all()[sel]
@@ -1489,7 +1852,12 @@ function Purge.SetKind(kind)
     end
 end
 function Purge.ViewKind() return viewKind end
-local CHIPS, CHIP_W = 4, 120 -- one button per Purge on, in the row under the tabs
+-- the view goes to the form for a new one of this kind (Enemies > Guilds: Guild War)
+function Purge.NewForm(kind)
+    Purge.SetKind(kind)
+    form, lastWhy = true, nil
+end
+local CHIPS, CHIP_W = 4, 120 -- one button per Purge on, at the top of the view
 
 -- one option on the form: a button with a red line under it while picked
 local function choice(parent, text, w)
@@ -1560,19 +1928,22 @@ end
 -- what the form has picked: who for (the player's pick, else the group I am in, or the guild), and
 -- minutes (a race to a goal has no length to pick: it runs until someone gets there, at most GOAL_LIMIT)
 function Purge.Picked()
-    return pickSize or Purge.DefaultScope(), (viewKind == "hunt" and pickWin == "goal") and GOAL_LIMIT or pickLength
+    return pickSize or Purge.DefaultScope(), (KINDS[viewKind].goal and pickWin == "goal") and GOAL_LIMIT or pickLength
 end
--- the race the hunt form has picked: { token, name }, the first on offer unless one was picked
-function Purge.PickedRace()
-    local races = Purge.Races()
-    for _, r in ipairs(races) do if r[1] == pickRace then return r end end
-    return races[1]
+-- who counts, as the form has picked for this kind: { key, text }, the first on offer unless one was picked
+function Purge.PickedTarget(kind, list)
+    list = list or Purge.Targets(kind)
+    for _, t in ipairs(list) do if t[1] == picks[kind] then return t end end
+    return list[1]
 end
+-- the race the hunt form has picked: { token, name }
+function Purge.PickedRace() return Purge.PickedTarget("hunt") end
 function Purge.PickWin(win, goal)
     if win == "most" or win == "goal" then pickWin = win end
     if tonumber(goal) then pickGoal = tonumber(goal) end
 end
-function Purge.PickRace(token) pickRace = token end
+function Purge.Pick(kind, key) picks[kind] = key end
+function Purge.PickRace(token) picks.hunt = token end
 
 function Purge.SayProposed(p)
     ns.Print(("You proposed %s for %s (%s). You have 1 minute to start."):format(aName(p), SCOPES[p.sc], Purge.Terms(p)))
@@ -1582,14 +1953,17 @@ end
 function Purge:ProposePicked()
     local sc, minutes = Purge.Picked()
     local hunt
-    if viewKind == "hunt" then
-        local r = Purge.PickedRace()
-        if not r then
-            lastWhy = "No race to hunt yet."
+    local k = KINDS[viewKind]
+    if k.pick then
+        hunt = specOf(viewKind, Purge.PickedTarget(viewKind))
+        if not hunt then
+            lastWhy = k.none
             self:Refresh()
             return nil, lastWhy
         end
-        hunt = { rf = r[1], race = r[2], goal = pickWin == "goal" and pickGoal or nil }
+        hunt.goal = pickWin == "goal" and pickGoal or nil
+    elseif viewKind == "lms" then
+        hunt = { lms = true }
     end
     local p, why = self:Propose(sc, minutes, hunt)
     lastWhy = why
@@ -1631,28 +2005,40 @@ function Purge:Build(frame)
     f:SetAllPoints()
     pane.form = f
     f.intro = W.label(f, "GameFontHighlight")
-    f.intro:SetPoint("TOPLEFT", 0, -34)
+    f.intro:SetPoint("TOPLEFT", 0, -28 - DOWN)
+    f.intro:SetPoint("RIGHT", 0, 0)
+    f.intro:SetWordWrap(true) -- (a long rule goes onto a second line)
     local function rowLabel(text)
         local l = W.label(f, "GameFontNormal", W.DIM)
         l:SetText(text)
         return l
     end
-    -- the rows: placed by Refresh (a race hunt has three more)
-    f.labels = { group = rowLabel("Group"), race = rowLabel("Race"), win = rowLabel("Win"), goal = rowLabel("Killing blows"),
+    -- the rows: placed by Refresh (a race hunt or a guild war has three more)
+    f.labels = { group = rowLabel("Group"), target = rowLabel("Race"), win = rowLabel("Win"), goal = rowLabel("Killing blows"),
         length = rowLabel("Duration") }
-    f.sizes = options(f, SIZES, 140, -70, 96, function(v) pickSize, lastWhy = v, nil; Purge:Refresh() end)
+    f.sizes = options(f, SIZES, 140, -70, 96, function(v) pickSize, lastWhy = v, nil; touch(); Purge:Refresh() end)
     W.tip(f.sizes.party, "Your party", "Everyone in your party who uses the addon, guildies or not.")
     W.tip(f.sizes.raid, "Your raid", "Everyone in your raid who uses the addon, guildies or not.")
     W.tip(f.sizes.guild, "Your guild", "Everyone online in your guild who uses the addon.")
-    f.races = {} -- one button per race to hunt, made as needed
-    f.wins = options(f, WINS, 140, 0, 140, function(v) pickWin = v; Purge:Refresh() end)
-    W.tip(f.wins.most, "Most in the time", "Whoever has the most killing blows on that race when the time is up wins.")
-    W.tip(f.wins.goal, "First to", "The first to that many killing blows on that race wins, and it ends there (or after " .. length(GOAL_LIMIT) .. " if nobody gets there).")
+    f.targets = {} -- one button per race to hunt, made as needed
+    -- a guild or a place: typed, with the list narrowed as you type (or the v for all of it)
+    f.combo = W.combo(f, 300, function() return Purge.Targets(viewKind, true) end, function(key, _, asTyped)
+        -- (part of a name met: that guild, unless "Use" was picked to take it as typed)
+        if viewKind == "war" and not asTyped then key = Purge.GuildNamed(key) or key end
+        picks[viewKind], lastWhy = key, nil
+        touch()
+        Purge:Refresh()
+    end, { free = true })
+    f.combo:HookScript("OnTextChanged", function(_, user) if user then touch() end end) -- (typing in it)
+    f.wins = options(f, WINS, 140, 0, 140, function(v) pickWin = v; touch(); Purge:Refresh() end)
+    W.tip(f.wins.most, "Most in the time", "Whoever has the most killing blows on them when the time is up wins.")
+    W.tip(f.wins.goal, "First to", "The first to that many killing blows on them wins, and it ends there (or after " .. length(GOAL_LIMIT) .. " if nobody gets there).")
     local goals = {}
     for _, n in ipairs(Purge.GOALS) do goals[#goals + 1] = { n, tostring(n) } end
-    f.goals = options(f, goals, 140, 0, 60, function(v) pickGoal = v; Purge:Refresh() end)
-    f.lengths = options(f, LENGTHS, 140, -104, 96, function(v) pickLength = v; Purge:Refresh() end)
+    f.goals = options(f, goals, 140, 0, 60, function(v) pickGoal = v; touch(); Purge:Refresh() end)
+    f.lengths = options(f, LENGTHS, 140, -104, 96, function(v) pickLength = v; touch(); Purge:Refresh() end)
     f.who = W.label(f, "GameFontDisable")
+    f.who:SetWordWrap(true)
     f.start = redButton(f, "Propose", 180, 30)
     f.start:SetScript("OnClick", function() Purge:ProposePicked() end)
     f.cancel = W.button(f, "Back", 160, 30)
@@ -1668,6 +2054,7 @@ function Purge:Build(frame)
     for i = 1, CHIPS + 1 do
         local new = i > CHIPS
         local b = W.button(pane, new and KINDS.purge.new or "", new and 86 or CHIP_W, 22)
+        b:SetPoint("TOPLEFT", 0, -2 - DOWN)
         b.under = W.fill(b, "ARTWORK", W.ACCENT)
         b.under:SetPoint("BOTTOMLEFT")
         b.under:SetPoint("BOTTOMRIGHT")
@@ -1689,11 +2076,11 @@ function Purge:Build(frame)
     r:SetAllPoints()
     pane.run = r
     r.title = W.label(r, "GameFontNormalLarge")
-    r.title:SetPoint("TOPLEFT", 0, -32)
+    r.title:SetPoint("TOPLEFT", 0, -32 - DOWN)
     r.line = W.label(r, "GameFontDisable")
-    r.line:SetPoint("TOPLEFT", 0, -58)
+    r.line:SetPoint("TOPLEFT", 0, -58 - DOWN)
     r.main = redButton(r, "", 140, 28)
-    r.main:SetPoint("TOPRIGHT", 0, -32)
+    r.main:SetPoint("TOPRIGHT", 0, -32 - DOWN)
     r.main:SetScript("OnClick", function()
         local p = pane.p
         local ph = phase(p)
@@ -1729,7 +2116,7 @@ function Purge:Build(frame)
         end
     end)
     r.why = W.label(r, "GameFontHighlightSmall", { 1, 0.36, 0.36 })
-    r.why:SetPoint("TOPRIGHT", 0, -66)
+    r.why:SetPoint("TOPRIGHT", 0, -66 - DOWN)
     r.why:SetJustifyH("RIGHT")
     local head = CreateFrame("Frame", nil, r)
     head:SetSize(W.WIDTH - 24, 20)
@@ -1792,6 +2179,7 @@ function Purge:Refresh()
     if not pane or not pane:IsShown() then return end
     local now = time()
     local list = Purge.ShownList(now, viewKind)
+    if not form then touched = false end -- (proposed, went back or picked another: let go)
     local p = sel and all()[sel]
     if not p or not shown(p, now) or Purge.Kind(p) ~= viewKind then p, sel = list[1], nil end
     if p and sel == nil then -- (the one shown comes first)
@@ -1799,7 +2187,7 @@ function Purge:Refresh()
     end
     pane.p = p
     -- the buttons under the tabs: one per Purge (mine first), and New Purge
-    local x = W.SUB
+    local x = 0
     for i, b in ipairs(pane.chips) do
         local q = list[i]
         b.p = q
@@ -1809,7 +2197,7 @@ function Purge:Refresh()
             if not on then b.label:SetAlpha(0.7) else b.label:SetAlpha(1) end
             if on then b.under:Show() else b.under:Hide() end
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", x, 8)
+            b:SetPoint("TOPLEFT", x, -2 - DOWN)
             x = x + CHIP_W + 4
             b:Show()
         else
@@ -1817,10 +2205,13 @@ function Purge:Refresh()
         end
     end
     pane.new.label:SetText(KINDS[viewKind].new)
-    pane.new:SetWidth(math.max(86, (U.Num(pane.new.label:GetStringWidth()) or 62) + 24)) -- (as wide as its words)
+    -- as wide as its words (the label is pinned to the button's sides, so its whole width, not what fits)
+    local nl = pane.new.label
+    local words = nl.GetUnboundedStringWidth and nl:GetUnboundedStringWidth() or nl:GetStringWidth()
+    pane.new:SetWidth(math.max(86, (U.Num(words) or 62) + 24))
     if #list > 0 then
         pane.new:ClearAllPoints()
-        pane.new:SetPoint("TOPLEFT", x, 8)
+        pane.new:SetPoint("TOPLEFT", x, -2 - DOWN)
         if form then pane.new.label:SetTextColor(1, 1, 1); pane.new.under:Show()
         else pane.new.label:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]); pane.new.under:Hide() end
         pane.new:Show()
@@ -1864,16 +2255,18 @@ function Purge:Refresh()
             end
             if busy then r.main:Hide() end
         elseif ph == "countdown" or ph == "running" then
+            local closed = KINDS[viewKind].closed and not p.me -- (sign-up is over: nobody else can join)
+            local players = Purge.Players(#rows) .. (p.lms and (", " .. Purge.Standing(p) .. " standing") or "")
             if ph == "countdown" then
-                r.line:SetText(("Starts in %s.   %s.   %s"):format(span(p.s - now), Purge.Players(#rows), left or (p.me and "Get ready." or "You can still join.")))
+                r.line:SetText(("Starts in %s.   %s.   %s"):format(span(p.s - now), players, left or (p.me and "Get ready." or (closed and "Sign-up has closed." or "You can still join."))))
             else
-                r.line:SetText(("%s, ends at %s.   %s.   %s"):format(Purge.Left(p, now), date("%H:%M", p.e), Purge.Players(#rows),
-                    left or (p.me and "" or "Only killing blows after you join count.")))
+                r.line:SetText(("%s, ends at %s.   %s.   %s"):format(Purge.Left(p, now), date("%H:%M", p.e), players,
+                    left or (p.me and "" or (closed and "It has started: nobody else can join." or "Only killing blows after you join count."))))
             end
             r.col:SetText("Killing blows")
             r.main.label:SetText(p.me and "Leave" or "Join")
             tint(r.main, not p.me)
-            if busy then r.main:Hide() end
+            if busy or closed then r.main:Hide() end
             if own then
                 r.second.label:SetText(ph == "countdown" and "Cancel" or "End early")
                 r.second:Show()
@@ -1902,7 +2295,8 @@ function Purge:Refresh()
         if signup then -- who has declined, after who is in
             for _, n in ipairs(declined) do list[#list + 1] = { name = n, no = true, me = U.Key(n) == U.Key(me()) } end
         end
-        local top = rows[1] and rows[1].kb or 0
+        local top = 0
+        for _, e in ipairs(rows) do top = math.max(top, e.kb) end
         for i, row in ipairs(r.rows) do
             local e = list[i]
             if e then
@@ -1915,9 +2309,10 @@ function Purge:Refresh()
                     row.kb:SetText(e.no and "|cff8c8c94Out|r" or "|cff6be67aIn|r")
                     row.bar:Hide()
                 else
-                    row.kb:SetText(tostring(e.kb))
+                    row.kb:SetText(tostring(e.kb) .. (e.out and "  |cff8c8c94out|r" or ""))
+                    if e.out then row.name:SetTextColor(W.DIM[1], W.DIM[2], W.DIM[3]) end
                     local col = c and { c.r, c.g, c.b } or { 0.55, 0.55, 0.6 }
-                    row.bar:SetColorTexture(col[1] * 0.6, col[2] * 0.6, col[3] * 0.6, 0.95)
+                    row.bar:SetColorTexture(col[1] * 0.6, col[2] * 0.6, col[3] * 0.6, e.out and 0.3 or 0.95) -- (out: faded)
                     row.bar:SetWidth(math.max(1, 500 * (top > 0 and e.kb / top or 0)))
                     if top > 0 and e.kb > 0 then row.bar:Show() else row.bar:Hide() end
                 end
@@ -1930,16 +2325,16 @@ function Purge:Refresh()
         r.empty:SetText(#list == 0 and "No players yet." or "")
         return
     end
-    form = form and p ~= nil -- back to the results only while there are some
+    if not p then form = touched end -- (back to the results only while there are some, unless the form is being filled in)
     pane.run:Hide()
     local f = pane.form
     f:Show()
     local sc = pickSize or Purge.DefaultScope()
     light(f.sizes, sc)
     light(f.lengths, pickLength)
-    -- the rows, top down: a race hunt has its race, how it is won, and (first to) how many
-    local hunt = viewKind == "hunt"
-    local y = -70
+    -- the rows, top down: a race hunt or a guild war has who counts, how it is won, and (first to) how many
+    local k = KINDS[viewKind]
+    local y = -70 - DOWN
     local function place(label, shownRow, buttons)
         if shownRow then
             label:ClearAllPoints()
@@ -1956,50 +2351,66 @@ function Purge:Refresh()
             for _, b in pairs(buttons) do b:Hide() end
         end
     end
-    local races, race = Purge.Races(), Purge.PickedRace()
-    if hunt then -- one button per race on offer, as wide as fits
-        local n = math.max(1, #races)
+    local targets = Purge.Targets(viewKind)
+    local target = Purge.PickedTarget(viewKind, targets)
+    local shownTargets = {}
+    local typed = k.pick and viewKind ~= "hunt" -- (a guild or a place: the box to type in)
+    if typed then
+        f.combo.x = 140
+        f.combo.ghost:SetText(viewKind == "war" and "Type an enemy guild's name" or "Type a place: a subzone or zone")
+        f.combo.Set(target and target[2] or "")
+        shownTargets[1] = f.combo
+    else
+        f.combo:Hide()
+    end
+    if k.pick and not typed then -- one button per race on offer, as wide as fits
+        local n = math.max(1, #targets)
         local w = math.min(96, math.floor((W.WIDTH - 24 - 140) / n) - 6)
-        for i, rc in ipairs(races) do
-            local b = f.races[i]
+        for i, t in ipairs(targets) do
+            local b = f.targets[i]
             if not b then
                 b = choice(f, "", 96)
-                f.races[i] = b
+                f.targets[i] = b
             end
             b:SetWidth(w)
-            b.label:SetText(rc[2])
+            b.label:SetText(t[2])
             b.x = 140 + (i - 1) * (w + 6)
-            b:SetScript("OnClick", function() pickRace, lastWhy = rc[1], nil; Purge:Refresh() end)
-            lit(b, race ~= nil and rc[1] == race[1])
+            b:SetScript("OnClick", function() picks[viewKind], lastWhy = t[1], nil; touch(); Purge:Refresh() end)
+            lit(b, target ~= nil and t[1] == target[1])
+            shownTargets[i] = b
         end
     end
-    local raceButtons = {}
-    for i = 1, #f.races do
-        if hunt and races[i] then raceButtons[#raceButtons + 1] = f.races[i] else f.races[i]:Hide() end
-    end
+    for i = typed and 1 or #shownTargets + 1, #f.targets do f.targets[i]:Hide() end
+    f.labels.target:SetText(k.pick or "")
     light(f.wins, pickWin)
     light(f.goals, pickGoal)
     place(f.labels.group, true, f.sizes)
-    place(f.labels.race, hunt, raceButtons)
-    place(f.labels.win, hunt, f.wins)
+    place(f.labels.target, k.pick, shownTargets)
+    place(f.labels.win, k.goal, f.wins)
     -- a race to a goal picks how many; the most in the time picks the time
-    local toGoal = hunt and pickWin == "goal"
+    local toGoal = k.goal and pickWin == "goal"
     place(f.labels.goal, toGoal, f.goals)
     place(f.labels.length, not toGoal, f.lengths)
     f.who:ClearAllPoints()
-    f.who:SetPoint("TOPLEFT", 140, y - 4)
+    f.who:SetPoint("TOPLEFT", 140, y - 2)
+    f.who:SetPoint("RIGHT", f, "RIGHT", 0, 0) -- (two lines, if it needs them)
     f.start:ClearAllPoints()
-    f.start:SetPoint("TOPLEFT", 140, y - 32)
+    f.start:SetPoint("TOPLEFT", 140, y - 36)
     f.why:ClearAllPoints()
     f.why:SetPoint("TOPLEFT", 140, y - 74)
     f.steps:ClearAllPoints()
-    f.steps:SetPoint("TOPLEFT", 0, y - 126)
+    f.steps:SetPoint("BOTTOMLEFT", 0, 2) -- (at the foot of the pane, however many rows are above)
     local _, minutes = Purge.Picked()
-    local hp = hunt and race and { race = race[2], rf = race[1], goal = toGoal and pickGoal or nil } or nil
-    f.intro:SetText(hunt and (race and Purge.Rules(hp) .. " Only killing blows on that race count."
-        or "No race to hunt yet: none of the other side's races are known.") or Purge.Rules(nil))
+    local hp = specOf(viewKind, target)
+    if hp then hp.goal = toGoal and pickGoal or nil end
+    if viewKind == "lms" then hp = { lms = true } end
+    if k.pick then
+        f.intro:SetText(hp and (Purge.Rules(hp) .. " " .. k.only) or k.none)
+    else
+        f.intro:SetText(Purge.Rules(hp))
+    end
     local no = Purge.Why(sc, viewKind)
-    if hunt and not race then no = no or "No race to hunt yet." end
+    if k.pick and not hp then no = no or k.nothing end
     f.start:SetAlpha(no and 0.5 or 1)
     if no then
         f.who:SetText("|cffff5c5c" .. no .. "|r")
@@ -2018,13 +2429,28 @@ end
 -------------------------------------------------------------------------------
 local invite, countdown
 
+-- where each starts (each is dragged where it should be; the countdown with a shift-drag)
+ns.Move.Spot("invitePos", { "CENTER", "CENTER", 0, 140 })
+ns.Move.Spot("checkPos", { "TOP", "CENTER", 0, 240 })
+ns.Move.Spot("countdownPos", { "TOP", "TOP", 0, -200 })
+ns.Move.Spot("resultsPos", { "TOP", "CENTER", 0, 270 })
+
+-- "Don't show again" on an invite or sign-up check: no more event popups
+local function noMoreInvites()
+    Data:Settings().purgeInvites = "off"
+    ns.Print("No more event popups. You can still join from the Events tab; Settings > Event invites brings them back.")
+    if ns.Settings then ns.Settings:Refresh() end
+    if invite then invite:Hide() end
+    Purge.ShowCheck() -- (the check goes, unless it is my own)
+end
+
 local function buildInvite()
     W = W or ns.W
     invite = CreateFrame("Frame", "MarkedForDeathPurgeInvite", UIParent)
-    invite:SetSize(380, 124)
-    invite:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    invite:SetSize(380, 138)
+    ns.Move.Place(invite, "invitePos")
+    ns.Move.Drag(invite, "invitePos")
     invite:SetFrameStrata("DIALOG")
-    invite:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeInvite") end -- Escape closes it
     local bg = W.fill(invite, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
     bg:SetAllPoints()
@@ -2035,9 +2461,11 @@ local function buildInvite()
     edge:SetHeight(3)
     invite.title = W.label(invite, "GameFontNormalLarge")
     invite.title:SetPoint("TOP", 0, -14)
+    invite.title:SetWidth(380 - 24) -- (a very wide guild's name is cut short, not run out)
     invite.title:SetJustifyH("CENTER")
     invite.text = W.label(invite, "GameFontHighlightSmall")
     invite.text:SetPoint("TOP", 0, -40)
+    invite.text:SetWidth(380 - 24)
     invite.text:SetJustifyH("CENTER")
     invite.close = W.button(invite, "x", 20, 20)
     invite.close:SetPoint("TOPRIGHT", -6, -6)
@@ -2056,6 +2484,8 @@ local function buildInvite()
         ns.Print(("You can still join from %s."):format(tabOf(invite.p)))
         invite:Hide()
     end)
+    invite.never = W.dontShow(invite, noMoreInvites)
+    invite.never:SetPoint("BOTTOM", 0, 6)
 end
 
 -- what opting in says: in, to wait for the start, or joined one already on
@@ -2170,7 +2600,8 @@ function Purge.ShowCountdown(p, now)
         W = W or ns.W
         countdown = CreateFrame("Frame", "MarkedForDeathPurgeCountdown", UIParent)
         countdown:SetSize(500, 80)
-        countdown:SetPoint("TOP", UIParent, "TOP", 0, -200)
+        ns.Move.Place(countdown, "countdownPos")
+        ns.Move.Drag(countdown, "countdownPos", { through = true }) -- (clicks go through it, but for a shift-drag)
         countdown:SetFrameStrata("HIGH")
         countdown.title = W.label(countdown, "GameFontNormal", { 1, 0.25, 0.25 })
         countdown.title:SetPoint("TOP", 0, 0)
@@ -2223,9 +2654,9 @@ local function buildCheck()
     W = W or ns.W
     check = CreateFrame("Frame", "MarkedForDeathPurgeCheck", UIParent)
     check:SetSize(CHECK_W, 200)
-    check:SetPoint("CENTER", UIParent, "CENTER", 0, 140)
+    ns.Move.Place(check, "checkPos") -- (by its top: it grows down with the players)
+    ns.Move.Drag(check, "checkPos")
     check:SetFrameStrata("DIALOG")
-    check:EnableMouse(true)
     local bg = W.fill(check, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
     bg:SetAllPoints()
     W.outline(check, { 1, 1, 1 }, 0.14)
@@ -2235,10 +2666,12 @@ local function buildCheck()
     edge:SetHeight(3)
     check.title = W.label(check, "GameFontNormalLarge")
     check.title:SetPoint("TOP", 0, -14)
+    check.title:SetWidth(CHECK_W - 24) -- (a very wide guild's name is cut short, not run out)
     check.title:SetJustifyH("CENTER")
     check.title:SetText("|cffff4040THE PURGE|r")
     check.sub = W.label(check, "GameFontHighlightSmall")
     check.sub:SetPoint("TOP", 0, -38)
+    check.sub:SetWidth(CHECK_W - 24)
     check.sub:SetJustifyH("CENTER")
     check.close = W.button(check, "x", 20, 20)
     check.close:SetPoint("TOPRIGHT", -6, -6)
@@ -2250,7 +2683,7 @@ local function buildCheck()
         ns.Print(("Sign-up hidden. Type %s to reopen it."):format(Purge.KindInfo(p).cmd))
     end
     check.close:SetScript("OnClick", function() closed(); check:Hide() end)
-    check:SetScript("OnHide", function()
+    check:HookScript("OnHide", function() -- (after Move.Drag's: both run)
         if quiet or (UIParent and UIParent.IsShown and not UIParent:IsShown()) then return end -- (or the whole UI hidden)
         closed()
     end)
@@ -2287,6 +2720,7 @@ local function buildCheck()
     check.no = W.button(check, "Decline", 110, 26)
     check.take = W.button(check, "Take over", 100, 26)
     check.take:SetScript("OnClick", checkAct(Purge.TakeOver, function(p) ns.Print(("You're now leading %s."):format(the(p))) end))
+    check.never = W.dontShow(check, noMoreInvites)
 end
 
 -- bring it back up (the Purge view's button)
@@ -2420,11 +2854,13 @@ function Purge.ShowCheck(p, now)
         check.yes:SetPoint("TOPRIGHT", check, "TOP", -3, by)
         check.no:SetPoint("TOPLEFT", check, "TOP", 3, by)
     end
-    check:SetHeight(-(by - 26 - 14))
+    -- someone else's: a way to stop these for good
+    check.never:ClearAllPoints()
+    if own then check.never:Hide() else check.never:SetPoint("TOP", check, "TOP", 0, by - 32); check.never:Show() end
+    check:SetHeight(-(by - 26 - 14) + (own and 0 or 14))
     check:Show()
 end
 
-function Purge.CheckFrame() return check end -- (for the tests)
 
 -------------------------------------------------------------------------------
 -- The results: the final standings pop up for everyone who took part, with a
@@ -2445,9 +2881,9 @@ local function buildResults()
     W = W or ns.W
     board = CreateFrame("Frame", "MarkedForDeathPurgeResults", UIParent)
     board:SetSize(RES_W, 300)
-    board:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
+    ns.Move.Place(board, "resultsPos") -- (by its top: it grows down with the players)
+    ns.Move.Drag(board, "resultsPos")
     board:SetFrameStrata("DIALOG")
-    board:EnableMouse(true)
     if UISpecialFrames then table.insert(UISpecialFrames, "MarkedForDeathPurgeResults") end -- Escape closes it
     local bg = W.fill(board, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.96)
     bg:SetAllPoints()
@@ -2458,10 +2894,12 @@ local function buildResults()
     edge:SetHeight(3)
     board.title = W.label(board, "GameFontNormalLarge")
     board.title:SetPoint("TOP", 0, -14)
+    board.title:SetWidth(RES_W - 24) -- (a very wide guild's name is cut short, not run out)
     board.title:SetJustifyH("CENTER")
     board.title:SetText("|cffff4040THE PURGE IS OVER|r")
     board.winner = W.label(board, "GameFontHighlight", { 1, 0.82, 0.1 })
     board.winner:SetPoint("TOP", 0, -40)
+    board.winner:SetWidth(RES_W - 24)
     board.winner:SetJustifyH("CENTER")
     board.mine = W.label(board, "GameFontDisableSmall")
     board.mine:SetPoint("TOP", 0, -60)
@@ -2508,7 +2946,7 @@ function Purge.ShowResults(p, wrap, now)
     for i, r in ipairs(rows) do if r.me then mineAt = i end end
     if mineAt then
         local place = Purge.Place(rows, mineAt)
-        local tie = (rows[mineAt - 1] and rows[mineAt - 1].kb == rows[mineAt].kb) or (rows[mineAt + 1] and rows[mineAt + 1].kb == rows[mineAt].kb)
+        local tie = level(rows[mineAt - 1], rows[mineAt]) or level(rows[mineAt + 1], rows[mineAt])
         board.mine:SetText(("You %s %s of %d with %d %s."):format(tie and "tied for" or "finished", ordinal(place), #rows, rows[mineAt].kb, blows(rows[mineAt].kb)))
     else
         board.mine:SetText("Final standings")
@@ -2517,7 +2955,8 @@ function Purge.ShowResults(p, wrap, now)
     local list = {}
     for i = 1, math.min(#rows, RES_ROWS) do list[i] = i end
     if mineAt and mineAt > RES_ROWS then list[RES_ROWS] = mineAt end
-    local top = rows[1] and rows[1].kb or 0
+    local top = 0
+    for _, e in ipairs(rows) do top = math.max(top, e.kb) end
     local barW = RES_W - 32 - 150 - 40
     for i, row in ipairs(board.rows) do
         local at = list[i]

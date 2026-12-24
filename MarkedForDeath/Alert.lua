@@ -42,10 +42,23 @@ end
 -------------------------------------------------------------------------------
 -- Banner + flash
 -------------------------------------------------------------------------------
+-- where each part starts (each can be moved: Move.lua)
+ns.Move.Spot("bannerPos", { "TOP", "TOP", 0, -150 })
+ns.Move.Spot("toastPos", { "TOP", "TOP", 0, -150 })
+ns.Move.Spot("buttonPos", { "TOP", "TOP", 0, -250 }, { secure = true })
+ns.Move.Spot("huntButtonPos", { "TOP", "TOP", 0, -292 }, { secure = true })
+-- the tag on your target: on top of the standard target frame (other unit frames: drag it where it fits)
+ns.Move.Spot("badgePos", function()
+    local tf = _G.TargetFrame
+    if type(tf) == "table" and U.True(U.Call(tf.IsShown, tf)) then return { "BOTTOMLEFT", "TOPLEFT", 20, 2, to = tf } end
+    return { "CENTER", "CENTER", 0, -170 }
+end)
+
 local function buildBanner()
     banner = CreateFrame("Frame", "MarkedForDeathBanner", UIParent)
     banner:SetSize(560, 110) -- room for a two line sub text
-    banner:SetPoint("TOP", UIParent, "TOP", 0, -150)
+    ns.Move.Place(banner, "bannerPos")
+    ns.Move.Drag(banner, "bannerPos", { through = true }) -- (clicks go through it, but for a shift-drag)
     banner:SetFrameStrata("HIGH")
     banner:Hide()
 
@@ -89,7 +102,8 @@ local function buildBanner()
     -- the small one, for battlegrounds: a line of text, gone in a moment
     toast = CreateFrame("Frame", "MarkedForDeathToast", UIParent)
     toast:SetSize(460, 30)
-    toast:SetPoint("TOP", UIParent, "TOP", 0, -150)
+    ns.Move.Place(toast, "toastPos")
+    ns.Move.Drag(toast, "toastPos", { through = true })
     toast:SetFrameStrata("HIGH")
     toast:Hide()
     local tbg = toast:CreateTexture(nil, "BACKGROUND")
@@ -102,12 +116,14 @@ local function buildBanner()
     toast.text = toast:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     toast.text:SetPoint("CENTER")
     toast:SetScript("OnUpdate", function(self, dt)
+        if self.moving then return end -- (held while dragged)
         self.age = self.age + dt
         if self.age > 3 then self:Hide() return end
         self:SetAlpha(self.age < 0.15 and self.age / 0.15 or (self.age > 2.4 and (3 - self.age) / 0.6 or 1))
     end)
 
     banner:SetScript("OnUpdate", function(self, dt)
+        if self.moving then flash:Hide() return end -- (held while dragged)
         self.age = self.age + dt
         local age = self.age
         if age > BANNER_HOLD + 1 then
@@ -153,15 +169,10 @@ end
 -- (in combat too), styled like the alert's: dark, a red edge, an icon and a
 -- line of text. Shift-drag moves it; its place is kept in Settings[posKey].
 -- Shared by the alert's button and the race hunt's (ns.HuntTarget).
-function Alert.TargetButton(name, posKey, y, icon)
+function Alert.TargetButton(name, posKey, icon)
     local b = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
     b:SetSize(250, 36)
-    local pos = Data:Settings()[posKey]
-    if type(pos) == "table" and pos[1] then
-        b:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
-    else
-        b:SetPoint("TOP", UIParent, "TOP", 0, y)
-    end
+    ns.Move.Place(b, posKey)
     b:SetFrameStrata("HIGH")
     b:SetClampedToScreen(true)
     -- the game clicks on key down or key up depending on a setting: take both
@@ -236,10 +247,7 @@ function Alert.LetGo(b)
     if not b.moving or inCombat() then return end
     b.moving = false
     b:StopMovingOrSizing()
-    local point, _, rel, x, y = b:GetPoint(1)
-    if U.Str(point) and U.Num(x) and U.Num(y) then
-        Data:Settings()[b.posKey] = { point, rel, x, y }
-    end
+    ns.Move.Save(b, b.posKey)
 end
 
 -- load a target button's macros, one per press (out of combat only); the next
@@ -271,7 +279,7 @@ function Alert.ButtonMacro(macro, name, icon, said)
 end
 
 local function buildButton()
-    btn = Alert.TargetButton("MarkedForDeathTargetButton", "buttonPos", -250)
+    btn = Alert.TargetButton("MarkedForDeathTargetButton", "buttonPos")
     btn:SetScript("OnEnter", function(self)
         if not self.lit then return end
         U.TipFor(self)
@@ -417,7 +425,7 @@ function Alert:Sighted(key, rec, now, kos, want)
     near[key] = { t = now, since = (not fresh and st.since) or now, name = rec.name, class = rec.class }
     if fresh then
         if want then
-            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT", g = "KILL ON SIGHT" })[want.k])
+            self:Fire(rec.name, rec.class, ns.Bounty.Describe(want), false, false, ({ b = "BOUNTY", k = "KILL ON SIGHT", g = "KILL ON SIGHT", h = "HELP" })[want.k])
         elseif kos then
             local quiet = now - kosLoud < KOS_QUIET
             if not quiet then kosLoud = now end
@@ -610,15 +618,7 @@ local badge
 local function buildBadge()
     badge = CreateFrame("Button", "MarkedForDeathTargetBadge", UIParent)
     badge:SetSize(200, 24)
-    local pos = Data:Settings().badgePos
-    local tf = _G.TargetFrame
-    if type(pos) == "table" and pos[1] then
-        badge:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
-    elseif type(tf) == "table" and U.True(U.Call(tf.IsShown, tf)) then
-        badge:SetPoint("BOTTOMLEFT", tf, "TOPLEFT", 20, 2) -- on top of the standard target frame
-    else
-        badge:SetPoint("CENTER", UIParent, "CENTER", 0, -170) -- other unit frames: drag it where it fits
-    end
+    ns.Move.Place(badge, "badgePos")
     badge:SetFrameStrata("MEDIUM")
     badge:SetClampedToScreen(true)
     local bg = badge:CreateTexture(nil, "BACKGROUND")
@@ -635,18 +635,7 @@ local function buildBadge()
     badge.text = badge:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     badge.text:SetPoint("LEFT", icon, "RIGHT", 6, 0)
 
-    badge:SetMovable(true)
-    badge:RegisterForDrag("LeftButton")
-    badge:SetScript("OnDragStart", function(self)
-        if IsShiftKeyDown() then self.moving = true; self:StartMoving() end
-    end)
-    badge:SetScript("OnDragStop", function(self)
-        if not self.moving then return end
-        self.moving = false
-        self:StopMovingOrSizing()
-        local point, _, rel, x, y = self:GetPoint(1)
-        if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings().badgePos = { point, rel, x, y } end
-    end)
+    ns.Move.Drag(badge, "badgePos", { shift = true }) -- (a click opens the history)
     badge:SetScript("OnClick", function(self)
         if self.name then ns.UI:ShowHistory(self.name) end
     end)

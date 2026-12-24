@@ -59,9 +59,11 @@ function Compact.Meter(now)
     if P then
         head = "|cffff4040" .. (ns.Purge.ShortName or ns.Purge.Name)(P) .. "|r" .. ((P.sc == "party" or P.sc == "raid") and (" |cffff4040(" .. P.sc .. ")|r") or "")
         tail = ns.Purge.Status(P, now) .. (P.goal and ("  first to " .. P.goal) or "")
-        for _, r in ipairs(ns.Purge.Standings(P)) do
+            .. (P.lms and P.s and ("  " .. ns.Purge.Standing(P) .. " standing") or "")
+        local standings = ns.Purge.Standings(P)
+        for i, r in ipairs(standings) do
             local board = Data.db.board and Data.db.board[U.Key(r.name) or ""]
-            all[#all + 1] = { name = r.name, value = r.kb, me = r.me,
+            all[#all + 1] = { name = r.name, value = r.kb, me = r.me, out = r.out, rank = ns.Purge.Place(standings, i),
                 class = r.me and U.Str(select(2, U.Call(_G.UnitClass, "player"))) or (board and board.class) }
         end
     else
@@ -71,10 +73,10 @@ function Compact.Meter(now)
             all[#all + 1] = { name = p.name, class = p.class, value = p[sc].k, me = p.me }
         end
     end
-    local rows, top, mine = {}, all[1] and all[1].value or 0, nil
+    local rows, top, mine = {}, 0, nil
+    for _, r in ipairs(all) do top = math.max(top, r.value) end -- (Last One Standing: the top is who stands, not who has most)
     for i, r in ipairs(all) do
-        r.rank = i
-        if P and i > 1 and all[i - 1].value == r.value then r.rank = all[i - 1].rank end -- (the Purge: ties share a place)
+        r.rank = r.rank or i -- (an event's: ties share a place, as Purge.Place has it)
         r.frac = top > 0 and r.value / top or 0
         if r.me then mine = r end
         if i <= METER_ROWS then rows[#rows + 1] = r end
@@ -165,15 +167,11 @@ local function buildMeter()
     frame.meter = m
 end
 
+ns.Move.Spot("compactPos", { "TOPLEFT", "TOPLEFT", 40, -220 })
 local function build()
     frame = CreateFrame("Button", "MarkedForDeathCompact", UIParent)
     frame:SetSize(220, 82)
-    local pos = Data:Settings().compactPos
-    if type(pos) == "table" and pos[1] then
-        frame:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
-    else
-        frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 40, -220)
-    end
+    ns.Move.Place(frame, "compactPos")
     frame:SetFrameStrata("MEDIUM")
     frame:SetClampedToScreen(true)
     local bg = W.fill(frame, "BACKGROUND", { 0.06, 0.06, 0.07 }, 0.82)
@@ -215,15 +213,8 @@ local function build()
     frame.kos = switch("MarkedForDeathCompactKoS", -60, "kos", "Kill on Sight",
         "In world PvP, every enemy player you can attack counts as marked: the alert, and the target key targets them.")
 
-    frame:SetMovable(true)
-    frame:RegisterForDrag("LeftButton")
+    ns.Move.Drag(frame, "compactPos")
     frame:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self)
-        self:StopMovingOrSizing()
-        local point, _, rel, x, y = self:GetPoint(1)
-        if U.Str(point) and U.Num(x) and U.Num(y) then Data:Settings().compactPos = { point, rel, x, y } end
-    end)
     frame:SetScript("OnClick", function(_, button)
         if button == "RightButton" then Compact:Toggle() else ns.UI:Toggle() end
     end)
@@ -269,11 +260,13 @@ function Compact:Refresh()
             local c = r.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.class]
             local col = c and { c.r, c.g, c.b } or { 0.55, 0.55, 0.6 }
             local dim = r.me and 0.75 or 0.55 -- dark enough for white text; mine a little brighter
-            b.fill:SetColorTexture(col[1] * dim, col[2] * dim, col[3] * dim, 0.95)
+            b.fill:SetColorTexture(col[1] * dim, col[2] * dim, col[3] * dim, r.out and 0.3 or 0.95) -- (Last One Standing, out: faded, as on the tab)
             b.fill:SetWidth(math.max(1, (width - 20) * r.frac))
             if r.frac > 0 then b.fill:Show() else b.fill:Hide() end
             b.name:SetText(("%d. %s"):format(r.rank, r.me and ("|cffffffff" .. r.name .. "|r") or r.name))
             b.value:SetText(tostring(r.value))
+            b.name:SetAlpha(r.out and 0.55 or 1)
+            b.value:SetAlpha(r.out and 0.55 or 1)
             b:Show()
         else
             b:Hide()

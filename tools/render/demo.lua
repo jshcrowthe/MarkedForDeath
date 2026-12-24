@@ -114,11 +114,13 @@ local function stamp(where, allies, foes)
     Data.myLevel, Data.where, Data.allies, Data.foes = ME.level, where, allies, foes
 end
 
-clock = NOW - 30 * DAY
+-- sixteen weeks of fights, fewer before the last month: enough for History's
+-- 12 weeks to have an Earlier
+clock = NOW - 112 * DAY
 Data.db.stats.since = clock
 local fight = 0
 while clock < NOW - 600 do
-    clock = clock + rnd(9) * 3600 + rnd(3000)
+    clock = clock + rnd(9) * 3600 * (clock < NOW - 30 * DAY and 3 or 1) + rnd(3000)
     if clock >= NOW - 600 then break end
     local where = rnd(10) <= 6 and "w" or "b"
     local zone = ZONES[where][rnd(#ZONES[where])]
@@ -193,6 +195,11 @@ do
     up("Lorn Ashby", "b", "Kip Farrow", "f", 2 * DAY, 14)
     up("Grim Talon", "k", ME.name, "me", 6 * DAY, 30)
     up("Sim Hollis", "b", "Mira Voss", "g", 2 * DAY, 7, "25g", "Juno Hale", 2 * 3600)
+    -- where the guild last saw two of them (shared sightings)
+    Data.db.sightings = {
+        ["gorrak vex"] = { n = "Gorrak Vex", z = "Tarren Mill, Hillsbrad Foothills", by = "Oslo Brandt", t = NOW - 5 * 60 },
+        ["twin fang"] = { n = "Twin Fang", z = "The Crossroads, The Barrens", by = "Dara Quill", t = NOW - 2 * 3600 },
+    }
     -- kill on sight on whole guilds (Enemies > Guilds)
     local function guild(name, by, via, ago, days)
         up(name, "g", by, via, ago, days)
@@ -221,6 +228,9 @@ local function save(name, frame, pad)
     local f = assert(io.open(OUT .. "/" .. name .. ".svg", "w"))
     f:write(wow.svg(frame, SCALE, pad))
     f:close()
+    if os.getenv("OVERFLOW") then
+        for _, o in ipairs(wow.overflows(frame)) do io.stderr:write(("%s: %s: %s\n"):format(name, o[1], o[2])) end
+    end
     io.write(name, "\n")
 end
 
@@ -246,6 +256,10 @@ view("my-kills", "My kills")
 view("watching", "Watching")
 view("guilds", "Guilds")
 view("history", "History")
+view("history-weeks", "12 weeks")
+view("history-earlier", "< Earlier")
+wow.click("Later >")
+wow.click("30 days")
 view("matchups", "Matchups")
 view("leaderboard", "Friends & Guild", "Leaderboard")
 view("leaderboard-battlegrounds", "BGs")
@@ -306,6 +320,56 @@ if ns.Purge and ns.Purge.Build then
         only(nil)
         ns.Purge.PickWin("most")
         ns.Purge.PickRace(nil)
+    end
+    -- Guild War: the form (the guilds fought), then one on
+    if wow.find("Guild War") then
+        view("war", "Guild War")
+        -- the guild box, typed in: the guilds fought, narrowed to what is typed
+        local box = ns.Purge.Pane() and ns.Purge.Pane().form.combo
+        if box then
+            box._scripts.OnEditFocusGained(box)
+            box:SetText("r")
+            box._scripts.OnTextChanged(box, true)
+            save("war-pick", window)
+            box._scripts.OnEscapePressed(box)
+        end
+        local g = demoPurge(true)
+        g.id, g.guild = "war", "Bloodfang Raiders"
+        only(g)
+        ns.Purge.Select(g.id) -- (its chip clicked: the form was typed in)
+        ns.UI:Refresh()
+        save("war-running", window)
+        only(nil)
+    end
+    -- Turf War: the form (where I am, then where I fought most), then one on
+    if wow.find("Turf War") then
+        view("turf", "Turf War")
+        local box = ns.Purge.Pane() and ns.Purge.Pane().form.combo
+        if box then
+            box._scripts.OnEditFocusGained(box)
+            save("turf-pick", window)
+            box._scripts.OnEscapePressed(box)
+        end
+        local g = demoPurge(true)
+        g.id, g.zone, g.goal = "turf", "Tarren Mill", 10
+        only(g)
+        ns.UI:Refresh()
+        save("turf-running", window)
+        only(nil)
+    end
+    -- Last One Standing: the form, then one on with two players out
+    if wow.find("Last Standing") then
+        view("last", "Last Standing")
+        local g = demoPurge(true)
+        g.id, g.lms = "last", true
+        g.board["dara quill"].x = NOW - 4 * 60
+        g.board["juno hale"].x = NOW - 11 * 60
+        only(g)
+        ns.UI:Refresh()
+        save("last-running", window)
+        only(nil)
+    end
+    if pest then
         wow.click("The Purge") -- (back, for what follows)
     end
 end
@@ -404,4 +468,17 @@ if ns.Purge and ns.Purge.ShowResults then
     for _ = 1, 5 do table.remove(h) end
     if MarkedForDeathPurgeResults then save("purge-results", MarkedForDeathPurgeResults, 28); MarkedForDeathPurgeResults:Hide() end
     only(nil)
+end
+-- call for help: the prompt after a death, and the call as a guild member nearby sees it
+if ns.Help then
+    local h = Data.db.history
+    h[#h + 1] = { t = time(), k = "d", n = "Grim Halloway", c = "WARRIOR", l = 60, w = "w" }
+    Data.foes = 3
+    ns.Help:Died()
+    table.remove(h)
+    local f = ns.Help.PromptFrame()
+    if f and f:IsShown() then save("help-prompt", f, 28); f:Hide() end
+    ns.Help:OnMessage("MFD", "H1;a=sos;id=demo-Dara;z=" .. ns.Track.Zone() .. ";k=3;x=452;y=601;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill")
+    f = ns.Help.PopupFrame()
+    if f and f:IsShown() then save("help-call", f, 28); f:Hide() end
 end

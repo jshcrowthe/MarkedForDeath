@@ -10,6 +10,7 @@
 
 Util.lua
 Data.lua
+Move.lua
 Brag.lua
 Life.lua
 Alert.lua
@@ -28,6 +29,8 @@ Guilds.lua
 Events.lua
 Purge.lua
 HuntTarget.lua
+Help.lua
+Sightings.lua
 Settings.lua
 Compact.lua
 Core.lua

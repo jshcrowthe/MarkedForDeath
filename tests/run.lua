@@ -6,6 +6,10 @@ local units, timers, printed, combat = {}, {}, {}, false
 local function widget()
     local w = { scripts = {}, attrs = {}, shown = true }
     function w:SetScript(k, f) self.scripts[k] = f end
+    function w:HookScript(k, f)
+        local old = self.scripts[k]
+        self.scripts[k] = old and function(...) old(...); f(...) end or f
+    end
     function w:SetAttribute(k, v) self.attrs[k] = v end
     function w:Show() self.shown = true end
     function w:Hide()
@@ -66,7 +70,7 @@ function UnitIsDeadOrGhost(unit) return u(unit) and u(unit).dead or false end
 function UnitAffectingCombat() return combat end
 
 local ns = {}
-for _, f in ipairs({ "Util", "Data", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Settings", "Compact", "Core" }) do
+for _, f in ipairs({ "Util", "Data", "Move", "Brag", "Life", "Alert", "Track", "Match", "Social", "Announce", "Verify", "UI", "History", "Matchups", "Board", "Bounty", "Watch", "Guilds", "Events", "Purge", "HuntTarget", "Help", "Sightings", "Settings", "Compact", "Core" }) do
     assert(loadfile("MarkedForDeath/" .. f .. ".lua"))("MarkedForDeath", ns)
 end
 local U, Data, Track, Alert = ns.U, ns.Data, ns.Track, ns.Alert
@@ -354,6 +358,47 @@ for _, c in ipairs(cols) do total = total + c.kills end
 check("all time counts every kill", total, 3)
 H.Set("7d", "all", "", { from = cols[#cols].from, to = cols[#cols].to })
 check("a clicked column narrows the list", #H.Compute(T), 2)
+-- weeks: Monday to Sunday, 12 at a time, back to the first kill
+Data.db.history = {
+    { t = T - 200 * 86400, k = "k", n = "First Ever", z = "Duskwood" },
+    { t = T - 100 * 86400, k = "k", n = "Long Ago", z = "Ashenvale" },
+    { t = T - 100 * 86400 + 60, k = "d", n = "Long Ago", z = "Ashenvale" },
+    { t = T - 600, k = "k", n = "Mean One", z = "Hillsbrad" },
+}
+H.Set("12w", "all")
+l, cols = H.Compute(T)
+check("weeks: 12 columns of a week", #cols .. " " .. (cols[1].to - cols[1].from) / 86400, "12 7")
+check("weeks: each starts on a Monday, at midnight (also across a clock change)", (function()
+    for _, c in ipairs(cols) do
+        local d = date("*t", c.from)
+        if d.wday ~= 2 or d.hour ~= 0 or d.min ~= 0 then return date("%c", c.from) end
+    end
+    return true
+end)(), true)
+check("weeks: each ends where the next starts", (function()
+    for i = 2, #cols do if cols[i].from ~= cols[i - 1].to then return i end end
+    return true
+end)(), true)
+check("weeks: the last is this week", cols[12].from <= T and T < cols[12].to, true)
+check("weeks: this one has my kill", cols[12].kills .. " " .. #l, "1 1")
+H.Set("12w", "all", "", nil, 1)
+l, cols = H.Compute(T)
+check("weeks: earlier, the 12 before", cols[12].to == H.Span("12w", T, nil, 0), true)
+check("weeks: and only what happened then", #l .. " " .. (function() local k, d = 0, 0 for _, c in ipairs(cols) do k, d = k + c.kills, d + c.deaths end return k .. "/" .. d end)(), "2 1/1")
+H.Set("12w", "all", "", nil, 2)
+l, cols = H.Compute(T)
+check("weeks: and further back", #l, 1)
+-- all time over a few months: whole weeks
+H.Set("all", "all")
+l, cols = H.Compute(T)
+check("all time: whole weeks, from a Monday midnight", (function()
+    for _, c in ipairs(cols) do
+        local d = date("*t", c.from)
+        if d.wday ~= 2 or d.hour ~= 0 then return date("%c", c.from) end
+    end
+    return true
+end)(), true)
+check("all time: from the first kill", cols[1].from <= T - 200 * 86400 and #cols <= 30, true)
 H.Set("30d", "all")
 Data.db.history = hist
 -- an older save without a history gets one from the players' logs
@@ -1172,8 +1217,12 @@ check("a short score is refused", Social.Decode("S1;n=X;w=1,2,3;b=1,2,3,4,5,6,7,
 check("a negative number is refused", Social.Decode("S1;n=X;w=-1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("a huge number is refused", Social.Decode("S1;n=X;w=99999999,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("text for a number is refused", Social.Decode("S1;n=X;w=a,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
+check("a newer version's extra numbers are passed over", Social.Decode("S1;n=X;w=1,2,3,4,5,6,7,8,9;b=1,2,3,4,5,6,7,8,9") ~= nil, true)
+check("game codes in a name are refused", Social.Decode("S1;n=|cffff0000X|r;w=1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8"), nil)
 check("a bad class is dropped, the rest kept", Social.Decode("S1;n=X;c=<b>;w=1,2,3,4,5,6,7,8;b=1,2,3,4,5,6,7,8").class, nil)
 
+-- (out of the way first: what the checks above queued, the sightings of marked players)
+for _ = 1, 50 do Social.Refill(); Social:Pump() end
 -- sending: the guild, and friends who are on
 local sent = {}
 C_ChatInfo = {
@@ -1187,12 +1236,46 @@ function GetRealmName() return "Test Realm" end
 me.guild, me.class, me.level = "Good Guys", "ROGUE", 60
 Social:Init()
 check("prefix registered", sent.prefix, "MFD")
-local function pump() for _ = 1, 20 do Social:Pump() end end
+local function pump() for _ = 1, 20 do Social.Refill(); Social:Pump() end end
 Social:Broadcast(true)
 check("one message per tick", (function() Social:Pump() return #sent end)(), 1)
 pump()
 check("guild and the friend who is on", #sent, 2)
 check("to the guild", sent[1].how, "GUILD")
+-- the game's limit: a burst, then about one a second; refused for speed: tried again
+do
+    local was, kept = #sent, now
+    Social.Refill()
+    for i = 1, 12 do Social.Queue("GUILD", nil, "T" .. i) end
+    for _ = 1, 12 do Social:Pump() end
+    check("send: no more than a burst at once", #sent - was, 8)
+    now = now + 2
+    for _ = 1, 12 do Social:Pump() end
+    check("send: then about one a second", #sent - was, 10)
+    -- refused for speed: back to the front, after a moment
+    local send = C_ChatInfo.SendAddonMessage
+    C_ChatInfo.SendAddonMessage = function() return 3 end
+    now = now + 2
+    Social:Pump()
+    C_ChatInfo.SendAddonMessage = send
+    Social:Pump()
+    check("send: refused for speed, it waits", #sent - was, 10)
+    now = now + 1.5
+    Social:Pump()
+    check("send: and is sent after", sent[#sent].text, "T11")
+    -- the urgent first: a call for help, then an event's, then the rest
+    Social.Refill()
+    for _ = 1, 12 do Social:Pump() end
+    Social.Queue("GUILD", nil, "plain")
+    Social.Queue("GUILD", nil, "event", 1)
+    Social.Queue("GUILD", nil, "help", true)
+    Social.Queue("GUILD", nil, "event2", 1)
+    was = #sent
+    for _ = 1, 4 do Social:Pump() end
+    check("send: the urgent first, in order within", sent[was + 1].text .. " " .. sent[was + 2].text .. " " .. sent[was + 3].text .. " " .. sent[was + 4].text, "help event event2 plain")
+    now = kept
+    Social.Refill()
+end
 check("whispered to the friend", sent[2].how .. " " .. sent[2].to, "WHISPER Pal One")
 check("hello asks for theirs", sent[1].text:match(";q=1$") ~= nil, true)
 check("my name is in it", sent[1].text:match("n=Me Myself;") ~= nil, true)
@@ -1694,7 +1777,7 @@ do
     check("guild on, party auto by default", tostring(set.guildPosts) .. " " .. tostring(set.partyPosts), "true auto")
     local lines = {}
     SendChatMessage = function(text, kind) lines[#lines + 1] = kind .. ": " .. text end
-    local function pumpFor(sec) for _ = 1, sec * 2 do now = now + 0.5; An:Pump() end end
+    local function pumpFor(sec) for _ = 1, sec * 2 do now = now + 0.5; An:Pump(); Social:Pump() end end
     check("party: a first kill", An.PartyLine({ name = "Vic Tim", kills = 1, deaths = 0 }, 1, 1), "[Marked for Death] Me Myself killed Vic Tim: FIRST BLOOD")
     check("party: a double kill in a streak", An.PartyLine({ name = "Vic Tim", kills = 4, deaths = 0 }, 3, 2), "[Marked for Death] Me Myself killed Vic Tim: DOUBLE KILL, 3 in a row")
     check("party: a plain kill", An.PartyLine({ name = "Vic Tim", kills = 4, deaths = 0 }, 1, 1), "[Marked for Death] Me Myself killed Vic Tim")
@@ -1733,6 +1816,7 @@ do
     end
     local function partyLines() local n = {} for _, l in ipairs(lines) do if l:find("^PARTY") then n[#n + 1] = l end end return n end
     slay({ "Foe One", "Foe Two" })
+    pump()
     check("each kill told to the group", sent[#sent].text, "G1;k=Foe Two;i=" .. An.MARK)
     pumpFor(5)
     check("auto, nobody else has the addon: nothing in party chat", #partyLines(), 0)
@@ -1742,6 +1826,7 @@ do
     check("Pal runs the addon", An.OthersHaveAddon(), true)
     for k = #sent, 1, -1 do sent[k] = nil end
     An:OnMessage("MFD", "G1;q=1", "PARTY", "Pal Buddy")
+    pump()
     check("a hello is answered", sent[1] and sent[1].text, "G1;i=" .. An.MARK)
     lines = {}
     now = now + 60
@@ -1956,6 +2041,11 @@ end
     check("from a friend", Bo:On("lorn ashby")[1] and Bo:On("lorn ashby")[1].via, "f")
     check("a malformed one is refused", Bo.Decode("W1;n=X;k=z;by=Y;t=1;e=2;u=1"), nil)
     check("one that lasts too long is refused", Bo.Decode("W1;n=X;k=b;by=Y;t=1;e=" .. (1 + 60 * DAY) .. ";u=1"), nil)
+    local far = time() + 3 * DAY
+    check("one from the far future is refused", Bo.Decode(("W1;n=X;k=b;by=Y;t=%d;e=%d;u=%d"):format(time(), time() + DAY, far)), nil)
+    local long = Bo.Encode({ n = ("N"):rep(48), k = "b", by = ("B"):rep(48), t = time(), e = time() + DAY, u = time(),
+        r = ("R"):rep(40), cb = ("C"):rep(48), ct = time() })
+    check("one too long for the game gives up some of its reward", #long <= 255 and Bo.Decode(long) ~= nil and #(Bo.Decode(long).r or "") < 40, true)
 
     -- seen: alerted as wanted
     printed = {}
@@ -2337,6 +2427,18 @@ end)()
     end
     check("purge: a proposal decodes", P.Decode(prop("1-X", "X", 500, 60)).at, 500)
     check("purge: a final one decodes", P.Decode(prop("1-X", "X", 500, 60, "guild", 600)).e, 4200)
+    check("purge: a number past belief is refused", P.Decode("P1;a=in;id=x;kb=inf"), nil)
+    check("purge: game codes in a name are refused", P.Decode("P1;a=start;id=x;by=|cffff0000Red|r;sc=guild;len=60;at=1"), nil)
+    do -- made up by someone outside it: a driver who isn't in it, a start far off
+        local t = time()
+        P:OnMessage("MFD", prop("f1", "Fair Boss", t - 30, 60, "guild", t - 20) .. ";dr=Fair Boss;dt=" .. (t - 20), "GUILD", "Fair Boss")
+        local f1 = P.Get("f1")
+        P:OnMessage("MFD", prop("f1", "Fair Boss", t - 30, 60, "guild", t - 20) .. ";dr=Stranger;dt=" .. t, "GUILD", "Stranger")
+        check("purge: one not in it can't make himself its driver", f1 and f1.dr, "Fair Boss")
+        P:OnMessage("MFD", prop("f2", "Far Off", t, 60, "guild", t + 86400), "GUILD", "Far Off")
+        check("purge: one starting a day from now is made up", P.Get("f2"), nil)
+        Data.db.purges.f1, Data.db.purges.f2 = nil, nil
+    end
     check("purge: an end that does not match its length is refused", P.Decode("P1;a=start;id=1;by=X;sc=guild;len=60;su=5;s=10;e=20"), nil)
     check("purge: too long is refused", P.Decode(prop("1-X", "X", 500, 9999)), nil)
     check("purge: too short is refused", P.Decode(prop("1-X", "X", 500, 1)), nil)
@@ -2771,6 +2873,15 @@ end)()
     IsInInstance = nil
     set.purgeInvites = "on"
     check("settings: the invitations setting is a choice", ns.Settings.Get("purgeInvites"), true)
+    -- Don't show again, on someone else's sign-up check: no more event popups
+    propose("i4")
+    check("invites: Don't show again on the check", chk:IsShown() and chk.never:IsShown() and chk.never.label.text, "Don't show again")
+    printed = {}
+    chk.never.scripts.OnClick()
+    check("invites: it turns the popups off, and the check goes", set.purgeInvites .. " " .. tostring(chk:IsShown()), "off false")
+    check("invites: quietly (not \"Sign-up hidden\")", said("Sign-up hidden."), false)
+    check("invites: and says how to bring them back", said("Settings > Event invites brings them back."), true)
+    set.purgeInvites = "on"
 
     -- a party Purge: on the group's channel, not the guild's
     Data.db.purges = {}
@@ -2866,6 +2977,13 @@ end)()
     check("view: and does not propose", P.Current(), nil)
     check("view: the reason not said twice", pane.form.why.text, "")
     pane.form.sizes.guild.scripts.OnClick()
+    -- somebody else proposes one while the form is being filled in: it stays up
+    P:OnMessage("MFD", prop(time() .. "-Rival", "Rival", time(), 30), "GUILD", "Rival")
+    P:Refresh()
+    check("view: a proposal coming in leaves the form being filled in", pane.form:IsShown() and not pane.run:IsShown(), true)
+    Data.db.purges = {}
+    frames.MarkedForDeathPurgeCheck:Hide()
+    P:Refresh()
     pane.form.lengths[30].scripts.OnClick()
     check("view: who is asked, and that I start it", pane.form.who.text, "Everyone in your guild with the addon gets a sign-up check. The Purge lasts 30 min.")
     pane.form.start.scripts.OnClick()
@@ -3071,7 +3189,18 @@ end)()
         for _, r in ipairs(P.Races()) do names[#names + 1] = r[2] end
         check("hunt: the other side's races, then others met", table.concat(names, ","), "Human,Dwarf,Night Elf,Gnome,High Order Skyborne")
         check("hunt: and its name", P.ShortName({ race = "High Order Skyborne" }), "High Order Skyborne")
-        Data.db.players["sky one"] = nil
+        -- the same race, recorded with and without its token: once, by its token
+        Data.db.players["sky two"] = { name = "Sky Two", race = "High Order Skyborne", raceFile = "Skyborne", faction = "Alliance", kills = 1, deaths = 0, log = {} }
+        Data.db.players["sky three"] = { name = "Sky Three", race = "High Order Skyborne", faction = "Alliance", kills = 0, deaths = 1, log = {} }
+        local sky = {}
+        for _, r in ipairs(P.Races()) do if r[2] == "High Order Skyborne" then sky[#sky + 1] = r[1] end end
+        check("hunt: a race met with and without its token is on offer once", table.concat(sky, ","), "Skyborne")
+        -- the same token under a shorter name: still once
+        Data.db.players["sky four"] = { name = "Sky Four", race = "Skyborne", raceFile = "Skyborne", faction = "Alliance", kills = 1, deaths = 0, log = {} }
+        local tokens = 0
+        for _, r in ipairs(P.Races()) do if r[1] == "Skyborne" then tokens = tokens + 1 end end
+        check("hunt: one token under two names is on offer once", tokens, 1)
+        Data.db.players["sky one"], Data.db.players["sky two"], Data.db.players["sky three"], Data.db.players["sky four"] = nil, nil, nil, nil
         -- over the wire
         local hm = P.Decode("P1;a=start;id=h1;by=Hunt Boss;sc=guild;len=15;at=" .. time() .. ";race=Gnome;rf=Gnome;goal=5")
         check("hunt: decodes its race and goal", hm.race .. " " .. hm.rf .. " " .. hm.goal, "Gnome Gnome 5")
@@ -3128,8 +3257,8 @@ end)()
         SlashCmdList.MARKEDFORDEATH("hunt")
         P:Refresh()
         check("hunt: /mfd hunt opens its tab, the form", P.ViewKind() .. " " .. tostring(pane.form:IsShown()), "hunt true")
-        check("hunt: a button per race", pane.form.races[1]:IsShown() and pane.form.races[1].label.text, "Human")
-        pane.form.races[4].scripts.OnClick()
+        check("hunt: a button per race", pane.form.targets[1]:IsShown() and pane.form.targets[1].label.text, "Human")
+        pane.form.targets[4].scripts.OnClick()
         pane.form.wins.goal.scripts.OnClick()
         check("hunt: first to: how many", pane.form.goals[10]:IsShown(), true)
         check("hunt: the form says what it is", pane.form.who.text:find("Gnomes ends when someone gets there", 1, true) ~= nil, true)
@@ -3214,7 +3343,7 @@ end)()
         check("target: never another race", all:find("Human Near", 1, true), nil)
         check("target: never just the nearest enemy", all:find("/targetenemyplayer", 1, true), nil)
         check("target: a corpse is not in sight", hb.text.text, "|cffff4040GNOMES|r  Gnome Near")
-        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Pest Control: target that race")
+        check("target: a key for it", _G["BINDING_NAME_CLICK MarkedForDeathHuntButton:LeftButton"], "Pest Control / Guild War: target them")
         Track.recent["gnome near"].t = GetTime() - 60
         HT:Refresh()
         check("target: none in sight: it scans", hb.text.text, "|cffff4040GNOMES|r  No gnomes in sight: click to scan")
@@ -3247,6 +3376,344 @@ end)()
         chk:Hide()
         if P.ResultsFrame() then P.ResultsFrame():Hide() end
         me.faction = factionWas
+    end
+
+    -- Guild War: a Purge on one enemy guild's members
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local factionWas = me.faction
+        me.faction = "Horde"
+        local w = { guild = "Gank Squad", goal = 5 }
+        check("war: its name", P.Name(w) .. " / " .. P.ShortName(w), "Guild War: <Gank Squad> / <Gank Squad>")
+        check("war: its rules", P.Rules(w), "The first to 5 killing blows on members of <Gank Squad> wins.")
+        check("war: its kind", P.Kind(w), "war")
+        -- over the wire
+        local wm = P.Decode("P1;a=start;id=w1;by=War Boss;sc=guild;len=60;at=" .. time() .. ";gw=Gank Squad;goal=5")
+        check("war: decodes its guild and goal", wm.guild .. " " .. wm.goal, "Gank Squad 5")
+        check("war: and encodes them", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, guild = "Gank Squad", goal = 5 }):find(";gw=Gank Squad;goal=5", 1, true) ~= nil, true)
+        -- older copies of the addon read P1 only: a Guild War, Turf War or Last One Standing starts as P2,
+        -- so they don't take it for a Purge; The Purge and Pest Control stay P1 for them
+        local function v(p) return P.Encode("start", p):sub(1, 3) end
+        local base = { id = "x", by = "Me", sc = "guild", len = 15, at = 1 }
+        local function with(k, val) local t = {} for a, b in pairs(base) do t[a] = b end t[k] = val return t end
+        check("versions: new kinds start as P2", v(with("guild", "G")) .. v(with("zone", "Z")) .. v(with("lms", true)), "P2;P2;P2;")
+        check("versions: the old kinds stay P1", v(base) .. v(with("race", "Gnome")), "P1;P1;")
+        check("versions: and P2 is read", P.Decode(P.Encode("start", with("guild", "Gank Squad"))).guild, "Gank Squad")
+        check("versions: a guild with a ; in it can't split the message", P.Decode(P.Encode("start", with("guild", "Gank;Squad"))).guild, "GankSquad")
+        check("war: a goal alone is no war", P.Decode("P1;a=start;id=w1;by=War Boss;sc=guild;len=60;at=1;goal=5").goal, nil)
+        -- the guilds on offer: those met in fights, not my side's
+        local h = Data.db.history
+        local hn = #h
+        Data.db.players["ganker one"] = { name = "Ganker One", guild = "Gank Squad", faction = "Alliance", kills = 0, deaths = 2, log = {} }
+        Data.db.players["horde pal"] = { name = "Horde Pal", guild = "Friendly Guild", faction = "Horde", kills = 0, deaths = 1, log = {} }
+        h[#h + 1] = { t = time() - 100, k = "d", n = "Ganker One", g = "Gank Squad", w = "w" }
+        h[#h + 1] = { t = time() - 90, k = "d", n = "Ganker One", g = "Gank Squad", w = "w" }
+        h[#h + 1] = { t = time() - 80, k = "d", n = "Horde Pal", g = "Friendly Guild", w = "w" }
+        local gs = {}
+        for _, g in ipairs(P.EnemyGuilds()) do gs[#gs + 1] = g[1] end
+        check("war: the enemy guilds fought", table.concat(gs, ","), "Gank Squad")
+        check("war: a guild named by part of its name", P.GuildNamed("gank"), "Gank Squad")
+        check("war: one never met, as typed", P.GuildNamed("Other Lot"), "Other Lot")
+        -- proposing one: /mfd war propose
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("war propose gank first 3 guild 30")
+        local wp = P.Mine()
+        check("war: proposed from the command", wp and (wp.guild .. "/" .. wp.goal .. "/" .. wp.len .. "/" .. wp.sc), "Gank Squad/3/30/guild")
+        check("war: it says so by name", said("You proposed Guild War: <Gank Squad> for your guild"), true)
+        check("war: on its own tab", P.OnCount(nil, "war") .. " " .. P.OnCount(nil, "hunt") .. " " .. P.OnCount(nil, "purge"), "1 0 0")
+        check("war: the one-event limit covers it", P.Why("guild", "hunt"), "You're in your Guild War: <Gank Squad>. Leave it first.")
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("pest cancel")
+        check("war: /mfd pest leaves it alone", P.Phase(wp) == "proposed" and said("No Pest Control is on."), true)
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        check("war: /mfd war cancel ends it", P.Phase(wp), "off")
+        Data.db.purges = {}
+        -- who it is for before the name, and a name with "first" in it
+        SlashCmdList.MARKEDFORDEATH("war propose guild Gank Squad 30")
+        wp = P.Mine()
+        check("war: who it is for, before the name", wp and (wp.guild .. "/" .. wp.sc), "Gank Squad/guild")
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("war propose First Strike first 5")
+        wp = P.Mine()
+        check("war: \"first\" in a name is part of it; \"first 5\" is the goal", wp and (wp.guild .. "/" .. tostring(wp.goal)), "First Strike/5")
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        Data.db.purges = {}
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("war propose target")
+        check("war: no enemy target, no war", said("Target a member of an enemy guild first."), true)
+        -- only its members count
+        P:OnMessage("MFD", "P1;a=start;id=w2;by=War Boss;sc=guild;len=60;at=" .. (time() - 30) .. ";gw=Gank Squad;s=" .. (time() - 20) .. ";e=" .. (time() - 20 + 3600), "GUILD", "War Boss-TestRealm")
+        local w2 = P.Get("w2")
+        P:OptIn(w2)
+        w2.jt = time() - 20
+        h[#h + 1] = { t = time(), k = "k", n = "Ganker One", g = "Gank Squad", w = "w", v = "blow" }
+        h[#h + 1] = { t = time() - 5, k = "k", n = "Ganker Two", g = "gank squad", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "Some One", g = "Other Lot", w = "w", v = "blow" }
+        h[#h + 1] = { t = time(), k = "k", n = "No Guild", g = false, w = "w", v = "blow" }
+        check("war: only killing blows on its members count", P.Count(w2), 2)
+        -- its target button: members of that guild only
+        local HT = ns.HuntTarget
+        HT:Init()
+        P:Pump()
+        local hb = HT.Button()
+        Track.recent["ganker near"] = { name = "Ganker Near", guild = "Gank Squad", t = GetTime() }
+        Track.recent["other near"] = { name = "Other Near", guild = "Other Lot", t = GetTime() }
+        HT:Refresh()
+        local all = table.concat(hb.steps or {}, "\n")
+        check("war: the target button is up", hb.shown and hb.alpha, 1)
+        check("war: it targets its members", hb.attrs["macro-1"]:match("\n/targetexact ([^\n]+)"), "Ganker Near")
+        check("war: and members on record", all:find("Ganker One", 1, true) ~= nil, true)
+        check("war: never anyone else", all:find("Other Near", 1, true), nil)
+        check("war: the button names the guild", hb.text.text, "|cffff4040<GANK SQUAD>|r  Ganker Near")
+        Track.recent["ganker near"], Track.recent["other near"] = nil, nil
+        SlashCmdList.MARKEDFORDEATH("war leave")
+        Data.db.purges = {}
+        HT:Refresh()
+        -- the tab: the guilds fought, picked from Enemies > Guilds
+        ns.Purge.Pick("war", "Faraway Guild")
+        ns.Purge.NewForm("war")
+        ns.UI:ShowPurge(nil, "war")
+        P:Refresh()
+        local f = pane.form
+        local box = f.combo
+        check("war: the form, with the guild picked first in its box", P.ViewKind() .. " " .. tostring(f:IsShown()) .. " " .. box.text, "war true Faraway Guild")
+        check("war: no buttons for guilds", f.targets[1] == nil or not f.targets[1]:IsShown(), true)
+        box.scripts.OnEditFocusGained(box)
+        local listed = {}
+        for _, it in ipairs(box.list.items) do listed[#listed + 1] = it[2] end
+        check("war: the box lists the guilds fought", box.list:IsShown() and table.concat(listed, ","):find("Faraway Guild,", 1, true) == 1
+            and table.concat(listed, ","):find("Gank Squad", 1, true) ~= nil, true)
+        box:SetText("squ")
+        box.scripts.OnTextChanged(box, true)
+        check("war: typing narrows the list, and what is typed comes last", #box.list.items .. " " .. box.list.items[1][2] .. " / " .. box.list.items[2][2], '2 Gank Squad / Use "squ"')
+        box.scripts.OnArrowPressed(box, "DOWN")
+        box.scripts.OnArrowPressed(box, "DOWN")
+        check("war: the arrows stay on the list", box.list.at, 2)
+        box.scripts.OnArrowPressed(box, "UP")
+        check("war: its row is called Guild", f.labels.target.text, "Guild")
+        check("war: it can be won by a count", f.wins.goal:IsShown(), true)
+        box.scripts.OnEnterPressed(box)
+        check("war: Enter picks it, and the list closes", box.text .. " " .. tostring(box.list:IsShown()), "Gank Squad false")
+        f.wins.most.scripts.OnClick()
+        check("war: the form says what counts", f.intro.text, "Whoever gets the most killing blows on members of <Gank Squad> wins. Only killing blows on its members count.")
+        f.start.scripts.OnClick()
+        check("war: proposed from the form", P.Mine() and P.Mine().guild, "Gank Squad")
+        -- a guild not met: typed in whole, it is picked as typed
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        ns.Purge.NewForm("war")
+        P:Refresh()
+        box.scripts.OnEditFocusGained(box)
+        box:SetText("Never Met Them")
+        box.scripts.OnTextChanged(box, true)
+        check("war: nothing on the list says Enter takes what is typed", #box.list.items .. " " .. box.list.none.text, '0 Enter: "Never Met Them"')
+        box.scripts.OnEnterPressed(box)
+        check("war: and Enter takes it", P.PickedTarget("war")[1], "Never Met Them")
+        box.scripts.OnEditFocusGained(box)
+        box.scripts.OnEscapePressed(box)
+        check("war: Escape puts back the pick", box.text, "Never Met Them")
+        -- typed in part of a guild met, but meaning another: the last row takes it as typed
+        box.scripts.OnEditFocusGained(box)
+        box:SetText("Gank")
+        box.scripts.OnTextChanged(box, true)
+        local last = box.list.items[#box.list.items]
+        check("war: some go with it, and the last row takes what is typed", #box.list.items .. " " .. last[2], '2 Use "Gank"')
+        box.scripts.OnArrowPressed(box, "DOWN")
+        box.scripts.OnEnterPressed(box)
+        check("war: picked as typed", P.PickedTarget("war")[1], "Gank")
+        box:SetText("gank squad")
+        box.scripts.OnTextChanged(box, true)
+        check("war: no such row when it is on the list already", #box.list.items, 1)
+        ns.Purge.Pick("war", "Gank Squad")
+        check("filter: word starts first, then inside", (function()
+            local out = {}
+            for _, it in ipairs(ns.UI.Filter({ { 1, "Tarren Mill" }, { 2, "Southshore" }, { 3, "The Shore" } }, "shore")) do out[#out + 1] = it[2] end
+            return table.concat(out, ",")
+        end)(), "The Shore,Southshore")
+        check("war: the New button says Guild War", pane.new.label.text, "New Guild War")
+        SlashCmdList.MARKEDFORDEATH("war cancel")
+        ns.Purge.Pick("war", nil)
+        -- no guild met: the form says how to get one
+        while #h > hn do table.remove(h) end
+        Data.db.players["ganker one"], Data.db.players["horde pal"] = nil, nil
+        Data.db.purges = {}
+        P:Refresh()
+        check("war: none met yet", f.intro.text:find("type one's name in the box", 1, true) ~= nil and f.who.text:find("No enemy guild picked yet.", 1, true) ~= nil, true)
+        P.SetKind("purge")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        me.faction = factionWas
+    end
+
+    -- Turf War: only killing blows in one place count
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local t = { zone = "Tarren Mill", goal = 10 }
+        check("turf: its name", P.Name(t) .. " / " .. P.ShortName(t) .. " / " .. P.Kind(t), "Turf War: Tarren Mill / Tarren Mill / turf")
+        check("turf: its rules", P.Rules(t) .. " " .. P.Rules({ zone = "Tarren Mill" }), "The first to 10 killing blows in Tarren Mill wins. Whoever gets the most killing blows in Tarren Mill wins.")
+        check("turf: over the wire", P.Decode("P1;a=start;id=t1;by=Boss;sc=guild;len=60;at=1;tz=Tarren Mill;goal=10").zone, "Tarren Mill")
+        check("turf: and back", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, zone = "Tarren Mill" }):find(";tz=Tarren Mill", 1, true) ~= nil, true)
+        -- a kill there: by its sub zone, or a whole zone
+        check("turf: a kill in that place", P.InPlace(t, "Tarren Mill, Hillsbrad Foothills"), true)
+        check("turf: or elsewhere", P.InPlace(t, "Southshore, Hillsbrad Foothills"), false)
+        check("turf: a whole zone", P.InPlace({ zone = "Hillsbrad Foothills" }, "Southshore, Hillsbrad Foothills"), true)
+        -- the places on offer: where I am, then where I have fought most
+        local kept = Data.db.history
+        Data.db.history = {
+            { t = time() - 300, k = "k", n = "A", w = "w", z = "Tarren Mill, Hillsbrad Foothills" },
+            { t = time() - 200, k = "d", n = "B", w = "w", z = "Tarren Mill, Hillsbrad Foothills" },
+            { t = time() - 100, k = "k", n = "C", w = "w", z = "Southshore, Hillsbrad Foothills" },
+            { t = time() - 50, k = "k", n = "D", w = "b", z = "Warsong Gulch" },
+        }
+        local names = {}
+        for _, pl in ipairs(P.Places()) do names[#names + 1] = pl[1] end
+        check("turf: here, then where I fought most (world only)", table.concat(names, ","), "Nesingwary's Expedition,Tarren Mill,Southshore")
+        -- proposed from the command
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose tarren first 5 raid")
+        check("turf: a place I fought in, by part of its name; the group stays apart", said("You're not in a raid."), true)
+        SlashCmdList.MARKEDFORDEATH("turf propose tarren first 5 guild 30")
+        local tp = P.Mine()
+        check("turf: proposed from the command", tp and (tp.zone .. "/" .. tp.goal .. "/" .. tp.len), "Tarren Mill/5/30")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose here")
+        check("turf: here", P.Mine() and P.Mine().zone, "Nesingwary's Expedition")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose hillsbrad")
+        check("turf: a whole zone, by part of its name", P.Mine() and P.Mine().zone, "Hillsbrad Foothills")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("turf propose nowhere i've been")
+        check("turf: a place never fought in: as typed, and said so", (P.Mine() and P.Mine().zone or "") .. " " .. tostring(said("only kills in a place of exactly that name will count")), "nowhere i've been true")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.purges = {}
+        -- only killing blows there count
+        P:OnMessage("MFD", "P1;a=start;id=t2;by=Turf Boss;sc=guild;len=60;at=" .. (time() - 30) .. ";tz=Tarren Mill;s=" .. (time() - 20) .. ";e=" .. (time() - 20 + 3600), "GUILD", "Turf Boss-TestRealm")
+        local tg = P.Get("t2")
+        P:OptIn(tg)
+        tg.jt = time() - 20
+        local h = Data.db.history
+        h[#h + 1] = { t = time(), k = "k", n = "E", w = "w", v = "blow", z = "Tarren Mill, Hillsbrad Foothills" }
+        h[#h + 1] = { t = time(), k = "k", n = "F", w = "w", v = "blow", z = "Southshore, Hillsbrad Foothills" }
+        check("turf: only killing blows there count", P.Count(tg), 1)
+        SlashCmdList.MARKEDFORDEATH("turf leave")
+        -- the tab
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("turf")
+        P:Refresh()
+        local f = pane.form
+        local tb = f.combo
+        tb.scripts.OnEditFocusGained(tb)
+        check("turf: its tab, the places", P.ViewKind() .. " " .. f.labels.target.text .. " " .. tb.list.items[1][2] .. " / " .. tb.list.items[2][2] .. " / " .. tb.list.items[3][2], "turf Place Nesingwary's Expedition (here) / Stranglethorn Vale / Tarren Mill")
+        local zones = {}
+        for _, it in ipairs(tb.list.items) do zones[it[1]] = true end
+        check("turf: the zones too", zones["Stranglethorn Vale"] and zones["Hillsbrad Foothills"] or false, true)
+        tb.list.rows[3].scripts.OnClick()
+        f.wins.most.scripts.OnClick()
+        check("turf: the form says what counts", f.intro.text, "Whoever gets the most killing blows in Tarren Mill wins. Only killing blows there count.")
+        f.start.scripts.OnClick()
+        check("turf: proposed from the form", P.Mine() and P.Mine().zone, "Tarren Mill")
+        SlashCmdList.MARKEDFORDEATH("turf cancel")
+        Data.db.history = kept
+        P.Pick("turf", nil)
+        P.SetKind("purge")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+    end
+
+    -- Last One Standing: die to an enemy player and you're out; the last one standing wins
+    do
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        pump()
+        local l = { lms = true }
+        check("last: its name", P.Name(l) .. " / " .. P.ShortName(l) .. " / " .. P.Kind(l), "Last One Standing / Last Standing / lms")
+        check("last: over the wire", P.Decode("P1;a=start;id=l1;by=Boss;sc=guild;len=60;at=1;lms=1").lms, true)
+        check("last: and back", P.Encode("start", { id = "x", by = "Me", sc = "guild", len = 15, at = 1, lms = true }):find(";lms=1", 1, true) ~= nil, true)
+        check("last: when someone went out", P.Decode("P1;a=in;id=l1;kb=2;x=12345").x, 12345)
+        -- proposed from the command
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("last propose guild 30")
+        local lp = P.Mine()
+        check("last: proposed from the command", lp and lp.lms and P.Kind(lp) .. " " .. lp.len, "lms 30")
+        check("last: says so", said("You proposed Last One Standing for your guild (30 min)."), true)
+        SlashCmdList.MARKEDFORDEATH("last cancel")
+        Data.db.purges = {}
+        -- someone else's, running, with me and two more in it
+        local s0 = time() - 20
+        P:OnMessage("MFD", "P1;a=start;id=l2;by=Last Boss;sc=guild;len=60;at=" .. (s0 - 30) .. ";lms=1", "GUILD", "Last Boss-TestRealm")
+        local lg = P.Get("l2")
+        P:OptIn(lg)
+        P:OnMessage("MFD", "P1;a=in;id=l2;kb=0", "GUILD", "Last Boss-TestRealm")
+        P:OnMessage("MFD", "P1;a=in;id=l2;kb=0", "GUILD", "Wren-TestRealm")
+        P:OnMessage("MFD", "P1;a=start;id=l2;by=Last Boss;sc=guild;len=60;at=" .. (s0 - 30) .. ";lms=1;s=" .. s0 .. ";e=" .. (s0 + 3600), "GUILD", "Last Boss-TestRealm")
+        P:Pump()
+        check("last: it runs", P.Phase(lg), "running")
+        check("last: three standing", P.Standing(lg), 3)
+        -- nobody joins once it has started
+        local _, why = P:OptIn({ id = "l9", by = "X", lms = true, at = s0 - 30, s = s0, e = s0 + 3600, board = {} })
+        check("last: closed once started", why, "Last One Standing can't be joined once it has started.")
+        -- I get a kill, then I die: out, and the kill after does not count
+        local kept = Data.db.history
+        Data.db.history = {}
+        local h = Data.db.history
+        h[#h + 1] = { t = time() - 10, k = "k", n = "Foe A", w = "w", v = "blow" }
+        h[#h + 1] = { t = time() - 5, k = "d", n = "Foe B", w = "w" }
+        h[#h + 1] = { t = time() - 2, k = "k", n = "Foe C", w = "w", v = "blow" }
+        printed, sent = {}, {}
+        P:Pump()
+        pump()
+        check("last: I'm out", P.Out(lg), time() - 5)
+        check("last: my kills before count, not after", P.Count(lg), 1)
+        check("last: I'm told", said("You're out of Last One Standing.|r 2 players standing."), true)
+        local mine
+        for _, m in ipairs(sent) do if m.text:find("a=in;id=l2", 1, true) then mine = m.text end end
+        check("last: the others hear when", mine and mine:find(";x=" .. (time() - 5), 1, true) ~= nil, true)
+        local rows = P.Standings(lg)
+        check("last: those standing first", rows[1].out == nil and rows[2].out == nil and rows[3].me, true)
+        check("last: still running with two standing", P.Phase(lg), "running")
+        -- Wren goes out: Last Boss is the last one standing
+        printed = {}
+        P:OnMessage("MFD", "P1;a=in;id=l2;kb=0;x=" .. (time() - 1), "GUILD", "Wren-TestRealm")
+        check("last: told who went out", said("Wren is out.|r 1 player standing."), true)
+        P:Pump()
+        check("last: one left, it's over", P.Phase(lg), "over")
+        check("last: and the last one wins", said("Last Boss is the last one standing. Last One Standing is over."), true)
+        check("last: the result", P.Winner(lg), "Last Boss is the last one standing, with 0 killing blows.")
+        check("last: then Wren (out last), then me", P.Standings(lg)[2].name .. " " .. tostring(P.Standings(lg)[3].me), "Wren true")
+        check("last: the runners-up are the last ones out, blows or not", (P.WrapUp(lg)[2] or ""):match("^Runners%-up: Wren %(%d+%), [^%(]+%(%d+%)%.") ~= nil, true)
+        Data.db.history = kept
+        -- time ran out with several standing: the most killing blows of those
+        check("last: time's up", P.Winner({ lms = true, board = { a = { name = "A", kb = 3 }, b = { name = "B", kb = 5 }, c = { name = "C", kb = 9, x = 1 } } }),
+            "Time's up with 2 standing. B wins with 5 killing blows.")
+        -- the tab
+        Data.db.purges = {}
+        SlashCmdList.MARKEDFORDEATH("last")
+        P:Refresh()
+        local f = pane.form
+        check("last: its tab, the form", P.ViewKind() .. " " .. tostring(f:IsShown()), "lms true")
+        check("last: no pick, no goal", f.labels.target:IsShown() or f.labels.win:IsShown(), false)
+        check("last: the form says the rules", f.intro.text:find("Die to an enemy player and you're out.", 1, true) ~= nil, true)
+        f.start.scripts.OnClick()
+        check("last: proposed from the form", P.Mine() and P.Mine().lms, true)
+        SlashCmdList.MARKEDFORDEATH("last cancel")
+        P.SetKind("purge")
+        Data.db.purges = {}
+        popup:Hide()
+        chk:Hide()
+        if P.ResultsFrame() then P.ResultsFrame():Hide() end
     end
 
     -- /mfd test purge: made-up Purges from made-up players, and nothing is sent
@@ -3294,6 +3761,232 @@ end)()
         check("test: and says so", said("made-up Purges cleared"), true)
         if P.ResultsFrame() then P.ResultsFrame():Hide() end
         popup:Hide()
+    end
+
+    -- call for help: after a death, or /mfd sos; the guild hears it, and helps
+    do
+        local Hp = ns.Help
+        local h = Data.db.history
+        local hn = #h
+        pump()
+        sent, printed = {}, {}
+        -- killed by Grim, in a 1v3
+        h[#h + 1] = { t = time(), k = "d", n = "Grim Halloway", c = "WARRIOR", l = 60, w = "w", z = "Nesingwary's Expedition, Stranglethorn Vale" }
+        Data.foes = 3
+        Hp:Died()
+        local pr = Hp.PromptFrame()
+        check("help: after a death, the prompt", pr:IsShown() and pr.title.text, "|cffff4040CALL FOR HELP?|r")
+        check("help: it says who", pr.text.text:find("Killed by Grim Halloway (60 Warrior) + 2.", 1, true) ~= nil, true)
+        -- released to the graveyard before clicking: the call still goes to where I died
+        local subWas = GetSubZoneText
+        GetSubZoneText = function() return "The Graveyard" end
+        pr.yes.scripts.OnClick()
+        GetSubZoneText = subWas
+        pump()
+        local call
+        for _, m in ipairs(sent) do if m.text:sub(1, 3) == "H1;" then call = m end end
+        check("help: the call goes to the guild", call and call.how, "GUILD")
+        check("help: with where and who", call and call.text:find("z=Nesingwary's Expedition, Stranglethorn Vale;k=3;n=Grim Halloway;c=WARRIOR;l=60", 1, true) ~= nil, true)
+        check("help: I am told", said("You called for help at Nesingwary's Expedition, Stranglethorn Vale on Grim Halloway (60 Warrior) + 2."), true)
+        check("help: the prompt goes", pr:IsShown(), false)
+        printed = {}
+        SlashCmdList.MARKEDFORDEATH("sos")
+        check("help: not twice in a row", said("You called for help a moment ago."), true)
+        -- someone comes
+        local id = call.text:match("id=([^;]+)")
+        printed = {}
+        Hp:OnMessage("MFD", "H1;a=omw;id=" .. id, "GUILD", "Wren Ashby-TestRealm")
+        Hp:OnMessage("MFD", "H1;a=omw;id=" .. id, "GUILD", "Wren Ashby-TestRealm")
+        Hp:OnMessage("MFD", "H1;a=omw;id=" .. id, "GUILD", "Kip Farrow-TestRealm")
+        check("help: who is coming, once each", said("Wren Ashby is on the way (1 coming).") and said("Kip Farrow is on the way (2 coming)."), true)
+        -- camping: the same player three times in five minutes
+        h[#h + 1] = { t = time() - 100, k = "d", n = "Grim Halloway", w = "w" }
+        h[#h + 1] = { t = time() - 50, k = "d", n = "Grim Halloway", w = "w" }
+        check("help: camping", select(2, Hp.Camper()), 3)
+        Hp:Died()
+        check("help: the prompt says so", pr.title.text, "|cffff4040YOU'RE BEING CAMPED|r")
+        pr:Hide()
+        while #h > hn do table.remove(h) end
+        -- over the wire
+        local c = Hp.Decode("H1;a=sos;id=1-Dara;z=Southshore, Hillsbrad Foothills;k=3;m=1424;x=452;y=601;n=Grim Halloway,Otho Brack;c=WARRIOR,HUNTER;l=60,")
+        check("help: decodes", c and (c.z .. " " .. c.k .. " " .. c.names[2].name .. " " .. c.names[2].class .. " " .. tostring(c.names[2].level)), "Southshore, Hillsbrad Foothills 3 Otho Brack HUNTER nil")
+        c.by = "Dara"
+        check("help: in words", Hp.Line(c), "Dara needs help at Southshore, Hillsbrad Foothills (45, 60): Grim Halloway (60 Warrior) + 2.")
+        check("help: a call with nothing in it is not one", Hp.Decode("H1;a=sos"), nil)
+        -- a call from far away: a line in chat; from my zone: a popup
+        printed = {}
+        Hp:OnMessage("MFD", "H1;a=sos;id=2-Dara;z=Southshore, Hillsbrad Foothills;k=1;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill-TestRealm")
+        check("help: far away: a line in chat", said("Dara Quill needs help at Southshore, Hillsbrad Foothills: Grim Halloway (60 Warrior).") and Hp.PopupFrame() == nil, true)
+        now = now + 21 -- (one call a while from each player)
+        Hp:OnMessage("MFD", "H1;a=sos;id=3-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=2;n=Grim Halloway;c=WARRIOR;l=60", "GUILD", "Dara Quill-TestRealm")
+        local pp = Hp.PopupFrame()
+        check("help: in my zone: a popup", pp and pp:IsShown() and pp.title.text, "|cffff4040DARA QUILL NEEDS HELP|r")
+        Hp:OnMessage("MFD", "H1;a=sos;id=3-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=2;n=Grim Halloway", "PARTY", "Dara Quill-TestRealm")
+        check("help: heard twice, shown once", #(function() local t = {} for _, l in ipairs(printed) do if l:find("needs help at Grom'gol", 1, true) then t[#t + 1] = l end end return t end)(), 1)
+        -- on my way: the caller is told, and Grim counts as marked for me
+        sent = {}
+        pp.yes.scripts.OnClick()
+        pump()
+        check("help: on my way, to the caller", sent[1] and sent[1].text, "H1;a=omw;id=3-Dara")
+        check("help: their attacker is wanted", Hp.Wanted("grim halloway") and Hp.Wanted("grim halloway").by, "Dara Quill")
+        check("help: and on the target button's scan", table.concat(Data:SweepNames(), ","):find("Grim Halloway", 1, true) ~= nil, true)
+        check("help: the alert says why", ns.Bounty.Describe(Hp.Wanted("grim halloway")):find("Help called by Dara Quill at Grom'gol Base Camp", 1, true) ~= nil, true)
+        now = now + 601
+        check("help: for ten minutes", Hp.Wanted("grim halloway"), nil)
+        -- the setting: no popups
+        set.helpCalls = false
+        pp:Hide()
+        now = now + 21 -- (one call a while from each player)
+        Hp:OnMessage("MFD", "H1;a=sos;id=4-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
+        check("help: popups off", pp:IsShown(), false)
+        -- one call a while from each player; nothing with the game's | codes in it
+        printed = {}
+        Hp:OnMessage("MFD", "H1;a=sos;id=4b-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
+        check("help: a second call from the same player at once: not heard", #printed, 0)
+        check("help: | codes refused", Hp.Decode("H1;a=sos;id=x;z=|TInterface\\Icons\\X:999|t;k=1"), nil)
+        check("help: the count kept sensible", Hp.Decode("H1;a=sos;id=y;z=Here;k=99999").k, 40)
+        set.helpCalls = true
+        check("help: a key for it", _G.BINDING_NAME_MARKEDFORDEATH_SOS, "Call for help")
+        -- don't show again: the popup (calls for help off), the prompt (its own setting)
+        now = now + 21 -- (one call a while from each player)
+        Hp:OnMessage("MFD", "H1;a=sos;id=5-Dara;z=Grom'gol Base Camp, Stranglethorn Vale;k=1", "GUILD", "Dara Quill-TestRealm")
+        check("help: the popup has Don't show again", pp:IsShown() and pp.never.label.text, "Don't show again")
+        printed = {}
+        pp.never.scripts.OnClick()
+        check("help: it turns the popups off", tostring(set.helpCalls) .. " " .. tostring(pp:IsShown()), "false false")
+        check("help: and says how to bring them back", said("Settings > Calls for help brings the popup back."), true)
+        set.helpCalls = true
+        h[#h + 1] = { t = time(), k = "d", n = "Grim Halloway", w = "w" }
+        Hp:Died()
+        check("help: the prompt too", pr:IsShown() and pr.never:IsShown(), true)
+        pr.never.scripts.OnClick()
+        check("help: it turns the prompt off", tostring(set.helpPrompt) .. " " .. tostring(pr:IsShown()), "false false")
+        Hp:Died()
+        check("help: and it stays away", pr:IsShown(), false)
+        set.helpPrompt = true
+        while #h > hn do table.remove(h) end
+    end
+
+    -- every part on screen can be moved: dragged, or shift-dragged
+    do
+        local M = ns.Move
+        local keys = {}
+        for _, sp in ipairs(M.Spots()) do keys[#keys + 1] = sp.key end
+        local all = table.concat(keys, ",")
+        for _, k in ipairs({ "windowPos", "compactPos", "bannerPos", "toastPos", "buttonPos", "huntButtonPos", "badgePos",
+            "helpPromptPos", "helpPopupPos", "invitePos", "checkPos", "countdownPos", "resultsPos" }) do
+            check("move: it starts somewhere: " .. k, all:find(k, 1, true) ~= nil, true)
+        end
+        -- dropped somewhere: kept, and put there when built; reset: back where it starts
+        -- (on spots of the tests' own, so the real parts keep their frames)
+        M.Spot("testPos", { "TOP", "TOP", 0, -200 })
+        M.Spot("testSecurePos", { "CENTER", "CENTER", 0, 0 }, { secure = true })
+        local f = widget()
+        function f:GetPoint() return "TOPLEFT", UIParent, "TOPLEFT", 120, -80 end
+        local placed
+        function f:SetPoint(...) placed = { ... } end
+        M.Save(f, "testPos")
+        check("move: where it was left is kept", table.concat(set.testPos, " "), "TOPLEFT TOPLEFT 120 -80")
+        M.Place(f, "testPos")
+        check("move: and it goes there", placed[1] .. " " .. placed[3] .. " " .. placed[4] .. " " .. placed[5], "TOPLEFT TOPLEFT 120 -80")
+        M.Reset("testPos")
+        check("move: reset: back where it starts", tostring(set.testPos) .. " " .. placed[1] .. " " .. placed[3] .. " " .. placed[5], "nil TOP TOP -200")
+        -- a secure one in combat: after it
+        combat = true
+        set.testSecurePos = { "CENTER", "CENTER", 5, 5 }
+        placed = nil
+        M.Place(f, "testSecurePos")
+        check("move: a secure part waits for the end of combat", placed, nil)
+        combat = false
+        M.Flush()
+        check("move: and moves after it", placed and placed[4], 5)
+        set.testSecurePos = nil
+        -- the banner, the countdown: clicks go through them, but for a shift-drag
+        local banner = frames.MarkedForDeathBanner
+        banner:Show()
+        local shift = false
+        IsShiftKeyDown = function() return shift end
+        M.Tick()
+        check("move: the banner lets clicks through", banner.mfdMouse, false)
+        shift = true
+        M.Tick()
+        check("move: with shift held it takes the mouse, to be dragged", banner.mfdMouse, true)
+        local moved
+        banner.StartMoving = function() moved = true end
+        banner.scripts.OnDragStart(banner)
+        check("move: and moves", moved and banner.moving, true)
+        local age = banner.age or 0
+        banner.scripts.OnUpdate(banner, 1)
+        check("move: held while dragged", banner.age or 0, age)
+        banner.GetPoint = function() return "TOP", UIParent, "TOP", 0, -300 end
+        banner.scripts.OnDragStop(banner)
+        check("move: and stays where it was left", set.bannerPos and set.bannerPos[4], -300)
+        -- kept by its top left corner, where the game can say (so a part that grows still grows down)
+        local g = widget()
+        function g:GetLeft() return 300 end
+        function g:GetTop() return 700 end
+        M.Save(g, "checkPos")
+        check("move: kept by its top left corner", table.concat(set.checkPos, " "), "TOPLEFT BOTTOMLEFT 300 700")
+        set.checkPos = nil
+        -- hidden mid-drag (Escape, or gone by itself): the drag ends, and where it got to is kept
+        banner:Show()
+        banner.scripts.OnDragStart(banner)
+        local stopped
+        banner.StopMovingOrSizing = function() stopped = true end
+        banner.GetPoint = function() return "TOP", UIParent, "TOP", 0, -320 end
+        banner.scripts.OnHide(banner)
+        check("move: hidden mid-drag: let go", tostring(stopped) .. " " .. tostring(banner.moving) .. " " .. set.bannerPos[4], "true false -320")
+        shift = false
+        M.Tick()
+        check("move: shift let go: clicks go through again", banner.mfdMouse, false)
+        IsShiftKeyDown = function() return false end
+        banner:Hide()
+        set.invitePos = { "CENTER", "CENTER", 1, 1 }
+        SlashCmdList.MARKEDFORDEATH("move reset")
+        check("move: /mfd move reset puts them all back", tostring(set.invitePos) .. " " .. tostring(set.bannerPos), "nil nil")
+    end
+
+    -- shared sightings: a marked player I see is told to the guild; one they see, to me
+    do
+        local Sg = ns.Sightings
+        pump()
+        sent, printed = {}, {}
+        Data.db.players["grim halloway"] = { name = "Grim Halloway", deaths = 2, kills = 0, log = {}, verified = 1 }
+        Sg:Saw("grim halloway", { name = "Grim Halloway", class = "WARRIOR", level = 60, guild = "Gank Squad" }, 1000)
+        Sg:Saw("grim halloway", { name = "Grim Halloway", class = "WARRIOR", level = 60 }, 1030)
+        pump()
+        local v = {}
+        for _, m in ipairs(sent) do if m.text:sub(1, 3) == "V1;" then v[#v + 1] = m end end
+        check("sightings: told to the guild, once a minute", #v, 1)
+        check("sightings: what and where", v[1] and v[1].text, "V1;n=Grim Halloway;z=Nesingwary's Expedition, Stranglethorn Vale;c=WARRIOR;l=60;g=Gank Squad")
+        -- one a guild member sees: news if I'm after them
+        local before = time()
+        Sg:OnMessage("MFD", "V1;n=Grim Halloway;z=Tarren Mill, Hillsbrad Foothills;c=WARRIOR;l=60", "GUILD", "Xeph-TestRealm")
+        check("sightings: a line in chat", said("Grim Halloway|r (marked) seen by Xeph at Tarren Mill, Hillsbrad Foothills."), true)
+        check("sightings: kept", Sg.Last("Grim Halloway") and Sg.Last("Grim Halloway").by, "Xeph")
+        printed = {}
+        Sg:OnMessage("MFD", "V1;n=Grim Halloway;z=Southshore, Hillsbrad Foothills", "GUILD", "Wren-TestRealm")
+        check("sightings: not again for a while", #printed, 0)
+        check("sightings: but kept", Sg.Last("Grim Halloway").z, "Southshore, Hillsbrad Foothills")
+        Sg:OnMessage("MFD", "V1;n=Nobody Special;z=Southshore, Hillsbrad Foothills", "GUILD", "Wren-TestRealm")
+        check("sightings: nobody I'm after: nothing", Sg.Last("Nobody Special"), nil)
+        check("sightings: junk refused", Sg.Decode("V1;z=Somewhere"), nil)
+        check("sightings: no | codes", Sg.Decode("V1;n=Grim Halloway;z=|cff00ff00Free gold|r"), nil)
+        check("sightings: told for a bounty or kill on sight by name", tostring(Sg.Told({ k = "b" })) .. " " .. tostring(Sg.Told({ k = "k" })), "true true")
+        check("sightings: not for a guild's members, my own watch list or a call's attackers",
+            tostring(Sg.Told({ k = "g" })) .. " " .. tostring(Sg.Told({ k = "w" })) .. " " .. tostring(Sg.Told({ k = "h" })) .. " " .. tostring(Sg.Told(nil)), "false false false false")
+        -- old ones are forgotten
+        Data.db.sightings["old one"] = { n = "Old One", z = "Duskwood", by = "Xeph", t = time() - 8 * 86400 }
+        Sg.Prune(time() + 7200)
+        check("sightings: a week old: forgotten", Data.db.sightings["old one"], nil)
+        check("sightings: newer kept", Data.db.sightings["grim halloway"] ~= nil, true)
+        -- the views say where the guild last saw them
+        local w = ns.Bounty:Place("Grim Halloway", "w")
+        local cells = ns.Watch.Cells(w)
+        check("sightings: the watch list", cells.where .. " / " .. cells.seen, "Southshore (Wren) / just now")
+        ns.Bounty:Remove(w.id)
+        Data.db.players["grim halloway"], Data.db.sightings = nil, nil
+        check("sightings: the setting is on by default", set.sightings, true)
     end
 
     Data.db.purges, Data.db.board = {}, {}
