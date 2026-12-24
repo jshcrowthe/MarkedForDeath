@@ -324,6 +324,8 @@ function History:Build(frame)
     pane.chart = chart
     for i = 1, MAX_BARS do
         local b = CreateFrame("Button", nil, chart)
+        b:EnableMouse(true)
+        b:SetFrameLevel((chart:GetFrameLevel() or 1) + 2) -- (over the chart's own outline)
         b.glow = W.fill(b, "BACKGROUND", { 1, 1, 1 }, 0.07)
         b.glow:SetAllPoints()
         b.glow:Hide()
@@ -337,7 +339,7 @@ function History:Build(frame)
             local d = self.data
             if not d then return end
             GameTooltip:SetOwner(self, "ANCHOR_TOP")
-            GameTooltip:AddLine(span(d))
+            GameTooltip:AddLine(d.to - d.from <= DAY + 3600 and date("%A, %b %d", d.from) or span(d))
             GameTooltip:AddLine(count(d.kills, "kill", "kills"), W.GREEN[1], W.GREEN[2], W.GREEN[3])
             GameTooltip:AddLine(count(d.deaths, "death", "deaths"), W.RED[1], W.RED[2], W.RED[3])
             if d.deaths > 0 then GameTooltip:AddLine(("%.2f kills per death"):format(d.kills / d.deaths), 0.8, 0.8, 0.8) end
