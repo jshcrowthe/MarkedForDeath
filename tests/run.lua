@@ -396,6 +396,25 @@ for _, c in ipairs(cols) do total = total + c.kills end
 check("all time counts every kill", total, 3)
 H.Set("7d", "all", "", { from = cols[#cols].from, to = cols[#cols].to })
 check("a clicked column narrows the list", #H.Compute(T), 2)
+-- the totals line: what the totals are for, and the most in one column
+do
+    H.Set("7d", "all")
+    local _, c7 = H.Compute(T)
+    local sum = H.Summary(c7, "7d", 0)
+    check("totals: for the range", sum.period .. " " .. sum.kills .. "/" .. sum.deaths, "Past 7 days 2/1")
+    check("totals: the most in a day", sum.unit .. " " .. sum.most.kills .. "/" .. sum.most.deaths, "a day 2/1")
+    sum = H.Summary(c7, "7d", 0, { from = c7[7].from, to = c7[7].to })
+    check("totals: a clicked column's own", sum.kills .. "/" .. sum.deaths, "2/0")
+    check("totals: named by its day", sum.period, date("%a %b %d", c7[7].from))
+    check("totals: the scale is still the whole chart's", sum.most.deaths, 1)
+    check("totals: earlier, by its dates", H.Summary(c7, "7d", 1).period, date("%b %d, %Y", c7[1].from) .. " - " .. date("%b %d, %Y", c7[7].to - 1))
+    check("totals: a year", H.Summary(c7, "1y", 0).period, "Past year")
+    check("totals: all time", H.Summary(c7, "all", 0).period, "All time")
+    H.Set("12w", "all")
+    local _, c12 = H.Compute(T)
+    check("totals: weekly columns", H.Summary(c12, "12w", 0).unit, "a week")
+    check("totals: none", H.Summary({}, "30d", 0).kills, 0)
+end
 -- weeks: Monday to Sunday, 12 at a time, back to the first kill
 Data.db.history = {
     { t = T - 200 * 86400, k = "k", n = "First Ever", z = "Duskwood" },

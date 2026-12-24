@@ -136,6 +136,42 @@ end
 
 local function count(n, one, many) return n .. " " .. (n == 1 and one or many) end
 
+-- what one chart column covers, as in "most kills in a day"
+local function unit(c)
+    local days = math.floor((c.to - c.from) / DAY + 0.5)
+    if days <= 1 then return "a day" end
+    if days == 7 then return "a week" end
+    if days >= 28 and days <= 31 then return "a month" end
+    return days .. " days"
+end
+
+-- The totals line and the chart's scale, from its columns:
+--   period  what the totals are for: "Past 30 days", "All time", the dates of
+--           an earlier range, or the one column picked
+--   kills, deaths  in that period
+--   most    { kills =, deaths = } the most in one column, and unit, what one covers
+function History.Summary(cols, key, back, picked)
+    local out = { kills = 0, deaths = 0, most = { kills = 0, deaths = 0 }, unit = cols[1] and unit(cols[1]) or "a day" }
+    for _, c in ipairs(cols) do
+        if not picked or picked.from == c.from then
+            out.kills, out.deaths = out.kills + c.kills, out.deaths + c.deaths
+        end
+        out.most.kills, out.most.deaths = math.max(out.most.kills, c.kills), math.max(out.most.deaths, c.deaths)
+    end
+    if picked then
+        out.period = span(picked)
+    elseif key == "all" then
+        out.period = "All time"
+    elseif (back or 0) > 0 and cols[1] then
+        out.period = date("%b %d, %Y", cols[1].from) .. " - " .. date("%b %d, %Y", cols[#cols].to - 1)
+    else
+        for _, r in ipairs(RANGES) do
+            if r[1] == key then out.period = "Past " .. (key == "1y" and "year" or r[2]) end
+        end
+    end
+    return out
+end
+
 -------------------------------------------------------------------------------
 -- Build
 -------------------------------------------------------------------------------
@@ -397,11 +433,9 @@ function History:Refresh()
     setActive(pane.kinds, kindFilter)
 
     -- chart
-    local kills, deaths, top = 0, 0, 1
-    for _, c in ipairs(cols) do
-        kills, deaths = kills + c.kills, deaths + c.deaths
-        top = math.max(top, c.kills, c.deaths)
-    end
+    local sum = History.Summary(cols, range, page, drill)
+    local kills, deaths = sum.kills, sum.deaths
+    local top = math.max(1, sum.most.kills, sum.most.deaths)
     local ratio = deaths > 0 and ("%.2f"):format(kills / deaths) or "-"
     -- narrowed to a player / zone or to one chart column: say so, with the way back first
     local narrowed = search ~= "" or drill ~= nil or group ~= nil
@@ -415,12 +449,12 @@ function History:Refresh()
         pane.summary:SetPoint("TOPLEFT", 0, -32)
     end
     pane.summary:SetPoint("RIGHT", pane.scale, "LEFT", -12, 0)
-    pane.summary:SetText(("%s%s%s|cff6be67a%s|r   |cffff5c5c%s|r   %s per death"):format(
+    pane.summary:SetText(("%s%s|cffffffff%s:|r  |cff6be67a%s|r   |cffff5c5c%s|r   %s per death"):format(
         group and ("|cffffffffOnly the group " .. table.concat(group.names, ", ") .. "|r   ") or "",
         search ~= "" and ("|cffffffffOnly \"" .. search .. "\"|r   ") or "",
-        drill and ("|cffffffffOnly " .. span(drill) .. "|r   ") or "",
-        count(kills, "kill", "kills"), count(deaths, "death", "deaths"), ratio))
-    pane.scale:SetText("tallest column: " .. top)
+        sum.period or "", count(kills, "kill", "kills"), count(deaths, "death", "deaths"), ratio))
+    pane.scale:SetText(("Most in %s: |cff6be67a%s|r, |cffff5c5c%s|r"):format(sum.unit,
+        count(sum.most.kills, "kill", "kills"), count(sum.most.deaths, "death", "deaths")))
     pane.axisFrom:SetText(cols[1] and date("%b %d, %Y", cols[1].from) or "")
     pane.axisTo:SetText(page == 0 and "today" or (cols[#cols] and date("%b %d, %Y", cols[#cols].to - 1) or ""))
     -- Earlier while there is history before the chart (not for all time); Later once gone back
