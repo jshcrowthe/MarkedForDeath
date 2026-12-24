@@ -234,7 +234,7 @@ function Bounty.Decode(text)
 end
 
 local function queue(how, to, text) ns.Social.Queue(how, to, text) end
-local function inGuild() return U.True(U.Call(_G.IsInGuild)) end
+local inGuild = U.InGuild
 
 -- one entry to whoever should have it (a watch: nobody)
 local function send(w)

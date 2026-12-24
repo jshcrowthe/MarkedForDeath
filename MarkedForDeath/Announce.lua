@@ -152,7 +152,7 @@ function Announce:Pump()
     local now = GetTime()
     -- the kills have stopped chaining: a big enough one is told to the guild
     if burst and now - burst.last > ns.Track.MULTI_WINDOW then
-        local line = Data:Settings().guildPosts and U.True(U.Call(_G.IsInGuild)) and Announce.GuildLine(burst.multi)
+        local line = Data:Settings().guildPosts and U.InGuild() and Announce.GuildLine(burst.multi)
         burst = nil
         if line then guildQueue[#guildQueue + 1] = line end
     end

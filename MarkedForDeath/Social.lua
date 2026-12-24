@@ -286,7 +286,7 @@ end
 function Social:Broadcast(ask)
     local text = Social.Encode(self:Mine(), ask)
     lastSent = Social.Encode(self:Mine())
-    if U.True(U.Call(_G.IsInGuild)) then queue("GUILD", nil, text) end
+    if U.InGuild() then queue("GUILD", nil, text) end
     local online = friends()
     for i, f in ipairs(online) do
         if i > MAX_FRIENDS then break end
@@ -299,7 +299,7 @@ end
 -- of the guild for those who are on (they may never have met those members).
 function Social:Hello()
     self:Broadcast(true)
-    if U.True(U.Call(_G.IsInGuild)) then owed = true end
+    if U.InGuild() then owed = true end
 end
 
 -- every half minute: tell the others when my numbers have changed

@@ -140,7 +140,7 @@ local function buildMeter()
         local P = ns.Purge and ns.Purge.Shown()
         if P then
             GameTooltip:AddLine(ns.Purge.Name(P))
-            GameTooltip:AddLine("Players ranked by killing blows on " .. ns.Purge.Prey(P) .. " in world PvP. " .. ns.Purge.Rules(P), 0.8, 0.8, 0.8, true)
+            GameTooltip:AddLine((P.lms and "" or ("Players ranked by killing blows on " .. ns.Purge.Prey(P) .. " in world PvP. ")) .. ns.Purge.Rules(P), 0.8, 0.8, 0.8, true)
             GameTooltip:AddLine((open and "Click to hide the bars." or "Click to show the bars.") .. "  Right-click: its tab.", 0.6, 0.6, 0.6)
         else
             GameTooltip:AddLine("Leaderboard")
