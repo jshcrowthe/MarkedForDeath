@@ -88,7 +88,6 @@ local focus -- the id of the one commands act on (when I am in none): the one on
 local rt = {}
 local picks = {} -- what the form has picked for each kind: the race's token, the guild's name (the view, below)
 
-local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
 local inGuild, inRaid, inGroup = U.InGuild, U.InRaid, U.InGroup
 local function me() return ns.Social.MyName() or "Me" end
 local function inBattleground() return ns.Match and ns.Match.InBattleground() end
