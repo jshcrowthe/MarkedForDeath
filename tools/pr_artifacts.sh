@@ -78,7 +78,7 @@ for f in "$out"/flows/after/*.mmd; do
     diff -u --label "before/$name.mmd" --label "after/$name.mmd" "$old" "$f" > "$out/flows/diff/$name.diff" || true
     # the after chart again, with what changed in red, beside the before
     mkdir -p "$tmp/marked"
-    python3 tools/flow_highlight.py "$old" "$f" "$tmp/marked/$name.mmd"
+    python3 tools/flow_highlight.py "$old" "$f" "$tmp/marked/$name.mmd" || cp "$f" "$tmp/marked/$name.mmd"
     tools/flows.sh --draw "$tmp/marked/$name.mmd" 2>/dev/null || cp "${f%.mmd}.png" "$tmp/marked/$name.png" 2>/dev/null || true
     diffpic --pair "$tmp/before/$name.png" "$tmp/marked/$name.png" "$out/flows/diff/$name.png" "$name"
     cp "$tmp/marked/$name.png" "$out/flows/marked/$name.png" 2>/dev/null || true
