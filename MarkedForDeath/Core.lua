@@ -29,6 +29,7 @@ function handlers.PLAYER_LOGIN()
     ns.HuntTarget:Init()
     ns.Compact:Init()
     Data:Backfill(U.Num(U.Call(_G.UnitLevel, "player")))
+    Data:Claim(U.Num(U.Call(_G.UnitLevel, "player")))
     frame:RegisterEvent("PLAYER_LOGOUT")
     for _, ev in ipairs({
         "PLAYER_ENTERING_WORLD", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED",
@@ -162,6 +163,7 @@ local function help()
     print("  /mfd stats [world | bg] - your stats, in total or for one kind of PvP")
     print("  /mfd board - the leaderboard: you against friends and guild members who run the addon")
     print("  /mfd gamestats - which of the game's all-time kill and death statistics the addon found")
+    print("  /mfd claim - count the kills and deaths recorded before characters were told apart for this character")
     print("  /mfd history [name] - every kill and death, over time")
     print("  /mfd remove <name> - remove a player and their history")
     print("  /mfd test - show the alert and the target button")
@@ -240,6 +242,12 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
     elseif cmd == "gamestats" then
         ns.Print("the game's own statistics (Achievements, Statistics tab):")
         for _, l in ipairs(ns.Life:Report()) do print("  " .. l) end
+    elseif cmd == "claim" then
+        Data:Claim(nil, true)
+        ns.Life:Read()
+        ns.Social.rev = (ns.Social.rev or 0) + 1
+        ns.Print("the kills and deaths recorded before characters were told apart now count for this character's leaderboard numbers")
+        if ns.Board then ns.Board:Refresh() end
     elseif cmd == "compact" then
         ns.Compact:Toggle()
         ns.Print("Compact tracker " .. (Data:Settings().compact and "on. Drag to move, right-click to hide." or "off."))

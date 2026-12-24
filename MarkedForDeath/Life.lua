@@ -4,7 +4,8 @@
 -- Kills", and the killing blows on players, which the game only counts for
 -- battlegrounds and arenas. ("Total Killing Blows" is no use: it counts every
 -- mob.) They are per character, so the last value read is kept for each
--- character and the totals add them up.
+-- character (by its id, Data.Me) and the totals add them up. The leaderboard
+-- takes the character logged in alone.
 --
 -- Nothing here is certain to exist on every client, so each step is optional:
 -- the statistic ids are checked by name, looked up by name if they differ, and
@@ -152,8 +153,20 @@ function Life:Read()
     end
     local st = Data.db.stats
     if type(st.chars) ~= "table" then st.chars = {} end
-    local key = name .. "-" .. (realm or "")
-    local c = st.chars[key] or { name = name }
+    -- Older versions kept characters by name and realm, which characters of
+    -- one name share where the realm name is empty. That entry goes to the
+    -- character that has the old history (Data:Claim), along with the old
+    -- world kill gap, and is read again from the game here.
+    local old = name .. "-" .. (realm or "")
+    local key = Data.Me() or old
+    local c = st.chars[key]
+    if not c and key ~= old and Data.db.legacy == key then
+        c = st.chars[old]
+        st.chars[old] = nil
+        if c then c.wBefore = c.wBefore or st.wBefore end
+    end
+    c = c or { name = name }
+    c.name = name
     -- pkb: killing blows on players. (c.kb, from older versions, counted mobs.)
     c.hk, c.pkb, c.kb, c.t = got.hk or c.hk, got.kb or c.pkb, nil, time()
     for _, f in ipairs({ "whk", "bghk", "arhk", "pd", "bgd", "ard" }) do c[f] = got[f] or c[f] end
@@ -164,18 +177,30 @@ function Life:Read()
     -- game again, because the game's statistic is updated a moment after the
     -- kill. It only ever grows, so a kill the game has not counted yet does not
     -- push the next number back.
-    local whk = self:Scoped("w")
-    if whk then st.wBefore = math.max(st.wBefore or 0, whk - Data:Score("w").rh) end
+    local whk = self:Scoped("w", true)
+    if whk then c.wBefore = math.max(c.wBefore or 0, whk - Data:Score("w", true).rh) end
     ns.Debug("all-time kills read:", got.hk, got.kb)
 end
 
+-- the characters to count: the one logged in (mine), or all of them
+local function chars(mine)
+    local all = Data.db.stats.chars
+    if type(all) ~= "table" then return {} end
+    if not mine then return all end
+    local name, realm = U.Str(U.Call(_G.UnitName, "player")), U.Str(U.Call(_G.GetRealmName))
+    local key = Data.Me() or (name and name .. "-" .. (realm or ""))
+    return { key and all[key] } -- (none until it is first read)
+end
+Life.Chars = chars
+
+-- this character's entry (or nil)
+function Life:Mine() return chars(true)[1] end
+
 -- honorable kills, killing blows on players in battlegrounds and arenas
--- (either may be nil), characters counted
-function Life:Totals()
-    local chars = Data.db.stats.chars
-    if type(chars) ~= "table" then return nil, nil, 0 end
+-- (either may be nil), characters counted. mine: the character logged in only.
+function Life:Totals(mine)
     local hk, kb, n = nil, nil, 0
-    for _, c in pairs(chars) do
+    for _, c in pairs(chars(mine)) do
         n = n + 1
         if c.hk then hk = (hk or 0) + c.hk end
         if c.pkb then kb = (kb or 0) + c.pkb end
@@ -184,8 +209,8 @@ function Life:Totals()
 end
 
 -- killing blows on players in battlegrounds and arenas, all time (or nil)
-function Life:Blows()
-    local _, kb = self:Totals()
+function Life:Blows(mine)
+    local _, kb = self:Totals(mine)
     return kb
 end
 
@@ -193,11 +218,10 @@ end
 -- and arenas), over every character read: honorable kills, deaths to players.
 -- Either is nil when the game has no such count. World deaths are the deaths
 -- to players that were not in a battleground or arena, so they need both.
-function Life:Scoped(scope)
-    local chars = Data.db.stats.chars
-    if type(chars) ~= "table" then return nil, nil end
+-- mine: the character logged in only.
+function Life:Scoped(scope, mine)
     local kills, deaths
-    for _, c in pairs(chars) do
+    for _, c in pairs(chars(mine)) do
         local k, d
         local inside = (c.bgd or c.ard) and (c.bgd or 0) + (c.ard or 0) or nil
         if scope == "w" then
@@ -254,12 +278,11 @@ function Life:Dump()
     return out
 end
 
--- deaths to players, all time and anywhere, over every character read (or nil)
-function Life:PlayerDeaths()
-    local chars = Data.db.stats.chars
-    if type(chars) ~= "table" then return nil end
+-- deaths to players, all time and anywhere, over every character read (or nil).
+-- mine: the character logged in only.
+function Life:PlayerDeaths(mine)
     local n
-    for _, c in pairs(chars) do
+    for _, c in pairs(chars(mine)) do
         if c.pd then n = (n or 0) + c.pd end
     end
     return n
@@ -294,7 +317,7 @@ end
 -- honorable kills, the game's all-time count) plus its Crimes (dishonorable
 -- kills, which only the addon counts). Also returns each of the two.
 function Life:KillNumber()
-    local s = Data:Score("w")
-    local honorable = math.max(s.rh + (Data.db.stats.wBefore or 0), (self:Scoped("w")) or 0)
+    local s, c = Data:Score("w", true), self:Mine()
+    local honorable = math.max(s.rh + (c and c.wBefore or 0), (self:Scoped("w", true)) or 0)
     return honorable + s.dk, honorable, s.dk
 end

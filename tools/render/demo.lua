@@ -157,7 +157,7 @@ end
 clock = NOW
 Data.db.sessionStart = NOW - 2 * 3600
 -- the game's made-up counts already hold the made-up kills: no offset from the read before them
-Data.db.stats.wBefore = nil
+for _, c in pairs(Data.db.stats.chars or {}) do c.wBefore = nil end
 if ns.Life then ns.Life:Read() end
 
 -- friends and guild members on the leaderboard

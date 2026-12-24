@@ -57,12 +57,17 @@ local untagged = {} -- key -> true: came over the guild channel before the game 
 -- The game can name me differently in different places (UnitName gives one
 -- form, the sender of an addon message another), so my own messages are known
 -- by a mark made up for this session, and the name they arrive under is the
--- one I go by on the board: db.myNames[UnitName] = that name.
+-- one I go by on the board: db.myNames[my id (Data.Me)] = that name. Older
+-- versions kept it by UnitName, which characters of one name share: that one
+-- is only taken by the character that has the old history (Data:Claim).
 local MARK = ("%06x"):format(math.random(0, 0xffffff))
 local function unitName() return U.Str(U.Call(_G.UnitName, "player")) end
 local function myName()
     local name = unitName()
-    local known = name and Data.db and type(Data.db.myNames) == "table" and Data.db.myNames[name]
+    local names = Data.db and type(Data.db.myNames) == "table" and Data.db.myNames
+    if not names or not name then return name end
+    local me = Data.Me()
+    local known = me and names[me] or ((not me or Data.db.legacy == me) and names[name])
     return known or name
 end
 local function isMe(key)
@@ -162,7 +167,7 @@ function Social:Mine()
         name = myName() or "Me", me = true,
         class = U.Str(select(2, U.Call(_G.UnitClass, "player"))),
         level = U.Num(U.Call(_G.UnitLevel, "player")),
-        w = Data:Score("w"), b = Data:Score("b"), t = time(),
+        w = Data:Score("w", true), b = Data:Score("b", true), t = time(),
     }
 end
 
@@ -346,9 +351,9 @@ function Social:OnMessage(prefix, text, channel, sender)
     if not p or not sender or not channel then return end
     local key = U.Key(sender)
     if p.mine then -- my own guild message: this is what the game calls me
-        local unit = unitName()
-        if unit and Data.db.myNames[unit] ~= sender then
-            Data.db.myNames[unit] = sender
+        local mine = Data.Me() or unitName()
+        if mine and Data.db.myNames[mine] ~= sender then
+            Data.db.myNames[mine] = sender
             Data.db.board[key] = nil
             if ns.Board then ns.Board:Refresh() end
         end
