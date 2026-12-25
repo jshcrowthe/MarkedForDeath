@@ -616,15 +616,15 @@ local allw = Data:Score("w")
 check("board kills are the game's all-time count", allw.k, 2000)
 check("the addon's own count is kept beside it", allw.rk < 2000 and allw.rk >= 0, true)
 check("battleground kills are the game's killing blows there, not honorable kills", Data:Score("b").k, 310)
--- the kill number: the leaderboard's world Kills plus its Crimes, saying which one a kill added to
+-- the kill number: the leaderboard's world Kills (crimes count as kills), saying which kind a kill was
 do
     local h, st = Data.db.history, Data.db.stats
     local n0, wb0, ml = #h, st.wBefore, Data.myLevel
-    local function score() local w = Data:Score("w"); return w.k + w.dk end
+    local function score() return Data:Score("w").k end
     L:Read()
     local total, honorable, crimes = L:KillNumber()
-    check("the same as the leaderboard: its kills plus crimes", total, score())
-    check("honorable is the leaderboard's kills", honorable, Data:Score("w").k)
+    check("the same as the leaderboard's kills", total, score())
+    check("no crimes yet: honorable is the leaderboard's kills", honorable, Data:Score("w").k - Data:Score("w").dk)
     check("world kills only, not battlegrounds too", honorable, 2000)
     h[#h + 1] = { t = time() + 6000, k = "k", n = "Fresh Kill", w = "w", v = "blow", l = 50, ml = 50 }
     Data.rev = Data.rev + 1
@@ -642,7 +642,13 @@ do
     check("a crime adds one to the total", t3, t2 + 1)
     check("a crime is not an honorable kill", h3, h2)
     check("and is counted as a crime", c3, c2 + 1)
-    check("still the leaderboard's kills plus crimes", t3, score())
+    check("still the leaderboard's kills", t3, score())
+    check("a crime counts on the leaderboard though the game's count is higher (it leaves crimes out)", score(), t2 + 1)
+    check("and in its crimes", Data:Score("w").dk, c3)
+    local tiles = {}
+    for _, l in ipairs(Data:Stats("w")) do tiles[l[1]] = l[2] end
+    check("the Stats tab's honorable kills leave the crime out", tiles["Honorable kills"], 2001)
+    check("and its crimes have it", tiles["Crimes"], Data:Score("w").dk)
     local _, _, line = B.Compose({ name = "Low", kills = 1, deaths = 0 }, { total = t3, honorable = h3, crimes = c3, crime = true, pick = first })
     check("the banner says it was a crime", line:match("lifetime kill #" .. t3 .. " %(crime #" .. c3 .. "%)$") ~= nil, true)
     _, _, line = B.Compose({ name = "Peer", kills = 1, deaths = 0 }, { total = t3, honorable = h3, crimes = c3, crime = false, pick = first })

@@ -688,7 +688,9 @@ end
 -- rk the kills to set against d for kills per death, dk dishonorable kills
 -- (of players too low to give honor) }.
 -- k and d start from the game's own all-time counts (the Statistics tab) when
--- those are higher, so what happened before the addon counts. When the game
+-- those are higher, so what happened before the addon counts. The game counts
+-- only honorable kills, so the crimes the addon recorded go on top of its count
+-- out in the world (battlegrounds give no crimes). When the game
 -- has a count for kills but none for deaths, d is only what the addon recorded,
 -- and rk is the kills it recorded; otherwise rk = k.
 -- In battlegrounds only killing blows count as kills: an honorable kill there
@@ -740,6 +742,7 @@ function Data:Score(scope, mine)
     end
     s.rk = s.k
     s.rh = s.k - s.dk -- the honorable kills the addon recorded (for the kill number)
+    if all and scope == "w" then all = all + s.dk end
     if all and all > s.k then s.k = all end
     if scope == "b" then s.kb = s.k end
     if not allDeaths and scope == "w" and anywhere then allDeaths = math.max(0, anywhere - insideDeaths) end
@@ -935,7 +938,8 @@ function Data:Stats(scope)
     local hkAll, _, chars = ns.Life:Totals()
     local hk, blows, deaths, kills, streak, outnumbered
     if scope == "w" then
-        hk, blows, deaths, kills, streak, outnumbered = w.k, w.kb, w.d, w.rk, w.bs, w.o
+        -- the leaderboard's kills count crimes too; this tile is honorable kills only
+        hk, blows, deaths, kills, streak, outnumbered = w.k - w.dk, w.kb, w.d, w.rk, w.bs, w.o
     elseif scope == "b" then
         -- honorable kills are shown, but a kill there is a killing blow (as on the leaderboard)
         hk, blows, deaths, kills, streak, outnumbered = math.max(ns.Life:Scoped("b") or 0, recK), b.k, b.d, b.rk, b.bs, b.o
