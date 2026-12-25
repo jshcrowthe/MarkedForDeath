@@ -158,8 +158,8 @@ Drawn from demo data (the players and numbers are made up).
   whether they set off the alert; `x` removes a player.
 - **Kill announcements**: a world PvP kill gets a banner and a chat line with a headline
   (First Blood, Revenge, Score Settled, Hat Trick, Rampage ...), a line about the victim
-  and the score against them. The score ends with your kill number: your Kills plus your
-  Crimes on the world PvP leaderboard, saying which of the two this kill added to, as in
+  and the score against them. The score ends with your kill number: your Kills on the world
+  PvP leaderboard (crimes count as kills), saying whether this one was honorable or a crime, as in
   "lifetime kill #226 (honorable #225)" or "(crime #2)". `/mfd brag`
   turns it off; `/mfd test kill` previews it.
   Kills within 12 seconds of each other are a Double / Triple / Quad / Penta Kill, and
@@ -241,7 +241,7 @@ Drawn from demo data (the players and numbers are made up).
   to talk (say, party, guild, a whisper ...); shift-click a player to put just their line into the chat
   box. The numbers start from the game's own
   all-time counts (Achievements, Statistics tab), so what happened before the addon counts:
-  world kills from "World Honorable Kills"; battleground kills are killing blows only
+  world kills from "World Honorable Kills", plus the crimes the addon recorded (the game leaves those out); battleground kills are killing blows only
   ("Battleground Killing Blows": honorable kills there are mostly somebody else's); battleground deaths
   are the "Deaths in ..." count of each battleground added up; world deaths are "Total deaths from other
   players" less those. `/mfd gamestats` shows what was found. Your row is the character you are
