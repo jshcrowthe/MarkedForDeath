@@ -21,7 +21,7 @@ local COLS = {
     { key = "name", title = "Player", x = 32, w = 138, sort = "name" },
     { key = "level", title = "Lvl", x = 174, w = 30, sort = "level" },
     -- (wide enough for "Killing blows", its heading in battlegrounds)
-    { key = "k", title = "Kills", x = 208, w = 92, sort = "k", tip = "World honorable kills, all time: the game's own count from the Statistics tab, so kills from before the addon are in." },
+    { key = "k", title = "Kills", x = 208, w = 92, sort = "k", tip = "World kills, all time: the game's own count of honorable kills from the Statistics tab, so kills from before the addon are in, plus the crimes the addon recorded (the game leaves those out)." },
     { key = "d", title = "Deaths", x = 304, w = 52, sort = "d", tip = "Deaths to players, all time, from the game's Statistics tab. Battlegrounds: its count for each battleground, added up. World PvP: its total of deaths to players, less those." },
     { key = "kd", title = "K / D", x = 360, w = 50, sort = "kd", tip = "Kills per death. All time when the game counts both; otherwise from what the addon has recorded." },
     { key = "kb", title = "Killing blows", x = 414, w = 86, sort = "kb", tip = "Kills where the last hit was theirs, since the addon was installed (the game's own count for the world includes mobs)." },

@@ -580,9 +580,9 @@ local TILE_TIPS = {
         all = "Total deaths from other players, all time: the game's own count.",
     },
     ["Kills per death"] = {
-        w = "World honorable kills per world death.",
+        w = "World kills, crimes included, per world death.",
         b = "Battleground killing blows per battleground death.",
-        all = "World honorable kills and battleground killing blows, per death. The same number the leaderboard shows.",
+        all = "World kills (crimes included) and battleground killing blows, per death. The same number the leaderboard shows.",
     },
     ["Best streak"] = { all = "Most kills in a row without dying (killing blows, in battlegrounds). Recorded by the addon." },
     ["Won outnumbered"] = { all = "Fights won against more enemy players than you had on your side. Recorded by the addon." },
