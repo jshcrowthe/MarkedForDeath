@@ -742,8 +742,8 @@ function Data:Score(scope, mine)
     end
     s.rk = s.k
     s.rh = s.k - s.dk -- the honorable kills the addon recorded (for the kill number)
-    if all and scope == "w" then all = all + s.dk end
-    if all and all > s.k then s.k = all end
+    local kills = all and scope == "w" and all + s.dk or all
+    if kills and kills > s.k then s.k = kills end
     if scope == "b" then s.kb = s.k end
     if not allDeaths and scope == "w" and anywhere then allDeaths = math.max(0, anywhere - insideDeaths) end
     if allDeaths then
