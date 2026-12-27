@@ -1866,13 +1866,15 @@ do
     for _, m in ipairs(sent) do if m.how == "PARTY" then hello = m end end
     check("a hello to the party", hello and (hello.how .. " " .. hello.text), "PARTY G1;q=1;i=" .. An.MARK)
     -- the game sends my own messages back, under my "First Last" name
+    KEEP_MINE = Data.db.myNames[me.guid] -- (a global: the file is at the most locals Lua allows)
     Data.db.myNames["Me Myself"] = "Me Myself Junior"
     An:OnMessage("MFD", "G1;q=1;i=" .. An.MARK, "PARTY", "Me Myself Junior-Test Realm")
+    check("my own group message teaches the name I go by (a character in no guild learns it too)", Data.db.myNames[me.guid], "Me Myself Junior")
     An:OnMessage("MFD", "G1;i=" .. An.MARK, "PARTY", "Me Myself Junior")
     check("my own messages do not count as a groupmate with the addon", An.OthersHaveAddon(), false)
     An:OnMessage("MFD", "G1;i=000000", "PARTY", "Me Myself Junior")
     check("nor my name without the mark", An.OthersHaveAddon(), false)
-    Data.db.myNames["Me Myself"] = nil
+    Data.db.myNames["Me Myself"], Data.db.myNames[me.guid], KEEP_MINE = nil, KEEP_MINE, nil
     check("Pal does not have the addon", An.OthersHaveAddon(), false)
 
     Track.streak, Track.multi, Track.multiAt = 0, 0, nil

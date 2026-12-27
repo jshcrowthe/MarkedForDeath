@@ -78,6 +78,18 @@ end
 local function myGuild() return U.Str(U.Call(_G.GetGuildInfo, "player")) end
 Social.MyName, Social.IsMe = myName, isMe
 
+-- One of my own messages came back (it has my mark) under this name: it is
+-- the one I go by. Guild and group messages both teach it, so a character in
+-- no guild knows it too once it is in a group.
+function Social.Learn(sender)
+    sender = Social.Short and Social.Short(sender) or U.Str(sender)
+    local mine = Data.Me() or unitName()
+    if not sender or not mine or type(Data.db.myNames) ~= "table" or Data.db.myNames[mine] == sender then return end
+    Data.db.myNames[mine] = sender
+    Data.db.board[U.Key(sender)] = nil
+    if ns.Board then ns.Board:Refresh() end
+end
+
 -- For the first seconds after login the game does not know my guild's name,
 -- and that is just when the answers to my hello arrive. They are filed under
 -- the guild as soon as it has a name.
@@ -365,12 +377,7 @@ function Social:OnMessage(prefix, text, channel, sender)
     if not p or not sender or not channel then return end
     local key = U.Key(sender)
     if p.mine then -- my own guild message: this is what the game calls me
-        local mine = Data.Me() or unitName()
-        if mine and Data.db.myNames[mine] ~= sender then
-            Data.db.myNames[mine] = sender
-            Data.db.board[key] = nil
-            if ns.Board then ns.Board:Refresh() end
-        end
+        Social.Learn(sender)
         return
     end
     if isMe(key) then return end
