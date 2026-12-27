@@ -742,8 +742,8 @@ function Data:Score(scope, mine)
     end
     s.rk = s.k
     s.rh = s.k - s.dk -- the honorable kills the addon recorded (for the kill number)
-    if all and scope == "w" then all = all + s.dk end
-    if all and all > s.k then s.k = all end
+    local kills = all and scope == "w" and all + s.dk or all
+    if kills and kills > s.k then s.k = kills end
     if scope == "b" then s.kb = s.k end
     if not allDeaths and scope == "w" and anywhere then allDeaths = math.max(0, anywhere - insideDeaths) end
     if allDeaths then
@@ -944,7 +944,8 @@ function Data:Stats(scope)
         -- honorable kills are shown, but a kill there is a killing blow (as on the leaderboard)
         hk, blows, deaths, kills, streak, outnumbered = math.max(ns.Life:Scoped("b") or 0, recK), b.k, b.d, b.rk, b.bs, b.o
     else
-        hk, blows = math.max(hkAll or 0, st.kills), w.kb + b.kb
+        -- (the addon's lifetime count has crimes in it; honorable kills do not)
+        hk, blows = math.max(hkAll or 0, st.kills - dishonor), w.kb + b.kb
         deaths = math.max(ns.Life:PlayerDeaths() or 0, st.deaths, w.d + b.d)
         kills, streak, outnumbered = w.k + b.k, math.max(w.bs, b.bs), w.o + b.o
     end

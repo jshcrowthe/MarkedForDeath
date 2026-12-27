@@ -244,6 +244,10 @@ SlashCmdList.MARKEDFORDEATH = function(msg)
         for _, l in ipairs(ns.Life:Report()) do print("  " .. l) end
     elseif cmd == "claim" then
         Data:Claim(nil, true)
+        -- this character's kills from before the addon are worked out again
+        -- against what it now has (the gap only grows, so it is reset)
+        local c = ns.Life:Mine()
+        if c then c.wBefore = nil end
         ns.Life:Read()
         ns.Social.rev = (ns.Social.rev or 0) + 1
         ns.Print("the kills and deaths recorded before characters were told apart now count for this character's leaderboard numbers")

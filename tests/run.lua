@@ -4178,6 +4178,83 @@ do
     Data.rev = Data.rev + 1
 end
 
+-- counts: one kill once, the game's numbers kept apart from crimes, a recap only for its own death
+do
+    local h0 = #Data.db.history
+    -- a groupmate's word of my kill can come long after my own honor message
+    now = now + 600
+    units.nameplate9 = { name = "Late Echo", guid = "Player-1-LATE", enemy = true, level = 60 }
+    Track:Tick()
+    Track:OnHonor("Late Echo dies, honorable kill Rank: Scout (Estimated Honor Points: 12)")
+    now = now + 6
+    Track:Tick()
+    Track:SharedKill("Late Echo", true)
+    check("counts: a groupmate's late word of my kill is the same kill", Data:Get("Late Echo").kills, 1)
+    now = now + 61
+    Track:Tick()
+    Track:SharedKill("Late Echo", true)
+    check("counts: a minute on, it is another kill", Data:Get("Late Echo").kills, 2)
+    now = now + 30
+    Track:Tick()
+    Track:SharedKill("Late Echo") -- a groupmate's killing blow (PARTY_KILL): up again and killed again
+    check("counts: a groupmate killing them again half a minute on is another kill", Data:Get("Late Echo").kills, 3)
+    units.nameplate9 = nil
+    Track:OnPlateRemoved("nameplate9")
+
+    -- the leaderboard's numbers are worked out once while nothing changes, crimes and all
+    Data.db.history[#Data.db.history + 1] = { t = time(), k = "k", n = "Gray One", w = "w", v = "blow", l = 10, ml = 60, ch = Data.Me() }
+    Data.rev = Data.rev + 1
+    local keepScoped, keepMatch, passes = L.Scoped, Data.Matchups, 0
+    L.Scoped = function() return 5000 end
+    Data.Matchups = function(...) passes = passes + 1; return keepMatch(...) end
+    Data:Score("w", true); Data:Score("w", true); Data:Score("w", true)
+    check("counts: worked out once, with a crime on record", passes, 1)
+    check("counts: the crime is on top of the game's count", Data:Score("w", true).k, 5000 + Data:Score("w", true).dk)
+    L.Scoped, Data.Matchups = keepScoped, keepMatch
+
+    -- the Total tab's honorable kills: the addon's lifetime count less its crimes, when the game has none
+    local keepTotals = L.Totals
+    L.Totals = function() return nil, nil, 1 end
+    local crimes = 0
+    for _, ev in ipairs(Data.db.history) do if Data.Dishonorable(ev) then crimes = crimes + 1 end end
+    local tiles = {}
+    for _, l in ipairs(Data:Stats()) do tiles[l[1]] = l[2] end
+    check("counts: Total honorable kills leave crimes out", tiles["Honorable kills"], Data.db.stats.kills - crimes)
+    L.Totals = keepTotals
+
+    -- a death recap is only this death's
+    local keepPrint = ns.Print
+    ns.Print = function() end
+    units.nameplate9 = { name = "Recap Guy", guid = "Player-1-RCAP", enemy = true, level = 60 }
+    Track:Tick()
+    C_DeathRecap = { GetRecapEvents = function() return { { sourceName = "Recap Guy" } } end }
+    now = now + 60
+    Track:OnSystemMessage("You died. |Hdeath:7|h[Death Recap]|h")
+    Track:OnPlayerDead()
+    runTimers()
+    check("counts: the recap that came with my death names my killer", Data:Get("Recap Guy").deaths, 1)
+    now = now + 60
+    Track:Tick()
+    Track:OnPlayerDead() -- no recap of its own this time (a fall, a mob)
+    runTimers()
+    check("counts: the last death's recap does not blame them again", Data:Get("Recap Guy").deaths, 1)
+    C_DeathRecap, units.nameplate9 = nil, nil
+    Track:OnPlateRemoved("nameplate9")
+    ns.Print = keepPrint
+
+    -- /mfd claim works out this character's kills from before the addon again
+    local c = L:Mine()
+    if c then
+        c.wBefore = 99999
+        SlashCmdList.MARKEDFORDEATH("claim")
+        check("counts: a claim starts the gap over", (c.wBefore or 0) < 99999, true)
+    end
+    check("counts: (this character has an entry to test with)", c ~= nil, true)
+    Data:Remove("Late Echo"); Data:Remove("Recap Guy"); Data:Remove("Gray One")
+    while #Data.db.history > h0 do table.remove(Data.db.history) end
+    Data.rev = Data.rev + 1
+end
+
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
 io.write(("%d checks, %d failed\n"):format(count, fails))

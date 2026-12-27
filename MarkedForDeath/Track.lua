@@ -25,6 +25,7 @@ local KILL_DEDUPE = 5     -- one kill is reported by several messages
 local MULTI_WINDOW = 12   -- seconds between kills that still make a double / triple kill
 Track.MULTI_WINDOW = MULTI_WINDOW
 local FIGHT_WINDOW = 15   -- an enemy who was in the fight this recently still counts as part of it
+local SHARED_DEDUPE = 60  -- a groupmate's word of a kill comes through the send queue, so it can be this late
 
 local seen = {}           -- key -> { name, class, level, race, ... t, targetedMe }
 local guids = {}          -- player GUID -> key
@@ -421,10 +422,16 @@ end
 
 -- A groupmate killed this enemy player (their addon said so, or PARTY_KILL):
 -- my kill too if I was near them just now. Battlegrounds have their own rules.
-function Track:SharedKill(name)
+-- late: their addon said so. That message waits in their send queue, so it can
+-- come well after my own honor message for the same kill: one I already have
+-- from the last minute is that kill. (PARTY_KILL comes at once, and a player
+-- who is up again soon after, by a soulstone or a res, can die again.)
+function Track:SharedKill(name, late)
     local key = U.Key(name)
     local rec = key and seen[key]
     if not rec or GetTime() - rec.t > FIGHT_WINDOW or ns.Match.InBattleground() then return end
+    local last = late and lastKill[key]
+    if last and GetTime() - last.t < SHARED_DEDUPE then return end
     self:Kill(rec.name, "group")
 end
 
@@ -505,7 +512,7 @@ end
 function Track:OnSystemMessage(text)
     text = U.Str(text)
     local id = text and text:match("|Hdeath:(%d+)")
-    if id then self.recapID = tonumber(id) end
+    if id then self.recapID, self.recapAt, self.recapIDs = tonumber(id), GetTime(), true end
 end
 
 -- names of whoever dealt the last hits, from the death recap, if there is one
@@ -513,8 +520,12 @@ function Track:RecapSources()
     local out = {}
     local DR = _G.C_DeathRecap
     if not (DR and DR.GetRecapEvents) then return out end
-    local events = self.recapID and U.Call(DR.GetRecapEvents, self.recapID)
-    if type(events) ~= "table" or U.IsSecret(events) then events = U.Call(DR.GetRecapEvents) end
+    -- only a recap that came with this death: an older one names other players
+    local fresh = self.recapID and self.deadAt and self.recapAt and self.recapAt >= self.deadAt - 2
+    local events = fresh and U.Call(DR.GetRecapEvents, self.recapID)
+    self.recapID = nil
+    -- (a client that never links one: its latest recap, which is this death's)
+    if (type(events) ~= "table" or U.IsSecret(events)) and not self.recapIDs then events = U.Call(DR.GetRecapEvents) end
     if type(events) ~= "table" or U.IsSecret(events) then return out end
     for _, ev in ipairs(events) do
         local src = type(ev) == "table" and U.Str(ev.sourceName)

@@ -47,7 +47,7 @@ flowchart TD
     S["CHAT_MSG_COMBAT_HOSTILE_DEATH<br/>Track:OnHostileDeath (seen or known only)"] -->|blow| K
     P["PARTY_KILL<br/>Track:OnPartyKill"] -->|"my GUID: blow"| K
     P -->|"groupmate's GUID"| SK["Track:SharedKill (seen in last 15s, not BG)"]
-    G1["G1 k=Name from groupmate<br/>Announce:OnMessage"] --> SK
+    G1["G1 k=Name from groupmate<br/>Announce:OnMessage"] -->|"late: none of them in the last 60s"| SK
     SK -->|group| K["Track:Kill<br/>dedupe 5s, honor upgraded to blow via Data:MarkBlow"]
     K --> RK["Data:RecordKill<br/>player entry, stats, log() to history, Data.rev++"]
     RK -->|battleground| BG["Match:Blow or Match:Assist<br/>Alert:BgKill toast"]
@@ -67,7 +67,7 @@ flowchart TD
     RK -.->|"30s Social:Tick"| SC["Data:Score(scope, mine) to S1 broadcast<br/>(this character's entries only)"]
 ```
 
-`CHAT_MSG_SYSTEM` (`Track:OnSystemMessage`) stores the `|Hdeath:<id>` recap id that `RecapSources` uses later. A death recap that names players replaces the guess (enemies that targeted me in the last 8s, or else my enemy target at the moment of death). In a battleground, unless exactly one killer is known, the death is recorded as `(unknown)`. Nothing pushes data to Purge or Social: Purge re-reads history on every `Purge:Pump` and only counts `v="blow"`, and Social rebroadcasts on its 30s tick. Kills seen via `"group"` don't send `G1` or a party line, but they still add to the streak and multi-kill count and to the guild "PENTA KILL" burst.
+`CHAT_MSG_SYSTEM` (`Track:OnSystemMessage`) stores the `|Hdeath:<id>` recap id that `RecapSources` uses later, only when it came no more than 2s before the death (one that comes after the 0.5s wait is not used), and then forgets it (a client that links recaps is never asked for its latest one instead, which could be an older death's). A death recap that names players replaces the guess (enemies that targeted me in the last 8s, or else my enemy target at the moment of death). In a battleground, unless exactly one killer is known, the death is recorded as `(unknown)`. Nothing pushes data to Purge or Social: Purge re-reads history on every `Purge:Pump` and only counts `v="blow"`, and Social rebroadcasts on its 30s tick. Kills seen via `"group"` don't send `G1` or a party line, but they still add to the streak and multi-kill count and to the guild "PENTA KILL" burst.
 
 ## 3. An enemy is sighted (the scan tick)
 
