@@ -419,7 +419,8 @@ Drawn from demo data (the players and numbers are made up).
   under them (nemesis, favorite prey, zones, battle buddies) come from the addon's own records.
 - **Crimes** (dishonorable kills): kills of players so far below your level that they gave no honor (gray to
   you). On the Stats tab and as a Leaderboard column. The game sends no honor message for such a kill,
-  so only the ones where the killing blow was yours are recorded, from the time the addon was installed.
+  so only the ones where the killing blow was yours, or a groupmate's in a fight you were in, are recorded,
+  from the time the addon was installed.
 - **Battlegrounds** are quieter: only your own killing blows count for streaks and multi
   kills, and only those moments show, as a small toast. Honor kills without the blow are
   logged as assists. A marked player is announced once per match with a toast. A death
