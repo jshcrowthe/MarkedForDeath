@@ -690,7 +690,8 @@ end
 -- k and d start from the game's own all-time counts (the Statistics tab) when
 -- those are higher, so what happened before the addon counts. The game counts
 -- only honorable kills, so the crimes the addon recorded go on top of its count
--- out in the world (battlegrounds give no crimes). When the game
+-- out in the world (in battlegrounds kills are the game's killing blows, which
+-- count them already). When the game
 -- has a count for kills but none for deaths, d is only what the addon recorded,
 -- and rk is the kills it recorded; otherwise rk = k.
 -- In battlegrounds only killing blows count as kills: an honorable kill there
