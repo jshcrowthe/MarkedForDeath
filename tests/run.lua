@@ -4357,6 +4357,31 @@ end
     Data.rev = Data.rev + 1
 end)()
 
+-- the send queue: news of a fight goes before the leaderboard's numbers, and only my newest numbers wait
+;(function()
+    local So = ns.Social
+    function IsInGuild() return true end
+    for _ = 1, 50 do So.Refill(); So:Pump() end
+    local from = #sent + 1
+    So:Broadcast()
+    So:Broadcast() -- the numbers changed again before the first went out
+    So.Queue("PARTY", nil, "G1;k=Some Foe;i=x", So.SOON)
+    So.Refill(); So:Pump()
+    check("queue: a groupmate's kill goes first", sent[from] and sent[from].text, "G1;k=Some Foe;i=x")
+    for _ = 1, 50 do So.Refill(); So:Pump() end
+    local guild = 0
+    for i = from, #sent do if sent[i].how == "GUILD" and sent[i].text:sub(1, 3) == "S1;" then guild = guild + 1 end end
+    check("queue: my numbers go to the guild once, the newest", guild, 1)
+    from = #sent + 1
+    So:Broadcast(true) -- the hello: it asks for theirs
+    So:Broadcast()
+    for _ = 1, 50 do So.Refill(); So:Pump() end
+    local asked = false
+    for i = from, #sent do if sent[i].how == "GUILD" and sent[i].text:find(";q=1", 1, true) then asked = true end end
+    check("queue: newer numbers do not take the hello's place", asked, true)
+    IsInGuild = nil
+end)()
+
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
 io.write(("%d checks, %d failed\n"):format(count, fails))
