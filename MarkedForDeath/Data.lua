@@ -944,7 +944,8 @@ function Data:Stats(scope)
         -- honorable kills are shown, but a kill there is a killing blow (as on the leaderboard)
         hk, blows, deaths, kills, streak, outnumbered = math.max(ns.Life:Scoped("b") or 0, recK), b.k, b.d, b.rk, b.bs, b.o
     else
-        hk, blows = math.max(hkAll or 0, st.kills), w.kb + b.kb
+        -- (the addon's lifetime count has crimes in it; honorable kills do not)
+        hk, blows = math.max(hkAll or 0, st.kills - dishonor), w.kb + b.kb
         deaths = math.max(ns.Life:PlayerDeaths() or 0, st.deaths, w.d + b.d)
         kills, streak, outnumbered = w.k + b.k, math.max(w.bs, b.bs), w.o + b.o
     end
