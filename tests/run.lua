@@ -4255,6 +4255,106 @@ do
     Data.rev = Data.rev + 1
 end
 
+-- per character: events, bounties and the game's numbers on another character of the account
+;(function() -- (a function: the file has close to the most locals Lua allows in one)
+    local P, Bo = ns.Purge, ns.Bounty
+    local keepH, keepLegacy, keepChars, keepPurges, keepWanted = Data.db.history, Data.db.legacy, Data.db.stats.chars, Data.db.purges, Data.db.wanted
+    local keepInGuild, keepPrint = IsInGuild, ns.Print
+    ns.Print = function() end
+    local main = { name = "Xeph", guid = "Player-91-MAIN", level = 60, guild = "Good Guys" }
+    local alt = { name = "Wren", guid = "Player-91-WREN", level = 60, guild = "Other Lot" }
+    Data.me, Data.db.legacy = nil, main.guid
+    units.player = main
+    local t0 = time()
+    Data.db.history = {
+        { t = t0 - 50, k = "k", n = "Main Victim", w = "w", v = "blow", ch = main.guid, rc = "Gnome" },
+        { t = t0 - 40, k = "k", n = "Alt Victim", w = "w", v = "blow", ch = alt.guid, rc = "Gnome" },
+        { t = t0 - 30, k = "d", n = "Alt Killer", w = "w", ch = alt.guid },
+    }
+    Data.rev = Data.rev + 1
+    -- an event I'm in, on the main
+    Data.db.purges = { ev1 = { id = "ev1", by = "Somebody", sc = "guild", len = 60, at = t0 - 120, s = t0 - 100, e = t0 + 3000,
+        me = true, jt = t0 - 100, seen = true, lms = true, board = {} } }
+    P.List()
+    local p = Data.db.purges.ev1
+    check("per character events: the one from before is the first character's", p.ch, main.guid)
+    check("per character events: its killing blows only", P.Count(p), 1)
+    check("per character events: another character's death does not knock it out", P.Out(p), nil)
+    -- the alt logs in: it is not in it
+    units.player, Data.me = alt, nil
+    P.List()
+    check("per character events: the alt is not in it", p.me, nil)
+    check("per character events: nor busy with it", P.Mine(), nil)
+    check("per character events: it sends no count", P.Count(p), 0)
+    -- and back on the main, in it again
+    units.player, Data.me = main, nil
+    P.List()
+    check("per character events: back on the main, in it", p.me, true)
+    check("per character events: as it joined", p.jt, t0 - 100)
+    check("per character events: nothing kept for the alt", p.mine, nil)
+    -- one from before, with the alt the first to log in: still the old history's owner's
+    Data.db.purges.ev2 = { id = "ev2", by = "Somebody", sc = "guild", len = 60, at = t0 - 120, s = t0 - 100, e = t0 + 3000,
+        me = true, jt = t0 - 90, seen = true, board = {} }
+    units.player, Data.me = alt, nil
+    P.List()
+    check("per character events: an old one is not the alt's because it logged in first", Data.db.purges.ev2.me, nil)
+    units.player, Data.me = main, nil
+    P.List()
+    check("per character events: it is the main's", Data.db.purges.ev2.jt, t0 - 90)
+    Data.db.purges.ev2 = nil
+
+    -- bounties: mine on the character that put them up; to its own guild only
+    function IsInGuild() return true end
+    Data.db.wanted = {}
+    local w = Bo:Place("Gank Target", "b", "50g", 7)
+    check("per character bounties: put up by this character", w and w.ch, main.guid)
+    check("per character bounties: in this guild", w and w.gk, "good guys")
+    check("per character bounties: mine", Bo.Mine(w), true)
+    units.player, Data.me = alt, nil
+    check("per character bounties: not the alt's", Bo.Mine(w), false)
+    for _ = 1, 50 do ns.Social.Refill(); ns.Social:Pump() end
+    local sentBefore = #sent
+    Bo:PlanRelay(); Bo:Relay()
+    for _ = 1, 50 do ns.Social.Refill(); ns.Social:Pump() end
+    local passed = false
+    for i = sentBefore + 1, #sent do if sent[i].text:find("n=Gank Target", 1, true) then passed = true end end
+    check("per character bounties: the alt does not pass the main's guild's entries to its own", passed, false)
+    -- in the same guild it does, as anyone's: flagged as passed along, or nobody would take it
+    alt.guild = "Good Guys"
+    now = now + 61 -- (a relay goes at most once a minute)
+    sentBefore = #sent
+    Bo:PlanRelay(); Bo:Relay()
+    for _ = 1, 50 do ns.Social.Refill(); ns.Social:Pump() end
+    local flagged
+    for i = sentBefore + 1, #sent do if sent[i].text:find("n=Gank Target", 1, true) then flagged = sent[i].text:find(";y=1", 1, true) ~= nil end end
+    check("per character bounties: the alt passes the main's on as passed along", flagged, true)
+    alt.guild = "Other Lot"
+    -- one the alt put up before characters were told apart is the alt's (by is its name)
+    local old = { id = "wren>old target", n = "Old Target", k = "b", by = "Wren", t = t0, e = t0 + 86400, u = t0, via = "me" }
+    check("per character bounties: an old one of the alt's is the alt's", Bo.Mine(old), true)
+    units.player, Data.me = main, nil
+    check("per character bounties: and not the main's", Bo.Mine(old), false)
+    units.player, Data.me = alt, nil
+
+    -- the game's numbers: an alt's entry from before characters were told apart goes once it is read again
+    units.player, Data.me = alt, nil
+    Data.db.stats.chars = { [main.guid] = { name = "Xeph", whk = 40 }, ["Wren-"] = { name = "Wren", whk = 9 } }
+    local keepRealm, keepStat, keepInfo = GetRealmName, GetStatistic, GetAchievementInfo
+    function GetRealmName() return "" end
+    function GetAchievementInfo(id) return id, ({ [381] = "World Honorable Kills" })[id] end
+    function GetStatistic(id) return ({ [381] = "9" })[id] end
+    now = now + 61
+    L:Read()
+    check("per character stats: the alt's old entry is gone", Data.db.stats.chars["Wren-"], nil)
+    check("per character stats: so it counts once", L:Scoped("w"), 49)
+    GetRealmName, GetStatistic, GetAchievementInfo = keepRealm, keepStat, keepInfo
+
+    units.player, Data.me = me, nil
+    Data.db.history, Data.db.legacy, Data.db.stats.chars, Data.db.purges, Data.db.wanted = keepH, keepLegacy, keepChars, keepPurges, keepWanted
+    IsInGuild, ns.Print = keepInGuild, keepPrint
+    Data.rev = Data.rev + 1
+end)()
+
 frames.MarkedForDeathBanner.scripts.OnUpdate(frames.MarkedForDeathBanner, 0.5)
 
 io.write(("%d checks, %d failed\n"):format(count, fails))
