@@ -219,7 +219,7 @@ function Announce:OnMessage(prefix, text, channel, sender)
         end
     end
     local victim = f.k and U.Trim(f.k)
-    if victim and victim ~= "" and #victim <= 48 then ns.Track:SharedKill(victim) end
+    if victim and victim ~= "" and #victim <= 48 then ns.Track:SharedKill(victim, true) end
 end
 
 -- /mfd scan: who in my group runs the addon, and where my kills are posted
