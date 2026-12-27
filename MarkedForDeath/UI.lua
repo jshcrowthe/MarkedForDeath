@@ -582,13 +582,13 @@ local TILE_TIPS = {
     ["Kills per death"] = {
         w = "World kills, crimes included, per world death.",
         b = "Battleground killing blows per battleground death.",
-        all = "World kills (crimes included) and battleground killing blows, per death. The same number the leaderboard shows.",
+        all = "World kills (crimes included) and battleground killing blows, per death, over all your characters (the leaderboard has the one you are on).",
     },
     ["Best streak"] = { all = "Most kills in a row without dying (killing blows, in battlegrounds). Recorded by the addon." },
     ["Won outnumbered"] = { all = "Fights won against more enemy players than you had on your side. Recorded by the addon." },
     ["Different players killed"] = { all = "Recorded by the addon." },
     ["Different players who killed you"] = { all = "Different players who have killed you. Recorded by the addon." },
-    ["Crimes"] = { all = "Dishonorable kills: of players so far below your level that they gave no honor (gray to you). Recorded by the addon, and only when the killing blow was yours: the game sends no honor message for these." },
+    ["Crimes"] = { all = "Dishonorable kills: of players so far below your level that they gave no honor (gray to you). Recorded by the addon when the killing blow was yours, or a groupmate's in a fight you were in: the game sends no honor message for these." },
     ["Revenge kills"] = { all = "Kills of players who had killed you. Recorded by the addon." },
 }
 

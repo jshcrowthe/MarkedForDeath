@@ -178,7 +178,7 @@ local function help()
     print("  /mfd move reset - put every part of the addon on screen back where it starts (drag or shift-drag to move one)")
     print("  /mfd sound - turn every sound the addon makes on or off")
     print("  /mfd flash | chat - turn that part of the alert on or off")
-    print("  /mfd brag - turn world PvP kill announcements on or off")
+    print("  /mfd brag - turn kill announcements on or off (world PvP kills, battleground streaks)")
     print("  /mfd debug - say what the addon sees (to check detection)")
 end
 

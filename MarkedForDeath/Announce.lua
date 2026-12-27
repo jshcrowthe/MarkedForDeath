@@ -108,7 +108,9 @@ end
 local function send(text)
     local how = groupChannel()
     if not how or ns.Match.InBattleground() then return end
-    ns.Social.Queue(how, nil, text .. ";i=" .. MARK) -- (in line with the rest: the game limits them all together)
+    -- (in line with the rest, since the game limits them all together, but ahead of the
+    -- leaderboard's: a groupmate waits for this to count the kill, for 15 seconds at most)
+    ns.Social.Queue(how, nil, text .. ";i=" .. MARK, ns.Social.SOON)
 end
 
 -------------------------------------------------------------------------------
@@ -206,7 +208,7 @@ function Announce:OnMessage(prefix, text, channel, sender)
     if channel ~= "PARTY" and channel ~= "RAID" and channel ~= "INSTANCE_CHAT" then return end
     local f = {}
     for k, v in text:gmatch(";(%a+)=([^;]*)") do f[k] = v end
-    if f.i == MARK then return end -- my own, back to me
+    if f.i == MARK then ns.Social.Learn(sender) return end -- my own, back to me: the name I go by
     local ks = keys(sender)
     if not ks[1] or ns.Social.IsMe(ks[1]) then return end
     if not have[ks[1]] then ns.Debug("group: " .. U.Str(sender) .. " runs the addon") end
