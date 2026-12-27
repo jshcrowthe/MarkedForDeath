@@ -47,6 +47,8 @@
 --                asked = true (sign-up check shown), told = true (told in chat instead),
 --                hid = true / pull = true (sign-up check closed / reopened), was = true (took part),
 --                bank = killing blows from before I left,
+--                ch = the character (Data.Me) the fields about me are for; another
+--                character's are kept in mine = { [ch] = { me =, jt =, ... } },
 --                board = { [key] = { name =, kb =, no = true, t = } } } }
 local _, ns = ...
 local U, Data = ns.U, ns.Data
@@ -96,6 +98,32 @@ local function driver(p) return p and (p.dr or p.by) end
 local function mine(p) return p and U.Key(driver(p)) == U.Key(me()) and not p.gone end
 local function since(p) return p.dt or p.at end
 
+-- The fields of a Purge that are about me. The saved Purges are the account's,
+-- so these are each character's own: on another character they are put away
+-- (and back again when that one logs in), and the other character is not in it.
+local PERSONAL = { "me", "no", "jt", "was", "bank", "done", "seen", "asked", "told", "hid", "pull" }
+local function personal(p, ch)
+    if not ch or p.ch == ch then return end
+    -- (one from before characters were told apart is the old history's owner's)
+    if not p.ch then p.ch = Data.db.legacy or ch end
+    if p.ch == ch then return end
+    if p.ch then
+        local kept = {}
+        for _, f in ipairs(PERSONAL) do kept[f], p[f] = p[f], nil end
+        if next(kept) then
+            p.mine = p.mine or {}
+            p.mine[p.ch] = kept
+        end
+        local back = p.mine and p.mine[ch]
+        if back then
+            for _, f in ipairs(PERSONAL) do p[f] = back[f] end
+            p.mine[ch] = nil
+            if not next(p.mine) then p.mine = nil end
+        end
+    end
+    p.ch = ch
+end
+
 -- every Purge I know of: id -> Purge
 local function all()
     local db = Data.db
@@ -106,6 +134,8 @@ local function all()
         Purge.testsCleared = true
         for id, p in pairs(db.purges) do if p.test then db.purges[id] = nil end end
     end
+    local ch = Data.Me()
+    for _, p in pairs(db.purges) do personal(p, ch) end
     return db.purges
 end
 local function R(p)
@@ -570,7 +600,7 @@ function Purge.Count(p)
     for i = #h, 1, -1 do
         local ev = h[i]
         if ev.t < from then break end
-        if ev.t < to and (not out or ev.t <= out) and ev.k == "k" and ev.v == "blow" and (ev.w or "w") == "w" and Purge.IsPrey(p, ev) then n = n + 1 end
+        if ev.t < to and (not out or ev.t <= out) and ev.k == "k" and ev.v == "blow" and (ev.w or "w") == "w" and Data:IsMine(ev) and Purge.IsPrey(p, ev) then n = n + 1 end
     end
     return math.min(n + (p.bank or 0), MAX_KB)
 end
@@ -582,7 +612,7 @@ function Purge.Out(p)
     for i = #h, 1, -1 do
         local ev = h[i]
         if ev.t < from then break end
-        if ev.t < to and ev.k == "d" and (ev.w or "w") == "w" then out = ev.t end
+        if ev.t < to and ev.k == "d" and (ev.w or "w") == "w" and Data:IsMine(ev) then out = ev.t end
     end
     return out
 end

@@ -74,7 +74,7 @@ function Help.Threats(now)
     for i = #h, 1, -1 do
         local ev = h[i]
         if now - ev.t > DEATH_WINDOW then break end
-        if ev.k == "d" and ev.n ~= "(unknown)" and (ev.w or "w") == "w" then add(ev.n, ev.c, ev.l); died = true end
+        if ev.k == "d" and ev.n ~= "(unknown)" and (ev.w or "w") == "w" and Data:IsMine(ev) then add(ev.n, ev.c, ev.l); died = true end
     end
     local gt = GetTime()
     local list = {}
@@ -100,7 +100,7 @@ function Help.Camper(now)
     for i = #h, 1, -1 do
         local ev = h[i]
         if now - ev.t > CAMP_WINDOW then break end
-        local key = ev.k == "d" and (ev.w or "w") == "w" and ev.n ~= "(unknown)" and U.Key(ev.n)
+        local key = ev.k == "d" and (ev.w or "w") == "w" and ev.n ~= "(unknown)" and Data:IsMine(ev) and U.Key(ev.n)
         if key then
             count[key] = (count[key] or 0) + 1
             names[key] = names[key] or ev.n
