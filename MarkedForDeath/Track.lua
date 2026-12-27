@@ -512,7 +512,7 @@ end
 function Track:OnSystemMessage(text)
     text = U.Str(text)
     local id = text and text:match("|Hdeath:(%d+)")
-    if id then self.recapID = tonumber(id) end
+    if id then self.recapID, self.recapAt, self.recapIDs = tonumber(id), GetTime(), true end
 end
 
 -- names of whoever dealt the last hits, from the death recap, if there is one
@@ -520,8 +520,12 @@ function Track:RecapSources()
     local out = {}
     local DR = _G.C_DeathRecap
     if not (DR and DR.GetRecapEvents) then return out end
-    local events = self.recapID and U.Call(DR.GetRecapEvents, self.recapID)
-    if type(events) ~= "table" or U.IsSecret(events) then events = U.Call(DR.GetRecapEvents) end
+    -- only a recap that came with this death: an older one names other players
+    local fresh = self.recapID and self.deadAt and self.recapAt and self.recapAt >= self.deadAt - 2
+    local events = fresh and U.Call(DR.GetRecapEvents, self.recapID)
+    self.recapID = nil
+    -- (a client that never links one: its latest recap, which is this death's)
+    if (type(events) ~= "table" or U.IsSecret(events)) and not self.recapIDs then events = U.Call(DR.GetRecapEvents) end
     if type(events) ~= "table" or U.IsSecret(events) then return out end
     for _, ev in ipairs(events) do
         local src = type(ev) == "table" and U.Str(ev.sourceName)
