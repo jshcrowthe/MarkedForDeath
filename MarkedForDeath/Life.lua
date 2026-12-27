@@ -167,6 +167,11 @@ function Life:Read()
     end
     c = c or { name = name }
     c.name = name
+    -- Any other character's old entry is its own (the old history's owner has
+    -- had its entry moved by now): read again under its id, the old one would
+    -- count it twice in the totals.
+    local legacy = Data.db.legacy
+    if key ~= old and legacy ~= key and legacy and st.chars[legacy] then st.chars[old] = nil end
     -- pkb: killing blows on players. (c.kb, from older versions, counted mobs.)
     c.hk, c.pkb, c.kb, c.t = got.hk or c.hk, got.kb or c.pkb, nil, time()
     for _, f in ipairs({ "whk", "bghk", "arhk", "pd", "bgd", "ard" }) do c[f] = got[f] or c[f] end

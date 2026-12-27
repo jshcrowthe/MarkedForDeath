@@ -63,7 +63,7 @@ flowchart TD
     D2 -->|"killers found"| D5["Data:CountDeath<br/>Data:RecordDeath each, Alert:Suppress"]
     D5 -->|world| HD["Help:Died (prompt)"]
     D5 --> UI
-    RK -.->|"polled every 0.5s"| PC["Purge.Count reads history<br/>(k, v=blow, w=world)"]
+    RK -.->|"polled every 0.5s"| PC["Purge.Count reads history<br/>(k, v=blow, w=world, this character)"]
     RK -.->|"30s Social:Tick"| SC["Data:Score(scope, mine) to S1 broadcast<br/>(this character's entries only)"]
 ```
 

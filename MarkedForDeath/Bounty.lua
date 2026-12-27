@@ -23,7 +23,10 @@
 --     k = "b" bounty | "k" kill on sight | "w" watch (mine only) | "g" guild kill on sight,
 --     by = owner, r = reward, t = put up, e = runs out, u = last changed (newest wins),
 --     x = true (taken down), cb = claimed by, ct = when, via = "me" | "g" (guild) | "f" (a friend),
---     fa = a guild's faction ("Alliance" | "Horde"; guild names are only unique within one) }
+--     fa = a guild's faction ("Alliance" | "Horde"; guild names are only unique within one),
+--     ch = the character (Data.Me) that put up one of mine, gk = the key of the guild
+--     it came from or was put up in (the saved list is the account's: an alt
+--     neither owns another character's entries nor passes them to its own guild) }
 --
 -- Over the wire (prefix "MFD", Social's outbox), one entry per message:
 --   W1;n=Target;k=b|k|g;by=Owner;t=..;e=..;u=..[;r=reward][;x=1][;cb=Claimer;ct=..][;fa=Faction][;y=1];i=<mark>
@@ -96,7 +99,14 @@ local function same(a, b)
     if not a or not b then return false end
     return a == b or a:match("^%S+") == b:match("^%S+")
 end
-local function mine(w) return w.via == "me" or ns.Social.IsMe(U.Key(w.by)) end
+-- (an entry of mine from before characters were told apart is the character's
+-- its owner names: by is what that character went by)
+local function mine(w)
+    local me = Data.Me()
+    if w.via == "me" and w.k == "w" then return true end
+    if w.via == "me" and w.ch and me then return w.ch == me end
+    return ns.Social.IsMe(U.Key(w.by))
+end
 Bounty.Mine = mine
 
 local FACTIONS = { Alliance = "Horde", Horde = "Alliance" }
@@ -299,7 +309,7 @@ function Bounty:Place(name, kind, reward, days)
     local old = list()[id]
     local w = { id = id, n = name, k = kind, by = by, r = kind == "b" and clean(reward, 40) or nil,
         t = now, e = now + (kind == "w" and FOREVER or days * DAY), u = math.max(now, old and old.u + 1 or 0), via = "me",
-        fa = kind == "g" and enemyFaction() or nil }
+        fa = kind == "g" and enemyFaction() or nil, ch = Data.Me(), gk = myGuild() }
     list()[id] = w
     forget()
     send(w)
@@ -444,16 +454,18 @@ local function merge(w, via)
     local cur = all[w.id]
     if not cur then
         w.via = ns.Social.IsMe(U.Key(w.by)) and "me" or via
+        if w.via == "me" then w.ch = Data.Me() end
+        w.gk = w.via ~= "f" and myGuild() or nil
         all[w.id] = w
         forget()
         return not w.x, w.cb ~= nil and not w.x, true
     end
     local same = w.t == cur.t
     if w.u > cur.u then
-        local keepVia, cb, ct, wasClaimed = cur.via, cur.cb, cur.ct, cur.cb ~= nil
+        local keepVia, keepCh, keepGk, cb, ct, wasClaimed = cur.via, cur.ch, cur.gk, cur.cb, cur.ct, cur.cb ~= nil
         for k in pairs(cur) do cur[k] = nil end
         for k, v in pairs(w) do cur[k] = v end
-        cur.via = keepVia
+        cur.via, cur.ch, cur.gk = keepVia, keepCh, keepGk
         if same and cb and (not cur.cb or ct < (cur.ct or math.huge)) then cur.cb, cur.ct = cb, ct end
         return not same and not cur.x, not wasClaimed and cur.cb ~= nil and not cur.x, true
     end
@@ -488,7 +500,7 @@ local function answerFriend(how, to, who)
     answered[who] = now
     Bounty:Prune()
     for _, w in pairs(list()) do
-        if w.via == "me" and w.k ~= "w" then queue(how, to, Bounty.Encode(w)) end
+        if w.via == "me" and mine(w) and w.k ~= "w" then queue(how, to, Bounty.Encode(w)) end
     end
 end
 
@@ -499,9 +511,10 @@ function Bounty:PlanRelay()
     if relayAt or (relayed and now - relayed < RELAY_EVERY) then return end
     self:Prune()
     pending = {}
-    local any = false
+    local any, guild = false, myGuild()
     for id, w in pairs(list()) do
-        if w.via ~= "f" and w.k ~= "w" then pending[id], any = true, true end
+        -- (only this guild's: an entry another character had from its own guild stays there)
+        if w.via ~= "f" and w.k ~= "w" and (w.gk or guild) == guild then pending[id], any = true, true end
     end
     if not any then pending = nil return end
     relayAt = now + RELAY_WAIT[1] + math.random() * (RELAY_WAIT[2] - RELAY_WAIT[1])
@@ -516,7 +529,8 @@ function Bounty:Relay()
     table.sort(ids)
     for _, id in ipairs(ids) do
         local w = list()[id]
-        if w then queue("GUILD", nil, Bounty.Encode(w, w.via ~= "me")) end
+        -- (another character's, though put up on this account, is passed along like anyone's)
+        if w then queue("GUILD", nil, Bounty.Encode(w, not mine(w))) end
     end
 end
 
