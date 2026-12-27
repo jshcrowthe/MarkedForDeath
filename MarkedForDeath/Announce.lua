@@ -108,7 +108,9 @@ end
 local function send(text)
     local how = groupChannel()
     if not how or ns.Match.InBattleground() then return end
-    ns.Social.Queue(how, nil, text .. ";i=" .. MARK) -- (in line with the rest: the game limits them all together)
+    -- (in line with the rest, since the game limits them all together, but ahead of the
+    -- leaderboard's: a groupmate waits for this to count the kill, for 15 seconds at most)
+    ns.Social.Queue(how, nil, text .. ";i=" .. MARK, ns.Social.SOON)
 end
 
 -------------------------------------------------------------------------------

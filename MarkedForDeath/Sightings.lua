@@ -64,8 +64,9 @@ function Sightings:Saw(key, rec, now)
     sentAt[key] = now
     local text = Sightings.Encode({ n = rec.name, z = ns.Track.Zone(), c = U.Str(rec.class),
         l = U.Num(rec.level) and rec.level > 0 and rec.level or nil, g = U.Str(rec.guild) })
-    if inGuild() then ns.Social.Queue("GUILD", nil, text) end
-    if inGroup() then ns.Social.Queue(inRaid() and "RAID" or "PARTY", nil, text) end
+    -- (ahead of the leaderboard's numbers: a sighting is only worth anything now)
+    if inGuild() then ns.Social.Queue("GUILD", nil, text, ns.Social.SOON) end
+    if inGroup() then ns.Social.Queue(inRaid() and "RAID" or "PARTY", nil, text, ns.Social.SOON) end
 end
 
 -- why this player matters to me: "marked", "bounty", "kill on sight", "watch", or nil

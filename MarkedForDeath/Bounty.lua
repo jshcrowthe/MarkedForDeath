@@ -243,24 +243,25 @@ function Bounty.Decode(text)
     return w, f.y == "1", f.i
 end
 
-local function queue(how, to, text) ns.Social.Queue(how, to, text) end
+local function queue(how, to, text, first) ns.Social.Queue(how, to, text, first) end
 local inGuild = U.InGuild
 
 -- one entry to whoever should have it (a watch: nobody)
+-- (a change made just now, a claim most of all, goes ahead of the leaderboard's numbers)
 local function send(w)
     if w.k == "w" then return end
-    local text = Bounty.Encode(w)
-    if inGuild() and w.via ~= "f" then queue("GUILD", nil, text) end
+    local text, soon = Bounty.Encode(w), ns.Social.SOON
+    if inGuild() and w.via ~= "f" then queue("GUILD", nil, text, soon) end
     if w.via == "me" then
-        for _, f in ipairs((ns.Social.Friends())) do queue("WHISPER", f.name, text) end
-        for _, f in ipairs(ns.Social.BNFriends()) do queue("BN", f.id, text) end
+        for _, f in ipairs((ns.Social.Friends())) do queue("WHISPER", f.name, text, soon) end
+        for _, f in ipairs(ns.Social.BNFriends()) do queue("BN", f.id, text, soon) end
     elseif w.via == "f" then
         -- my claim on a friend's bounty: to that friend
         for _, f in ipairs((ns.Social.Friends())) do
-            if same(f.name, w.by) then queue("WHISPER", f.name, text) end
+            if same(f.name, w.by) then queue("WHISPER", f.name, text, soon) end
         end
         for _, f in ipairs(ns.Social.BNFriends()) do
-            if same(f.name, w.by) then queue("BN", f.id, text) end
+            if same(f.name, w.by) then queue("BN", f.id, text, soon) end
         end
     end
 end

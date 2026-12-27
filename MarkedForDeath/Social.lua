@@ -224,10 +224,20 @@ end
 -- Sending
 -------------------------------------------------------------------------------
 -- what is sent, in order of how urgent (first: a number, the higher the sooner; true
--- is the most urgent, a call for help), and in the order queued within that
-local URGENT = 2
-local function queue(how, to, text, first)
-    local m = { how = how, to = to, text = text, prio = first == true and URGENT or tonumber(first) or 0 }
+-- is the most urgent, a call for help), and in the order queued within that.
+-- SOON: what is about a fight going on now (a groupmate's kill, a sighting, an
+-- event), which must not wait behind the leaderboard's numbers and relays.
+-- mine: my own numbers, of which only the newest to each place is worth sending.
+local URGENT, SOON = 2, 1
+Social.SOON = SOON
+local function queue(how, to, text, first, mine)
+    local m = { how = how, to = to, text = text, prio = first == true and URGENT or tonumber(first) or 0, mine = mine }
+    if mine then
+        for i = #outbox, 1, -1 do
+            local o = outbox[i]
+            if o.mine and o.how == how and o.to == to then table.remove(outbox, i) end
+        end
+    end
     local at = #outbox + 1
     while at > 1 and outbox[at - 1].prio < m.prio do at = at - 1 end
     table.insert(outbox, at, m)
@@ -286,13 +296,15 @@ end
 function Social:Broadcast(ask)
     local text = Social.Encode(self:Mine(), ask)
     lastSent = Social.Encode(self:Mine())
-    if U.InGuild() then queue("GUILD", nil, text) end
+    -- (a hello asks for theirs too: nothing newer of mine takes its place)
+    local mine = not ask
+    if U.InGuild() then queue("GUILD", nil, text, nil, mine) end
     local online = friends()
     for i, f in ipairs(online) do
         if i > MAX_FRIENDS then break end
-        queue("WHISPER", f.name, text)
+        queue("WHISPER", f.name, text, nil, mine)
     end
-    for _, f in ipairs(bnFriends()) do queue("BN", f.id, text) end
+    for _, f in ipairs(bnFriends()) do queue("BN", f.id, text, nil, mine) end
 end
 
 -- At login: my numbers, a request for everyone else's, and then what I hold
@@ -320,7 +332,7 @@ answer = function(how, to, key)
     end
     answered[key] = now
     lastSent = Social.Encode(Social:Mine())
-    queue(how, to, lastSent)
+    queue(how, to, lastSent, nil, true)
 end
 
 -------------------------------------------------------------------------------
