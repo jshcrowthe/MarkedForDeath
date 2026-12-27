@@ -27,7 +27,7 @@ local COLS = {
     { key = "kb", title = "Killing blows", x = 414, w = 86, sort = "kb", tip = "Kills where the last hit was theirs, since the addon was installed (the game's own count for the world includes mobs)." },
     { key = "bs", title = "Best streak", x = 504, w = 76, sort = "bs", tip = "Most kills in a row without dying." },
     { key = "o", title = "Outnumbered", x = 584, w = 88, sort = "o", tip = "Fights won against more enemy players than they had on their side." },
-    { key = "dk", title = "Crimes", x = 676, w = 70, sort = "dk", tip = "Crimes are dishonorable kills: of players so far below their level that the kill gave no honor. Counted since the addon was installed, and only when the killing blow was theirs." },
+    { key = "dk", title = "Crimes", x = 676, w = 70, sort = "dk", tip = "Crimes are dishonorable kills: of players so far below their level that the kill gave no honor. Counted since the addon was installed, when the killing blow was theirs or a groupmate's in a fight they were in." },
 }
 local ROWS, ROW_H, TOP = 13, 22, 62
 local POST_ROWS = 5 -- players in a post to chat
@@ -199,8 +199,9 @@ function Board.SearchText() return search end
 local function scopeName() return scope == "b" and "Battlegrounds" or (scope == "all" and "Total" or "World PvP") end
 
 -- "#2 Ann - 221 kills, 65 deaths, K/D 3.40, 4 crimes" (and the column ranked by, when it is another).
--- Crimes always (kills of players too low to give honor are no boast), but
--- not for battlegrounds, which match players by level: none happen there.
+-- Crimes always (kills of players too low to give honor are no boast); in
+-- battlegrounds, which match players by level, only when there are any (the top
+-- of a level bracket can still be gray to you).
 function Board.Standing(p)
     local c = Board.Cells(p, p.rank or 0, scope)
     local s = p[scope]
@@ -209,7 +210,7 @@ function Board.Standing(p)
         c.d, s.d == 1 and "death" or "deaths")
     if s.d > 0 then text = text .. ", K/D " .. c.kd end
     local dk = s.dk or 0
-    if scope ~= "b" then text = text .. ", " .. dk .. (dk == 1 and " crime" or " crimes") end
+    if scope ~= "b" or dk > 0 then text = text .. ", " .. dk .. (dk == 1 and " crime" or " crimes") end
     if sort ~= "dk" and EXTRA[sort] and not (scope == "b" and sort == "kb") then text = text .. ", " .. EXTRA[sort]:format(s[sort] or 0) end
     return text
 end
